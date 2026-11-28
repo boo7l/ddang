@@ -1835,7 +1835,7 @@ function runExplore(g, viaPeace = false) {
       g.siege = { [type]: true };
       g.siegeDur = siegeDurMax(g);
       delete g.siegeFix;
-      text = `★ 떠돌이 기술자에게서 ${josa(type, '을를')} 얻어 부대에 갖췄다! (${SIEGE[type].desc})`;
+      text = `★ 떠돌이 기술자에게서 ${josa(type, '을를')} 얻어 부대에 갖췄다!`;
       break;
     }
     case 'bandit': {
@@ -2001,7 +2001,7 @@ function runSiege(g, o) {
   g.siegeDur = siegeDurMax(g); // 새 병기는 내구도 가득 (시즌 9부터 쓰임)
   delete g.siegeFix; // 새 병기에는 기술자 보수가 없다 (2026-11-14)
   addMerit(g, RULES.merit.siege);
-  addLog(g, `${city.name}: ${josa(o.type, '을를')} 만들어 부대에 갖췄다! (${w.desc}) 내 금 -${fmt(price)}` + (old ? ` · 가지고 있던 ${josa(old, '은는')} 버렸다` : ''));
+  addLog(g, `${city.name}: ${josa(o.type, '을를')} 만들어 부대에 갖췄다! 내 금 -${fmt(price)}` + (old ? ` · 가지고 있던 ${josa(old, '은는')} 버렸다` : ''));
   return '';
 }
 
