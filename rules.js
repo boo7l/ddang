@@ -631,22 +631,24 @@ function fightRounds(att, def, wall, left, field = false) {
   const taunted = !field && !!gTrait(att).taunt && def.troops > 0 && Math.random() < gTrait(att).taunt;
   if (taunted) lines.push(`🔥 ${att.name}의 도발! ${def.name} 부대가 성 밖으로 뛰쳐나왔다! (성벽 효과 없음)`);
   // 벽력거: 이번 출진에서 처음 맞붙는 수비 부대에게, 합을 시작하기 전에 선제 사격 (반격 없음, 합 수에 들지 않음)
-  if (!field && att.siege && att.siege.벽력거 && !att.struck && def.troops > 0) {
+  const atkStrike = () => { if (!field && att.siege && att.siege.벽력거 && !att.struck && def.troops > 0 && att.troops > 0) {
     att.struck = true;
     const bx = [], dLoss = bondSave(def, Math.min(def.troops, Math.ceil(attackPower(att, def) / (1 + unitFx(att, 'dmgUp')) * RULES.roundRate * SIEGE_EFFECT.firstStrike * siegeMul(att) * luck()) /* 노병 +10%는 보통 합에만 (2026-11-25 기획자) */), att, bx);
     def.troops -= dLoss;
     lines.push(`💥 벽력거 선제 사격! ${def.name} -${dLoss.toLocaleString('ko-KR')} (반격 없음)`, ...bx);
     siegeWear(att, '벽력거', lines); // 내구도 -1 (시즌 9부터)
-  }
-  // 수비 벽력거 (2026-11-22 기획자, 시즌 9부터): 수비 장수의 벽력거도 이번 턴에 처음 맞붙는 공격 부대에게 1번 선제 사격 (공격 쪽 사격 뒤, 반격 없음)
+  } };
+  // 수비 벽력거 (2026-11-22 기획자, 시즌 9부터): 수비 장수의 벽력거도 이번 턴에 처음 맞붙는 공격 부대에게 1번 선제 사격 (반격 없음)
   const dRef = def.ref, nowTurn = typeof S !== 'undefined' && S ? S.turn || 0 : 0;
-  if (!field && seasonNow() >= SIEGE_EFFECT.defStrikeFrom && def.siege && def.siege.벽력거 && dRef && dRef.defStruck !== nowTurn && def.troops > 0 && att.troops > 0) {
+  const defStrike = () => { if (!field && seasonNow() >= SIEGE_EFFECT.defStrikeFrom && def.siege && def.siege.벽력거 && dRef && dRef.defStruck !== nowTurn && def.troops > 0 && att.troops > 0) {
     dRef.defStruck = nowTurn;
     const bx = [], aLoss = bondSave(att, Math.min(att.troops, Math.ceil(defensePower(def, wall, att) / (1 + unitFx(def, 'dmgUp')) * RULES.roundRate * SIEGE_EFFECT.firstStrike * siegeMul(def) * luck()) /* 노병 +10%는 보통 합에만 */), def, bx);
     att.troops -= aLoss;
     lines.push(`💥 ${def.name}의 벽력거 선제 사격! ${att.name} -${aLoss.toLocaleString('ko-KR')} (반격 없음)`, ...bx);
     siegeWear(def, '벽력거', lines); // 내구도 -1 (시즌 9부터)
-  }
+  } };
+  // 둘 다 벽력거면 통솔 높은 쪽이 먼저 쏜다 (2026-11-29 기획자, 같으면 공격 쪽 먼저)
+  if ((def.stats?.lea || 0) > (att.stats?.lea || 0)) { defStrike(); atkStrike(); } else { atkStrike(); defStrike(); }
   const tower = !!(att.siege && att.siege.정란); // 정란: 이 맞대결에서 한 합이라도 싸우면 내구도 -1 (시즌 9부터)
   const xbow = !field && !!(def.siege && def.siege.연노); // 연노: 수비하며 한 합이라도 싸우면 내구도 -1 (2026-11-24)
   while (used < left && att.troops > 0 && def.troops > 0) {
