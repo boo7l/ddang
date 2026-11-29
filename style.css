@@ -1473,14 +1473,14 @@ body.tourTabMode #tourBtn, body.tourTabMode #tourMy, body.tourTabMode #refreshBt
 body.titleAnim {
   background-color: #0a0f1c;
   background-image: linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)), url("img/titlebg/ground.png"), url("img/titlebg/field.png"), url("img/titlebg/forest.png"), url("img/titlebg/far.png"), url("img/titlebg/cloud.png"), linear-gradient(#070a14, #141d33 45%, #26355a);
-  background-size: 100% 100%, 54.75vh 38vh, 121.62vh 24vh, 66.15vh 22vh, 202.95vh 30vh, 66.81vh 20vh, 100% 100%;
+  background-size: 100% 100%, 56.5vh 38.5vh, 339vh 24.75vh, 56.5vh 16vh, 169.5vh 21.25vh, 169.5vh 12.25vh, 100% 100%;
   background-repeat: no-repeat, repeat-x, repeat-x, repeat-x, repeat-x, repeat-x, no-repeat;
   background-attachment: fixed;
-  background-position: 0 0, left 0 bottom 0, left 0 bottom 28vh, left 0 bottom 34vh, left 0 bottom 38vh, left 0 top 2vh, 0 0;
+  background-position: 0 0, left 0 bottom 0, left 0 bottom 32vh, left 0 bottom 38vh, left 0 bottom 40vh, left 0 top 6vh, 0 0;
   image-rendering: pixelated;
   animation: titlePan 160s linear infinite;
 }
 @keyframes titlePan {
-  to { background-position: 0 0, left -657.00vh bottom 0, left -364.86vh bottom 28vh, left -198.45vh bottom 34vh, left -202.95vh bottom 38vh, left -66.81vh top 2vh, 0 0; }
+  to { background-position: 0 0, left -678.00vh bottom 0, left -339.00vh bottom 32vh, left -226.00vh bottom 38vh, left -169.50vh bottom 40vh, left -169.50vh top 6vh, 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { body.titleAnim { animation: none; } }
