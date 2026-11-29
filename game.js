@@ -1738,6 +1738,42 @@ function hideLoader() {
 }
 setTimeout(() => { $('#loader').hidden = true; document.body.classList.remove('loading'); }, 15000); // 혹시 첫 화면을 못 정해도 덮개가 영영 남지 않게
 
+// 첫 화면 지나가는 사람 (2026-11-29 기획자): 흐르는 배경 위 맨 앞 땅(눈) 위를 불규칙한 간격으로 지나간다. 젊은 농민·수염 문관(걷기)·무관(말)
+// 그림: img/titlebg/{farmer,scholar,rider}.png = 오른쪽을 보는 4장면 한 줄 (tools/titlebg_sprite.ps1). 1픽셀 = 화면 높이 0.25% (배경과 같은 도트 크기)
+// 화면 속도 = 제 걸음 − 땅이 흐르는 속도(초당 4.18vh, 왼쪽). 그래서 오른쪽으로 걷는 사람은 천천히 뒤로 밀리고, 말은 앞으로 나아간다
+const TRAV = [
+  { img: 'farmer', w: 0.35, speed: 2.6, fps: 6 },
+  { img: 'scholar', w: 0.35, speed: 2.2, fps: 5 },
+  { img: 'rider', w: 0.3, speed: 8, fps: 9 },
+];
+const TRAV_PX = 0.25, TRAV_GROUND = 4.18, TRAV_FOOT = 36; // 발 높이: 화면 아래에서 36vh (땅 눈 위)
+let travTimer = null;
+function travStart() {
+  if (travTimer || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const next = first => { travTimer = setTimeout(() => { travSpawn(); next(); }, (first ? 2000 : 7000) + Math.random() * 16000); }; // 처음엔 2~18초, 그 뒤 7~23초마다
+  next(true);
+}
+function travStop() { clearTimeout(travTimer); travTimer = null; document.querySelectorAll('.trav').forEach(e => e.remove()); }
+function travSpawn() {
+  if (!document.body.classList.contains('titleAnim') || document.hidden || document.querySelectorAll('.trav').length >= 2) return;
+  let r = Math.random() * TRAV.reduce((s, t) => s + t.w, 0), t = TRAV[0];
+  for (const x of TRAV) { r -= x.w; if (r < 0) { t = x; break; } }
+  const im = new Image();
+  im.onload = () => {
+    const vh = innerHeight / 100, fw = im.naturalWidth / 4, fh = im.naturalHeight, W = fw * TRAV_PX * vh, H = fh * TRAV_PX * vh;
+    const right = Math.random() < 0.5, v = (right ? t.speed - TRAV_GROUND : -(t.speed + TRAV_GROUND)) * vh; // 화면에서 초당 px (+ 오른쪽)
+    const x0 = v > 0 ? -W : innerWidth, x1 = v > 0 ? innerWidth : -W, dur = Math.abs(x1 - x0) / Math.abs(v) * 1000;
+    const el = document.createElement('div');
+    el.className = 'trav';
+    el.style.cssText = `width:${W}px;height:${H}px;bottom:${TRAV_FOOT - Math.random()}vh;background-image:url("${im.src}");background-size:${W * 4}px ${H}px;--sw:${W * 4}px;animation-duration:${4 / t.fps}s`;
+    document.body.prepend(el); // 맨 앞에 넣어서 다른 화면 요소보다 아래에 그려지게
+    const flip = right ? '' : ' scaleX(-1)';
+    el.animate([{ transform: `translateX(${x0}px)${flip}` }, { transform: `translateX(${x1}px)${flip}` }], { duration: dur, easing: 'linear' }).onfinish = () => el.remove();
+  };
+  im.src = `img/titlebg/${t.img}.png?v=${TRAV_V}`;
+}
+const TRAV_V = 1; // 사람 그림을 바꾸면 올린다 (브라우저가 옛 그림을 기억하지 않게)
+
 // 첫 화면 흐르는 배경 (2026-11-29 기획자): 'admin' = 관리자만 시험 · 'all' = 모두 · 'off' = 끔. 그림·CSS는 tools/titlebg_process.ps1 · tools/titlebg_css.js
 const TITLE_BG = 'admin';
 function showScreen(id) {
@@ -1751,6 +1787,7 @@ function showScreen(id) {
   $('#who').hidden = (id === 'title' && !(ME && ME.nickname)) || id === 'hofPage' || id === 'leavePage';
   document.body.classList.toggle('onTitle', id === 'title');
   document.body.classList.toggle('titleAnim', id === 'title' && (TITLE_BG === 'all' || (TITLE_BG === 'admin' && IS_ADMIN))); // 첫 화면 흐르는 배경 (2026-11-29)
+  if (document.body.classList.contains('titleAnim')) travStart(); else travStop(); // 지나가는 사람 (2026-11-29)
   $('#miniLink').hidden = id !== 'title';
   $('#mTabs').hidden = id !== 'game'; // 휴대폰 아래 탭은 게임 화면에서만
   $('#refreshBtn').hidden = id !== 'game'; // 새로고침 단추도 게임 화면에서만
@@ -2257,7 +2294,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129220312&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129220721&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2267,7 +2304,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129220312&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129220721&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2277,7 +2314,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129220312&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129220721&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }

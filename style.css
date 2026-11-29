@@ -1469,10 +1469,10 @@ body.tourTabMode #tourBtn, body.tourTabMode #tourMy, body.tourTabMode #refreshBt
 
 /* 첫 화면 흐르는 배경 (2026-11-29 기획자, 시험판·관리자만: game.js TITLE_BG). 이 덩어리는 tools/titlebg_css.js가 만든다 (손으로 고치지 말고 거기서)
    그림: GPT 이미지로 만든 겨울 밤 도트 그림 (img/titlebg/src) → tools/titlebg_process.ps1 (1/3로 줄여 도트 격자 · 반투명 정리 · 가로 이음) → img/titlebg/*.png
-   겹(앞 → 뒤): ground · field · forest · far · cloud · 하늘, 맨 위 검은 막 35%. 크기·이동은 화면 높이(vh) 기준, 160초에 겹마다 그림 폭의 정수 배만큼 (멀수록 느리게) */
+   겹(앞 → 뒤): ground · field · forest · far · cloud · 하늘, 맨 위 검은 막 50%. 크기·이동은 화면 높이(vh) 기준, 160초에 겹마다 그림 폭의 정수 배만큼 (멀수록 느리게) */
 body.titleAnim {
   background-color: #0a0f1c;
-  background-image: linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)), url("img/titlebg/ground.png?v=aa3dd9fb"), url("img/titlebg/field.png?v=645ff4b3"), url("img/titlebg/forest.png?v=3463096e"), url("img/titlebg/far.png?v=3b15863a"), url("img/titlebg/cloud.png?v=c05ea7db"), linear-gradient(#070a14, #141d33 45%, #26355a);
+  background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url("img/titlebg/ground.png?v=aa3dd9fb"), url("img/titlebg/field.png?v=645ff4b3"), url("img/titlebg/forest.png?v=3463096e"), url("img/titlebg/far.png?v=3b15863a"), url("img/titlebg/cloud.png?v=c05ea7db"), linear-gradient(#070a14, #141d33 45%, #26355a);
   background-size: 100% 100%, 56.5vh 38.5vh, 452vh 24.75vh, 56.5vh 16vh, 169.5vh 21.25vh, 169.5vh 12.25vh, 100% 100%;
   background-repeat: no-repeat, repeat-x, repeat-x, repeat-x, repeat-x, repeat-x, no-repeat;
   background-attachment: fixed;
@@ -1484,3 +1484,8 @@ body.titleAnim {
   to { background-position: 0 0, left -678.00vh bottom 0, left -452.00vh bottom 32vh, left -226.00vh bottom 38vh, left -169.50vh bottom 40vh, left -169.50vh top 6vh, 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { body.titleAnim { animation: none; } }
+
+/* 첫 화면 지나가는 사람 (2026-11-29, game.js travSpawn): 4장면 걷기. 배경의 검은 막(50%)과 같은 어둡기로 */
+.trav { position: fixed; left: 0; z-index: 0; pointer-events: none; background-repeat: no-repeat; image-rendering: pixelated; filter: brightness(.5); animation: travStep .6s steps(4) infinite; }
+@keyframes travStep { to { background-position-x: calc(-1 * var(--sw)); } }
+body.titleAnim #title { z-index: 1; }
