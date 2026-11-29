@@ -851,7 +851,7 @@ function siegeBreak(x, t, out) {
 const siegeDurOn = () => seasonNow() >= SIEGE_EFFECT.durFrom;
 const siegeDurMax = g => SIEGE_EFFECT.durMax + ((g && gTrait(g).siegeDur) || 0); // 병기도 과학 +2 (2026-11-28)
 const siegeDur = g => (g.siegeDur == null ? siegeDurMax(g) : g.siegeDur);
-const siegeDurText = g => (siegeDurOn() && g && g.siege && Object.values(g.siege).some(Boolean) ? ` (내구도 ${siegeDur(g)}/${siegeDurMax(g)})` : ''); // 화면 표시용
+const siegeDurText = g => (siegeDurOn() && g && g.siege && Object.values(g.siege).some(Boolean) ? ` (${siegeDur(g)}/${siegeDurMax(g)})` : ''); // 화면 표시용 (2026-11-29 기획자: "내구도" 글자 뺌)
 function siegeWear(x, t, out) {
   if (!siegeDurOn()) return;
   const g = x.ref || x; // 전투 부대면 장수에게 적는다
