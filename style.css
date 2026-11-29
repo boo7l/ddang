@@ -1468,18 +1468,19 @@ body.tourTabMode #tourBtn, body.tourTabMode #tourMy, body.tourTabMode #refreshBt
 #modalBox.smBox { width: min(400px, calc(100vw - 32px)); } /* 병기 설정 창 (2026-11-29 기획자: 가로 폭 살짝 줄임) */
 
 /* 첫 화면 흐르는 배경 (2026-11-29 기획자, 시험판·관리자만: game.js TITLE_BG). 그림은 tools/make_titlebg.js → img/titlebg
-   겨울 밤: 겹(앞 → 뒤) 눈밭 · 들판·집 · 숲·성 · 눈 산 · 하늘, 맨 위에 옅은 검은 막(35%)으로 은근하게. 땅은 화면 아래 30~35%까지
+   겨울 밤: 겹(앞 → 뒤) 눈밭 · 들판·집 · 숲·성 · 눈 산 · 하늘, 맨 위에 옅은 검은 막(35%)으로 은근하게
+   땅(들판·숲)이 화면 아래 30~35%까지 (2026-11-29 기획자), 산꼭대기는 약 45%. 겹을 올린 만큼 아래는 같은 색 띠로 채운다 (들판 띠 · 숲 띠)
    크기·이동은 화면 높이(vh) 기준: 그림 폭 = 눈밭 25.6 · 들판 100 · 숲 90 · 산 150vh. 160초에 각 폭의 정수 배(25·4·3·1)만큼 → 멀수록 느리게 */
 body.titleAnim {
   background-color: #0a0f1c;
-  background-image: linear-gradient(rgba(0, 0, 0, .35), rgba(0, 0, 0, .35)), url("img/titlebg/ground.svg"), url("img/titlebg/near.svg"), url("img/titlebg/mid.svg"), url("img/titlebg/far.svg"), linear-gradient(#0a0f1c, #18233a 60%, #2a3956);
-  background-size: 100% 100%, 25.6vh 6.4vh, 100vh 22vh, 90vh 15vh, 150vh 30vh, 100% 100%;
-  background-repeat: no-repeat, repeat-x, repeat-x, repeat-x, repeat-x, no-repeat;
+  background-image: linear-gradient(rgba(0, 0, 0, .35), rgba(0, 0, 0, .35)), url("img/titlebg/ground.svg"), url("img/titlebg/near.svg"), linear-gradient(#aebbd0, #aebbd0), url("img/titlebg/mid.svg"), linear-gradient(#1b2433, #1b2433), url("img/titlebg/far.svg"), linear-gradient(#0a0f1c, #18233a 50%, #2a3956);
+  background-size: 100% 100%, 25.6vh 6.4vh, 100vh 22vh, 100% 15.5vh, 90vh 15vh, 100% 25vh, 150vh 30vh, 100% 100%;
+  background-repeat: no-repeat, repeat-x, repeat-x, no-repeat, repeat-x, no-repeat, repeat-x, no-repeat;
   background-attachment: fixed;
-  background-position: 0 0, left 0 bottom 0, left 0 bottom 2vh, left 0 bottom 8vh, left 0 bottom 10vh, 0 0;
+  background-position: 0 0, left 0 bottom 0, left 0 bottom 15vh, left 0 bottom 0, left 0 bottom 24.5vh, left 0 bottom 0, left 0 bottom 21vh, 0 0;
   animation: titlePan 160s linear infinite;
 }
 @keyframes titlePan {
-  to { background-position: 0 0, left -640vh bottom 0, left -400vh bottom 2vh, left -270vh bottom 8vh, left -150vh bottom 10vh, 0 0; }
+  to { background-position: 0 0, left -640vh bottom 0, left -400vh bottom 15vh, left 0 bottom 0, left -270vh bottom 24.5vh, left 0 bottom 0, left -150vh bottom 21vh, 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { body.titleAnim { animation: none; } }
