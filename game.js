@@ -2228,7 +2228,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129090224&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129091453&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2238,7 +2238,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129090224&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129091453&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2248,7 +2248,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129090224&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129091453&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3325,6 +3325,15 @@ function expandConfirm() {
     $('#exOk').onclick = () => { closeModal(); reserve({ cmd: 'expand' }); };
   });
 }
+// 명령 단추에 커서를 올리면 뜨는 짧은 요약 (2026-11-29 기획자). r_ = 재야일 때
+const CMD_TIPS = {
+  agri: '농업을 올려 군량 수확을 늘려요', comm: '상업을 올려 금 수입을 늘려요', tech: '기술을 올려요', wall: '성 방어를 올려요', peace: '치안을 올려요',
+  draft: '병사를 모아요', attack: '이웃 성을 공격해요', move: '다른 성으로 옮겨요', siege: '병기를 만들어 부대에 갖춰요',
+  destroy: '적 성 방어를 깎아요', rumor: '적 성 치안을 깎아요', spy: '적 성 사정을 엿봐요',
+  explore: '주변을 둘러보며 금·보물 등을 찾아요', train: '능력치 경험을 쌓아요', buyFood: '금으로 군량을 사요', transport: '다른 우리 성과 군량을 주고받아요',
+  gift: '우리 세력 장수에게 금·보물을 줘요', expand: '성을 한 단계 키워요', levy: '백성에게서 금을 거둬요 (치안 하락)', adminPouch: '관리자 · 특성을 바로 뽑아요',
+  r_draft: '재야 병사를 모아요', quest: '의뢰를 맡아 금을 벌어요', raid: '성을 약탈해 금·군량을 빼앗아요', enlist: '이 성 세력에 들어가요', rise: '빈 땅이나 도적 성에서 새 세력을 세워요',
+};
 function renderCommands() {
   const p = me();
   { const d = dateOf(S.turn); $('#nowDate').innerHTML = d.year < 0 ? `<span class="eraLong">${dateText(S.turn)}</span><span class="eraShort">${d.year}년 ${d.month}월</span>` : dateText(S.turn); } // 상단: 게임 속 지금 연월 (모바일은 기원전을 -203년처럼 짧게, 2026-11-07)
@@ -3404,7 +3413,7 @@ function renderCommands() {
   $('#commands').querySelectorAll('button[data-cmd]').forEach(b => {
     const k = b.dataset.cmd;
     b.onclick = () => (dialogs[k] ? dialogs[k]() : reserve({ cmd: k }));
-    const sk = keyOf(isRonin(me()) ? 'r_' + k : EXTRA_CMDS.includes(k) ? 'extra' : k); if (sk) b.title = `단축키 ${sk}`; // PC 단축키 (☰ ⌨ 단축키에서 바꾼다)
+    const sk = keyOf(isRonin(me()) ? 'r_' + k : EXTRA_CMDS.includes(k) ? 'extra' : k), tip = (isRonin(me()) && CMD_TIPS['r_' + k]) || CMD_TIPS[k]; b.title = [tip, sk ? `단축키 ${sk}` : ''].filter(Boolean).join('\n'); // 2026-11-29 기획자: 커서를 올리면 짧은 요약도 // PC 단축키 (☰ ⌨ 단축키에서 바꾼다)
     keyHint(b, sk);
   });
   for (const [c, id] of [['qFill', 'fill'], ['qClearAll', 'clearAll'], ['qClear', 'clear']]) document.querySelectorAll('.' + c).forEach(b => keyHint(b, keyOf(id))); // 예약표 단추도
