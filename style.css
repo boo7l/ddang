@@ -1472,7 +1472,7 @@ body.tourTabMode #tourBtn, body.tourTabMode #tourMy, body.tourTabMode #refreshBt
    겹(앞 → 뒤): ground · field · forest · far · cloud · 하늘, 맨 위 검은 막 35%. 크기·이동은 화면 높이(vh) 기준, 160초에 겹마다 그림 폭의 정수 배만큼 (멀수록 느리게) */
 body.titleAnim {
   background-color: #0a0f1c;
-  background-image: linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)), url("img/titlebg/ground.png"), url("img/titlebg/field.png"), url("img/titlebg/forest.png"), url("img/titlebg/far.png"), url("img/titlebg/cloud.png"), linear-gradient(#070a14, #141d33 45%, #26355a);
+  background-image: linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)), url("img/titlebg/ground.png?v=88fa0130"), url("img/titlebg/field.png?v=9909380f"), url("img/titlebg/forest.png?v=ece95843"), url("img/titlebg/far.png?v=6e9ea07a"), url("img/titlebg/cloud.png?v=c05ea7db"), linear-gradient(#070a14, #141d33 45%, #26355a);
   background-size: 100% 100%, 56.5vh 38.5vh, 339vh 24.75vh, 56.5vh 16vh, 169.5vh 21.25vh, 169.5vh 12.25vh, 100% 100%;
   background-repeat: no-repeat, repeat-x, repeat-x, repeat-x, repeat-x, repeat-x, no-repeat;
   background-attachment: fixed;
