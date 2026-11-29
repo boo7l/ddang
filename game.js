@@ -1741,10 +1741,11 @@ setTimeout(() => { $('#loader').hidden = true; document.body.classList.remove('l
 // 첫 화면 지나가는 사람 (2026-11-29 기획자): 흐르는 배경 위 맨 앞 땅(눈) 위를 불규칙한 간격으로 지나간다. 젊은 농민·수염 문관(걷기)·무관(말)
 // 그림: img/titlebg/{farmer,scholar,rider}.png = 오른쪽을 보는 4장면 한 줄 (tools/titlebg_sprite.ps1). 1픽셀 = 화면 높이 0.25% (배경과 같은 도트 크기)
 // 화면 속도 = 제 걸음 − 땅이 흐르는 속도(초당 4.18vh, 왼쪽). 그래서 오른쪽으로 걷는 사람은 천천히 뒤로 밀리고, 말은 앞으로 나아간다
+// w: 나올 비율 (2026-11-29 기획자: 셋 다 같게 1·1·1)
 const TRAV = [
-  { img: 'farmer', w: 0.35, speed: 2.6, fps: 4 }, // 2026-11-29 기획자: 너무 작고 빨라서 40px·초당 4장면
-  { img: 'scholar', w: 0.35, speed: 2.2, fps: 3.5 },
-  { img: 'rider', w: 0.3, speed: 13, fps: 10 }, // 달리기(질주) 그림, 더 빠르게 (2026-11-29)
+  { img: 'farmer', w: 1, speed: 2.6, fps: 4 }, // 2026-11-29 기획자: 너무 작고 빨라서 40px·초당 4장면
+  { img: 'scholar', w: 1, speed: 2.2, fps: 3.5 },
+  { img: 'rider', w: 1, speed: 13, fps: 10 }, // 달리기(질주) 그림, 더 빠르게 (2026-11-29)
 ];
 const TRAV_PX = 0.25, TRAV_GROUND = 4.24, TRAV_FOOT = 29.5; // 발 높이: 화면 아래에서 28.5~29.5vh = 땅 위 눈 사이 길 가운데 (2026-11-29 기획자: 길을 걷는 느낌, r_ground_road3 두툼한 눈)
 let travTimer = null;
@@ -2294,7 +2295,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129224227&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129224531&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2304,7 +2305,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129224227&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129224531&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2314,7 +2315,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129224227&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129224531&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
