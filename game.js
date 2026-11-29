@@ -597,6 +597,7 @@ function editorCardHtml() {
       ${n('ed_troops', '병력', g.troops || 0, troopsMax(g))} <span class="dim small">최대 ${fmt(troopsMax(g))} (${statV1() ? '능력치를 바꾸면 새 능력치 기준' : '통솔을 바꾸면 새 통솔 기준'})</span></div>
     <div class="acForm"><label>특성 <select id="ed_trait"><option value="">없음</option>${Object.entries(GENERAL_TRAITS).map(([k, t]) => `<option value="${k}"${g.trait === k ? ' selected' : ''}>${esc(t.name)} (${t.tier})</option>`).join('')}</select></label>
       <label>보물 <select id="ed_tr"><option value="">없음</option>${Object.keys(TREASURES).map(n => `<option value="${esc(n)}"${treasuresOf(g)[0] === n ? ' selected' : ''}>${esc(n)} (${esc(trLabel(n))})</option>`).join('')}</select></label> <span class="dim small">한 장수 1개</span></div>
+    <div class="acForm"><label>병기 <select id="ed_siege"><option value="">없음</option>${siegeTypes().map(t => `<option${g.siege && g.siege[t] ? ' selected' : ''}>${t}</option>`).join('')}</select></label> ${n('ed_siegeDur', '내구도', g.siege && Object.values(g.siege).some(Boolean) ? siegeDur(g) : siegeDurMax(g), siegeDurMax(g), '4em')} <span class="dim small">1~${siegeDurMax(g)}</span></div>
     <p class="acBtns"><button id="edSave" class="main">적용</button></p>
   </div>`;
 }
@@ -604,7 +605,7 @@ function bindEditor(box) {
   const save = box.querySelector('#edSave'); if (!save) return;
   save.onclick = async () => {
     const v = id => box.querySelector('#' + id).value;
-    const body = { gold: v('ed_gold'), merit: v('ed_merit'), troops: v('ed_troops'), unitType: v('ed_unit'), trait: v('ed_trait'), treasure: v('ed_tr') };
+    const body = { gold: v('ed_gold'), merit: v('ed_merit'), troops: v('ed_troops'), unitType: v('ed_unit'), trait: v('ed_trait'), treasure: v('ed_tr'), siege: v('ed_siege'), siegeDur: v('ed_siegeDur') };
     STATS.forEach(st => { body[st.key] = v('ed_' + st.key); });
     if (await call('adminEdit', body)) afterAdmin();
   };
@@ -2228,7 +2229,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129204125&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129205437&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2238,7 +2239,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129204125&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129205437&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2248,7 +2249,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129204125&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129205437&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }

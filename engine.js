@@ -416,6 +416,8 @@ function adminEdit(g, p = {}) {
   const troops = num(p.troops, 0, troopsMax(g)); // 능력치를 먼저 바꾸니 새 통솔 기준 최대치
   if (troops != null) { g.troops = troops; if (troops > 0 && !g.unitType) g.unitType = '보병'; }
   if (p.trait !== undefined) { if (GENERAL_TRAITS[p.trait]) g.trait = p.trait; else if (p.trait === '') delete g.trait; }
+  if (p.siege !== undefined) { if (SIEGE[p.siege]) { const same = g.siege && g.siege[p.siege]; g.siege = { [p.siege]: true }; if (!same) { g.siegeDur = siegeDurMax(g); delete g.siegeFix; } } else if (p.siege === '') { g.siege = {}; delete g.siegeDur; delete g.siegeFix; } } // 병기 (2026-11-29 기획자)
+  const dur = num(p.siegeDur, 1, siegeDurMax(g)); if (dur != null && g.siege && Object.values(g.siege).some(Boolean)) g.siegeDur = dur; // 내구도
   if (p.treasure !== undefined) { if (TREASURES[p.treasure]) g.treasures = [p.treasure]; else if (p.treasure === '') g.treasures = []; delete g.treasureFound; } // 보물 (한 장수 1개 규칙대로 하나만. 혼자일 때라 주인 겹칠 일 없음)
   return ''; // 기록은 남기지 않는다 (2026-11-18 기획자)
 }
