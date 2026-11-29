@@ -1472,16 +1472,16 @@ body.tourTabMode #tourBtn, body.tourTabMode #tourMy, body.tourTabMode #refreshBt
    겹(앞 → 뒤): ground · field · forest · far · cloud · 하늘, 맨 위 검은 막 50%. 크기·이동은 화면 높이(vh) 기준, 160초에 겹마다 그림 폭의 정수 배만큼 (멀수록 느리게) */
 body.titleAnim {
   background-color: #0a0f1c;
-  background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url("img/titlebg/ground.png?v=a58fdffd"), url("img/titlebg/field.png?v=645ff4b3"), url("img/titlebg/forest.png?v=3463096e"), url("img/titlebg/far.png?v=b75298d7"), url("img/titlebg/cloud.png?v=c05ea7db"), linear-gradient(#070a14, #141d33 45%, #26355a);
-  background-size: 100% 100%, 56.5vh 41.5vh, 452vh 24.75vh, 56.5vh 16vh, 169.5vh 21.25vh, 169.5vh 12.25vh, 100% 100%;
+  background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url("img/titlebg/ground.png?v=5f68ad0e"), url("img/titlebg/field.png?v=645ff4b3"), url("img/titlebg/forest.png?v=3463096e"), url("img/titlebg/far.png?v=f0f2a573"), url("img/titlebg/cloud.png?v=c05ea7db"), linear-gradient(#070a14, #141d33 45%, #26355a);
+  background-size: 100% 100%, 56.5vh 40vh, 452vh 24.75vh, 56.5vh 16vh, 169.5vh 29.5vh, 169.5vh 12.25vh, 100% 100%;
   background-repeat: no-repeat, repeat-x, repeat-x, repeat-x, repeat-x, repeat-x, no-repeat;
   background-attachment: fixed;
-  background-position: 0 0, left 0 bottom -6vh, left 0 bottom 28.5vh, left 0 bottom 34.5vh, left 0 bottom 36.5vh, left 0 top 6vh, 0 0;
+  background-position: 0 0, left 0 bottom -4.5vh, left 0 bottom 28.5vh, left 0 bottom 34.5vh, left 0 bottom 36.5vh, left 0 top 6vh, 0 0;
   image-rendering: pixelated;
   animation: titlePan 160s linear infinite;
 }
 @keyframes titlePan {
-  to { background-position: 0 0, left -678.00vh bottom -6vh, left -452.00vh bottom 28.5vh, left -226.00vh bottom 34.5vh, left -169.50vh bottom 36.5vh, left -169.50vh top 6vh, 0 0; }
+  to { background-position: 0 0, left -678.00vh bottom -4.5vh, left -452.00vh bottom 28.5vh, left -226.00vh bottom 34.5vh, left -169.50vh bottom 36.5vh, left -169.50vh top 6vh, 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { body.titleAnim { animation: none; } }
 /* 첫 화면 흐르는 배경 끝 */
