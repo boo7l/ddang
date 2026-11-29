@@ -988,12 +988,13 @@ function siegeModeDialog() {
   const opt = (v, name, desc) => `<label class="opt"><input type="radio" name="smode" value="${v}"${cur === v ? ' checked' : ''}> <b>${name}</b> <span class="r dim">${desc}</span></label>`;
   openModal(`<h2>병기 설정 <span class="dim small">· ${t}${siegeDurText(p)}</span></h2>
     <p class="dim small">바로 바뀌어요 (턴을 쓰지 않아요). 나만 보는 설정이에요.</p>
-    <div class="opts">${opt('on', '사용', '조건이 맞으면 늘 써요')}${opt('off', '미사용', '효과도 없고 내구도도 안 닳아요')}${opt('cond', '조건부', ram ? '성 방어가 정한 값 이상일 때만' : '상대 병력이 정한 수 이상일 때만')}</div>
+    <div class="opts">${opt('on', '사용', '')}${opt('off', '미사용', '')}${opt('cond', '조건부', '일정 수치 이상일 때만')}</div>
     <p>${ram ? '성 방어' : '상대 병력'} <input id="smMin" type="number" min="1" value="${min}" style="width:7em"> ${ram ? '이상' : '명 이상'}</p>
     <div class="modalBtns"><button data-close>취소</button><button id="smOk" class="main">확인</button></div>`, box => {
     const sync = () => { box.querySelector('#smMin').disabled = box.querySelector('input[name=smode]:checked').value !== 'cond'; };
     box.querySelectorAll('input[name=smode]').forEach(r => { r.onchange = sync; });
     sync();
+    $('#modalBox').classList.add('smBox'); // 가로 폭 줄이기 (2026-11-29)
     box.querySelector('#smOk').onclick = async () => {
       const mode = box.querySelector('input[name=smode]:checked').value;
       if (await call('siegeMode', { mode, min: box.querySelector('#smMin').value })) { closeModal(); renderAll(); }
@@ -1016,7 +1017,7 @@ function openModal(html, onMount) {
   if (onMount) onMount($('#modalBox'));
   numberPicks();
 }
-function closeModal() { const bc = document.getElementById('boardCover'); if (bc) bc.remove(); closePickMap(); $('#modal').hidden = true; $('#modalBox').innerHTML = ''; $('#modalBox').classList.remove('wideBox', 'adminBox', 'recBox', 'memberBox', 'playerBox', 'tourModal', 'boardBox', 'aiBox'); } // tourModal: 무술대회 창 넓이 (2026-11-15: 안 지워서 게시판이 넓어졌음)
+function closeModal() { const bc = document.getElementById('boardCover'); if (bc) bc.remove(); closePickMap(); $('#modal').hidden = true; $('#modalBox').innerHTML = ''; $('#modalBox').classList.remove('wideBox', 'adminBox', 'recBox', 'memberBox', 'playerBox', 'tourModal', 'boardBox', 'aiBox', 'smBox'); } // tourModal: 무술대회 창 넓이 (2026-11-15: 안 지워서 게시판이 넓어졌음)
 
 // 대화 상자 공통: 목록에서 하나 고르고 예약하기
 // 비용 줄 (2026-11-14 기획자): "금 200 / 1,500" = 드는 값 / 지금 가진 값. 지금 모자라면 가볍게 "부족" 표시만 (예약이라 실행 때 모일 수도 있다)
@@ -2253,7 +2254,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129211249&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129211938&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2263,7 +2264,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129211249&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129211938&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2273,7 +2274,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129211249&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129211938&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }

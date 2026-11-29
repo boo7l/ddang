@@ -1464,3 +1464,5 @@ body.tourTabMode #tourBtn, body.tourTabMode #tourMy, body.tourTabMode #refreshBt
 .helpSec.notePaper .helpMore[open] { padding: 2px 8px 4px; background: rgba(255, 250, 235, .45); border: 1px dashed #a07a46; }
 .helpSec.notePaper button.link { color: #1d4f8a; }
 .helpSec.notePaper button.link:hover { color: #c8281e; }
+
+#modalBox.smBox { width: min(400px, calc(100vw - 32px)); } /* 병기 설정 창 (2026-11-29 기획자: 가로 폭 살짝 줄임) */
