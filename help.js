@@ -18,7 +18,7 @@ function helpTopics() {
   const sieges = siegeTypes();
   const useText = u => (u === '공수' ? '공격·수비' : u === '공' ? '공격' : '수비');
   // 병기 값 (2026-11-25 피드백): 기본 가격(SIEGE[t].price)을 먼저, 내 장수의 실제 구매가(siegePrice: 세력·장수 특성 할인)가 다르면 옆에 작게
-  const myG = typeof me === 'function' ? me() : null;
+  const myG = typeof me === 'function' && typeof S !== 'undefined' && S ? me() : null; // 세계를 아직 못 받았으면(첫 화면) 내 장수 없음 (2026-11-29: 일반 계정이 첫 화면에서 도움말을 열면 오류)
   const siegePriceText = t => { const base = SIEGE[t].price, mine = myG ? siegePrice(myG, t) : base; return fmt(base) + (mine !== base ? ` <span class="dim small">(내 구매가 ${fmt(mine)})</span>` : ''); };
   const quest = `금 +${RN.quest[0]}~${RN.quest[1]}${RN.questFame ? `·명성 +${RN.questFame}` : ''}`;
   return [
