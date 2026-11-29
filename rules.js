@@ -622,7 +622,7 @@ function pickSkill(att, def, key, min, chanceOf) {
   }
   return null;
 }
-function fightRounds(att, def, wall, left, field = false) {
+function fightRounds(att, def, wall, left, field = false, cityName = '') { // cityName: 벽력거 기록용 (2026-11-29)
   if (field) wall = 0;
   const luck = () => 1 + (Math.random() * 2 - 1) * RULES.battleRandom;
   const a0 = att.troops, d0 = def.troops, lines = [];
@@ -635,14 +635,13 @@ function fightRounds(att, def, wall, left, field = false) {
     att.struck = true;
     const bx = [], dLoss = bondSave(def, Math.min(def.troops, Math.ceil(attackPower(att, def) / (1 + unitFx(att, 'dmgUp')) * RULES.roundRate * SIEGE_EFFECT.firstStrike * siegeMul(att) * luck()) /* 노병 +10%는 보통 합에만 (2026-11-25 기획자) */), att, bx);
     def.troops -= dLoss;
-    lines.push(`💥 벽력거 선제 사격! ${def.name} -${dLoss.toLocaleString('ko-KR')} (반격 없음)`, ...bx);
-    siegeWear(att, '벽력거', lines); // 내구도 -1 (시즌 9부터)
     // 성벽 일부 파괴 (2026-11-29 기획자, 시즌 9부터): 쏠 때마다 공격 병력의 0.5~1%만큼 방어를 깎는다. 이번 맞대결의 합은 깎기 전 방어로 계산하고, 깎은 방어는 맞대결이 끝난 뒤 성에 반영 (pierced)
     const WB = SIEGE_EFFECT.wallShot;
-    if (seasonNow() >= WB.from && wall > 0) {
-      const brk = Math.min(wall - pierced, Math.floor(att.troops * (WB.min + Math.random() * (WB.max - WB.min)) * siegeMul(att)));
-      if (brk > 0) { pierced += brk; shotBrk += brk; lines.push(`🧱 벽력거가 성벽을 부쉈다! 방어 -${brk.toLocaleString('ko-KR')}`); }
-    }
+    const brk = seasonNow() >= WB.from && wall > 0 ? Math.max(0, Math.min(wall - pierced, Math.floor(att.troops * (WB.min + Math.random() * (WB.max - WB.min)) * siegeMul(att)))) : 0;
+    pierced += brk; shotBrk += brk;
+    // 기록 한 줄로 (2026-11-29 기획자): 💥 장비의 벽력거 사격! 엄안 -861, 신야 방어 -48
+    lines.push(`💥 ${att.name}의 벽력거 사격! ${def.name} -${dLoss.toLocaleString('ko-KR')}${brk > 0 ? `, ${cityName || '성'} 방어 -${brk.toLocaleString('ko-KR')}` : ''}`, ...bx);
+    siegeWear(att, '벽력거', lines); // 내구도 -1 (시즌 9부터)
   } };
   // 수비 벽력거 (2026-11-22 기획자, 시즌 9부터): 수비 장수의 벽력거도 이번 턴에 처음 맞붙는 공격 부대에게 1번 선제 사격 (반격 없음)
   const dRef = def.ref, nowTurn = typeof S !== 'undefined' && S ? S.turn || 0 : 0;
@@ -650,7 +649,7 @@ function fightRounds(att, def, wall, left, field = false) {
     dRef.defStruck = nowTurn;
     const bx = [], aLoss = bondSave(att, Math.min(att.troops, Math.ceil(defensePower(def, wall, att) / (1 + unitFx(def, 'dmgUp')) * RULES.roundRate * SIEGE_EFFECT.firstStrike * siegeMul(def) * luck()) /* 노병 +10%는 보통 합에만 */), def, bx);
     att.troops -= aLoss;
-    lines.push(`💥 ${def.name}의 벽력거 선제 사격! ${att.name} -${aLoss.toLocaleString('ko-KR')} (반격 없음)`, ...bx);
+    lines.push(`💥 ${def.name}의 벽력거 사격! ${att.name} -${aLoss.toLocaleString('ko-KR')}`, ...bx);
     siegeWear(def, '벽력거', lines); // 내구도 -1 (시즌 9부터)
   } };
   // 둘 다 벽력거면 통솔 높은 쪽이 먼저 쏜다 (2026-11-29 기획자, 같으면 공격 쪽 먼저)

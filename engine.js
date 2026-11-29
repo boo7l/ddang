@@ -1527,7 +1527,7 @@ function siegeAttack(g, att, from, to, mark, f) {
     d.polDef = policyFx(oldFaction, 'def', to.id); // 방침 🛡 방어할 성 (2026-11-27)
     const edge = matchupOf(att, d) > 1 ? ` · ${att.type}이 ${d.type}에 강하다!` : matchupOf(d, att) > 1 ? ` · ${d.type}이 ${att.type}에 강하다!` : '';
     lines.push(`▶ ${d.name}(${d.type ? d.type + ' ' : ''}${fmt(d.troops)})과 맞붙었다${edge}${polNote(att, 'polAtk')}${polNote(d, 'polDef')}`);
-    const r = fightRounds(att, d, cs.wall, left);
+    const r = fightRounds(att, d, cs.wall, left, false, to.name);
     cs.wall -= r.pierced; // 개인 특성 관통맨: 합 중에 깎은 방어. 0이 돼도 수비 부대를 쓰러뜨려야 점령한다
     pierced += r.pierced;
     left -= r.used;
