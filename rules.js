@@ -423,6 +423,7 @@ const GENERAL_TRAITS = {
   persuade: { get tier() { return seasonNow() >= 8 ? 'R' : 'SR'; }, name: '설득민수', get desc() { return `수비할 때 불리하면 합마다 ${Math.round(this.persuade * 100)}% 확률로 상대가 퇴각`; }, get persuade() { return seasonNow() >= 7 ? 0.05 : 0.04; } }, // 2026-11-10 기획자: 시즌 7부터 4% → 5% (시즌 7 패치노트). // 2026-11-07 시즌 6: 3% → 4%. 2026-10-28 5% → 4% → 3%
   allure: { tier: 'SR', name: '마성의 장수', desc: '병력 최대치 +1,000', troopsBonus: 1000 }, // 2026-11-08 시즌 6 추가 (SR 비율은 다섯 개가 나눠 가짐: 1.6 × 4 → 1.28 × 5 → 같은 날 1.0)
   levy: { tier: 'SR', name: '이게 일상이야', get desc() { const L = this.levy; return `명령 '갈취' : 무력의 ${L.warMin}~${L.warMax}배만큼 금 획득, 치안 -${L.peace} (쿨타임 ${L.cooldown}턴)`; }, levy: { get warMin() { return seasonNow() >= 9 ? 3 : 2; } /* 2026-11-28 기획자: 시즌 9 2~5배 → 3~5배 */, warMax: 5, peace: 3, cooldown: 5, warExp: 20 /* 2026-11-26 기획자: 무력 경험치 (설명에 안 씀) */ } }, // 2026-10-31 금 = 무력 × 2~5. 2026-10-30 무력 × 1~5 (그 전 30~300). 2026-10-28 10~500·5턴 → 10~400·6턴 → 10~400·5턴 → 30~300·5턴 (티어 중 → 상)
+  crit: { tier: 'R', name: '빵애예요', desc: '합마다 15% 확률로 치명타(1.5배)', crit: 0.15, critMul: 1.5, get off() { return seasonNow() < 9; } }, // 2026-11-29 기획자: 새 R 특성 (시즌 9부터). 평균 주는 피해 +7.5%, 공격·수비·야전·약탈 교전의 보통 합 모두
   duelist: { tier: 'R', name: '빠뜨롱 나와', desc: '단기접전 발생률 +10% 및 승리 확률 +15%', duelChance: 0.10, duelWin: 0.15 }, // 2026-11-07 시즌 6: +5%·+10%에서
   calm: { tier: 'SSR', name: '침착', get desc() { return seasonNow() >= 9 ? '책략·돌격 피해 -50%, 방어 모드 시 성 계략 피해 -50%' : seasonNow() >= 7 ? '단기접전·책략·돌격 피해 -50%, 방어 모드 시 성 계략 피해 -50%' : '단기접전·책략·돌격 피해 -50%, 머무는 성의 계략 피해 -50%'; }, calm: 0.50, get calmNeedsDefense() { return seasonNow() >= 7; }, get calmDuel() { return seasonNow() < 9; } }, // 2026-11-25 기획자: 시즌 9부터 단기접전 피해 감소는 뺌 (책략·돌격·계략만) // 2026-11-10 기획자: 시즌 7부터 성 계략(파괴·유언) 경감은 방어 모드를 켠 침착 장수가 있어야 (단기접전·책략·돌격은 그대로, 시즌 7 패치노트). // 2026-11-03 돌격도 줄인다. // 2026-10-31 -40% → -50%. 2026-10-28 최상 (같은 성에 여럿이어도 계략 경감은 한 번만)
   taunt: { tier: 'SSR', name: '55도발', desc: '공격 시 55% 확률로 수비 부대 성벽 효과 무시', taunt: 0.55 }, // 2026-11-07 시즌 6 추가: 수비 부대와 맞붙을 때마다 판정. 성공하면 그 상대는 방어도 피해 감소(wallCut)를 못 받는다 (철벽은 그대로, 성벽 공격 단계는 그대로). 뽑힐 비율은 침착과 같은 SSR 0.8
@@ -714,14 +715,18 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
       continue;
     }
     // 보통 합: 양쪽이 동시에 상대 병력을 줄인다
-    const hitDef = field ? Math.ceil(fieldPower(att, def) * RULES.roundRate * luck() * (1 - unitFx(def, 'dmgCut'))) : Math.ceil(attackPower(att, def) * RULES.roundRate * luck() * (1 - Math.min(0.9, (taunted ? 0 : wallCut(wall)) + (gTrait(def).dmgCut || 0) + unitFx(def, 'dmgCut'))) * (1 - (def.polDef || 0))); // 대도독 방침 🛡 받는 피해 -3%는 합산 감소율과 따로 곱한다 (2026-11-27 기획자, 공격 방침과 같은 방식) // 55도발 성공 시 방어도 효과 없음 (2026-11-07) // 성 방어도만큼 수비 쪽 피해 감소 (2026-11-06) + 개인 특성 철벽 (2026-11-07)
-    const hitAtt = Math.ceil((field ? fieldPower(def, att) : defensePower(def, wall, att)) * RULES.roundRate * luck() * (1 - unitFx(att, 'dmgCut'))); // 중보병: 받는 피해 -10% (2026-11-24)
+    let hitDef = field ? Math.ceil(fieldPower(att, def) * RULES.roundRate * luck() * (1 - unitFx(def, 'dmgCut'))) : Math.ceil(attackPower(att, def) * RULES.roundRate * luck() * (1 - Math.min(0.9, (taunted ? 0 : wallCut(wall)) + (gTrait(def).dmgCut || 0) + unitFx(def, 'dmgCut'))) * (1 - (def.polDef || 0))); // 대도독 방침 🛡 받는 피해 -3%는 합산 감소율과 따로 곱한다 (2026-11-27 기획자, 공격 방침과 같은 방식) // 55도발 성공 시 방어도 효과 없음 (2026-11-07) // 성 방어도만큼 수비 쪽 피해 감소 (2026-11-06) + 개인 특성 철벽 (2026-11-07)
+    let hitAtt = Math.ceil((field ? fieldPower(def, att) : defensePower(def, wall, att)) * RULES.roundRate * luck() * (1 - unitFx(att, 'dmgCut'))); // 중보병: 받는 피해 -10% (2026-11-24)
+    // 개인 특성 빵애예요 (2026-11-29 기획자, 시즌 9): 보통 합에서 crit 확률로 내가 주는 피해 × critMul. 단기접전·책략·돌격·벽력거·성벽 공격엔 없음
+    const critA = !!gTrait(att).crit && Math.random() < gTrait(att).crit, critD = !!gTrait(def).crit && Math.random() < gTrait(def).crit;
+    if (critA) hitDef = Math.ceil(hitDef * gTrait(att).critMul);
+    if (critD) hitAtt = Math.ceil(hitAtt * gTrait(def).critMul);
     const bx = []; // 유대: 양쪽이 동시에 맞으니, 각자 버틸지 본 뒤에 깎는다 (상대 유대 피해는 그 뒤에 남은 병력에서)
     const dLoss = bondSave(def, Math.min(def.troops, hitDef), att, bx);
     def.troops -= dLoss;
     const aLoss = bondSave(att, Math.min(att.troops, hitAtt), def, bx);
     att.troops -= aLoss;
-    lines.push(`${used}합: ${att.name} -${aLoss.toLocaleString('ko-KR')} · ${def.name} -${dLoss.toLocaleString('ko-KR')}`, ...bx);
+    lines.push(`${used}합: ${att.name} -${aLoss.toLocaleString('ko-KR')} · ${def.name} -${dLoss.toLocaleString('ko-KR')}`, ...[critA && att, critD && def].filter(Boolean).map(x => `💥 ${x.name}의 빵애예요! 치명타 (피해 ×${gTrait(x).critMul})`), ...bx);
     // 개인 특성 관통맨 (2026-10-31): 보통 합에서 확률로 성벽에도 피해. 병력 손실이 없고, 다음 합부터 수비 보정이 줄어든다
     const P = gTrait(att).pierce;
     if (P && att.troops > 0 && wall > 0 && Math.random() < P.chance) {
