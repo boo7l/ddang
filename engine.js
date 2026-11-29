@@ -886,7 +886,7 @@ function runDraft(g, o) {
   if (toGuard) cs.guard = (cs.guard || 0) + toGuard;
   addRecord(g, 'drafted', gain + toGuard);
   capDefense(g); // 병사가 처음 생겼는데 이 성 수비가 꽉 찼으면 방어 모드는 꺼진 채로
-  const drop = Math.min(cs.peace, Math.round((gain + toGuard) / draftPeaceOf(S.season) * (1 + (t.draftPeace || 0)))); // 징병하면 민심이 흉흉해진다
+  const drop = Math.min(cs.peace, Math.round((gain + toGuard) / draftPeaceOf(S.season) * (1 + (t.draftPeace || 0)) * (1 - (gTrait(g).draftPeaceCut || 0)))); // 징병하면 민심이 흉흉해진다 (기강 잡기 −30%, 시즌 9)
   cs.peace -= drop;
   addLog(g, `${city.name}: ${type}을 모았다. 병력 +${fmt(gain)} (${fmt(g.troops)})${toGuard ? ` · 넘친 ${fmt(toGuard)}명은 수비대로 (${fmt(cs.guard)}/${fmt(gmax)})` : ''}${rate < 1 ? ` · 치안 ${peace}으로 덜 모임` : ''}${note} · 치안 -${drop} (${cs.peace})`);
   addMerit(g, RULES.merit.draft);
@@ -949,7 +949,7 @@ function runGuardDraft(g) {
   const gain = Math.min(Math.floor(draftGain(effStats(g), g.merit) * rate * (1 + (t.draft || 0) + (gTrait(g).draft || 0) + (capitalOn() && city.grade >= 4 ? RULES.capital.draft : 0))), max - (cs.guard || 0)); // 수도에서 징병 +5% (2026-11-16)
   cs.guard = (cs.guard || 0) + gain;
   addRecord(g, 'drafted', gain);
-  const drop = Math.min(cs.peace, Math.round(gain / draftPeaceOf(S.season) * (1 + (t.draftPeace || 0))));
+  const drop = Math.min(cs.peace, Math.round(gain / draftPeaceOf(S.season) * (1 + (t.draftPeace || 0)) * (1 - (gTrait(g).draftPeaceCut || 0)))); // 기강 잡기 −30% (시즌 9)
   cs.peace -= drop;
   addLog(g, `${city.name}: 수비대를 모았다. 수비대 +${fmt(gain)} (${fmt(cs.guard)}/${fmt(max)})${rate < 1 ? ` · 치안 ${peace}으로 덜 모임` : ''}${note} · 치안 -${drop} (${cs.peace})`);
   addMerit(g, RULES.merit.draft);
