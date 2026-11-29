@@ -626,7 +626,7 @@ function fightRounds(att, def, wall, left, field = false) {
   if (field) wall = 0;
   const luck = () => 1 + (Math.random() * 2 - 1) * RULES.battleRandom;
   const a0 = att.troops, d0 = def.troops, lines = [];
-  let used = 0, pierced = 0; // pierced: 개인 특성 관통맨이 합 중에 깎은 방어
+  let used = 0, pierced = 0, shotBrk = 0; // pierced: 개인 특성 관통맨이 합 중에 깎은 방어
   // 개인 특성 55도발 (2026-11-07 시즌 6): 공격 쪽이 수비 부대와 맞붙을 때마다 55% 판정. 성공하면 이 맞대결 동안 그 상대는 성벽(방어도) 효과를 못 받는다
   const taunted = !field && !!gTrait(att).taunt && def.troops > 0 && Math.random() < gTrait(att).taunt;
   if (taunted) lines.push(`🔥 ${att.name}의 도발! ${def.name} 부대가 성 밖으로 뛰쳐나왔다! (성벽 효과 없음)`);
@@ -637,6 +637,12 @@ function fightRounds(att, def, wall, left, field = false) {
     def.troops -= dLoss;
     lines.push(`💥 벽력거 선제 사격! ${def.name} -${dLoss.toLocaleString('ko-KR')} (반격 없음)`, ...bx);
     siegeWear(att, '벽력거', lines); // 내구도 -1 (시즌 9부터)
+    // 성벽 일부 파괴 (2026-11-29 기획자, 시즌 9부터): 쏠 때마다 공격 병력의 0.5~1%만큼 방어를 깎는다. 이번 맞대결의 합은 깎기 전 방어로 계산하고, 깎은 방어는 맞대결이 끝난 뒤 성에 반영 (pierced)
+    const WB = SIEGE_EFFECT.wallShot;
+    if (seasonNow() >= WB.from && wall > 0) {
+      const brk = Math.min(wall - pierced, Math.floor(att.troops * (WB.min + Math.random() * (WB.max - WB.min)) * siegeMul(att)));
+      if (brk > 0) { pierced += brk; shotBrk += brk; lines.push(`🧱 벽력거가 성벽을 부쉈다! 방어 -${brk.toLocaleString('ko-KR')}`); }
+    }
   } };
   // 수비 벽력거 (2026-11-22 기획자, 시즌 9부터): 수비 장수의 벽력거도 이번 턴에 처음 맞붙는 공격 부대에게 1번 선제 사격 (반격 없음)
   const dRef = def.ref, nowTurn = typeof S !== 'undefined' && S ? S.turn || 0 : 0;
@@ -716,7 +722,7 @@ function fightRounds(att, def, wall, left, field = false) {
     // 개인 특성 관통맨 (2026-10-31): 보통 합에서 확률로 성벽에도 피해. 병력 손실이 없고, 다음 합부터 수비 보정이 줄어든다
     const P = gTrait(att).pierce;
     if (P && att.troops > 0 && wall > 0 && Math.random() < P.chance) {
-      const hit = Math.min(wall, Math.floor(att.troops / P.per));
+      const hit = Math.min(wall - shotBrk, Math.floor(att.troops / P.per)); // 벽력거가 부순 몫은 빼고 (2026-11-29)
       if (hit > 0) { wall -= hit; pierced += hit; lines.push(`🔩 관통! 성벽 방어 -${hit.toLocaleString('ko-KR')}`); }
     }
   }
@@ -878,6 +884,7 @@ const SIEGE_EFFECT = {
   durFrom: 9, durMax: 6, durFix: [2, 4], // 병기 내구도 (2026-11-23, 시즌 9부터): 가득 6, 기술자 회복 2~4
   get breakChance() { return seasonNow() >= 9 ? 0.25 : seasonNow() >= 7 ? 0.4 : 0.5; }, // 시즌 9부터 25% (2026-11-22 기획자, 내구도와 함께). 부대가 전멸하면 병기가 부서질 확률 (2026-11-10 기획자: 시즌 7부터 50% → 40%, 시즌 7 패치노트)
   defStrikeFrom: 9, // 수비 장수의 벽력거도 쏜다 (2026-11-22 기획자, 시즌 9부터): 턴당 1번, 그 턴 처음 맞붙는 공격 부대에게
+  wallShot: { from: 9, min: 0.005, max: 0.01 }, // 벽력거 공격 사격이 성벽을 깎는 양 = 공격 병력 × 0.5~1% (2026-11-29 기획자, 시즌 9부터, 병기도 과학 ×1.4)
   firstStrike: 0.5, // 벽력거: 합 전에 쏘는 선제 사격의 피해 = 보통 한 합 피해의 50% (2026-10-26 시즌 2 뒤 "너무 세다"는 의견: 첫 합 무피해 100% → 선제 사격 50% + 5합 그대로)
 };
 
