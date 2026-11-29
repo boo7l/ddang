@@ -416,7 +416,7 @@ function adminEdit(g, p = {}) {
   const troops = num(p.troops, 0, troopsMax(g)); // 능력치를 먼저 바꾸니 새 통솔 기준 최대치
   if (troops != null) { g.troops = troops; if (troops > 0 && !g.unitType) g.unitType = '보병'; }
   if (p.trait !== undefined) { if (GENERAL_TRAITS[p.trait]) g.trait = p.trait; else if (p.trait === '') delete g.trait; }
-  if (p.siege !== undefined) { if (SIEGE[p.siege]) { const same = g.siege && g.siege[p.siege]; g.siege = { [p.siege]: true }; if (!same) { g.siegeDur = siegeDurMax(g); delete g.siegeFix; } } else if (p.siege === '') { g.siege = {}; delete g.siegeDur; delete g.siegeFix; } } // 병기 (2026-11-29 기획자)
+  if (p.siege !== undefined) { if (SIEGE[p.siege]) { const same = g.siege && g.siege[p.siege]; g.siege = { [p.siege]: true }; if (!same) { g.siegeDur = siegeDurMax(g); delete g.siegeFix; siegeModeReset(g); } } else if (p.siege === '') { g.siege = {}; delete g.siegeDur; delete g.siegeFix; siegeModeReset(g); } } // 병기 (2026-11-29 기획자)
   const dur = num(p.siegeDur, 1, siegeDurMax(g)); if (dur != null && g.siege && Object.values(g.siege).some(Boolean)) g.siegeDur = dur; // 내구도
   if (p.treasure !== undefined) { if (TREASURES[p.treasure]) g.treasures = [p.treasure]; else if (p.treasure === '') g.treasures = []; delete g.treasureFound; } // 보물 (한 장수 1개 규칙대로 하나만. 혼자일 때라 주인 겹칠 일 없음)
   return ''; // 기록은 남기지 않는다 (2026-11-18 기획자)
@@ -957,6 +957,22 @@ function runGuardDraft(g) {
   return '';
 }
 
+
+// ----- 병기 사용 모드 (2026-11-29 기획자, 시즌 9부터, 예약 없이 바로) -----
+// p.mode: 'on' 사용 · 'off' 미사용 · 'cond' 조건부 (p.min: 상대 병력, 충차는 성 방어)
+function setSiegeMode(g, p = {}) {
+  if (!siegeModeOn()) return '시즌 9부터 쓸 수 있어요.';
+  const have = Object.keys(SIEGE).find(t => g.siege && g.siege[t]);
+  if (!have) return '병기가 없어요.';
+  const mode = String(p.mode || '');
+  if (mode === 'on') { delete g.siegeMode; return ''; }
+  if (mode === 'off') { g.siegeMode = 'off'; return ''; }
+  if (mode !== 'cond') return '모드를 골라 주세요.';
+  const n = Math.round(Number(p.min));
+  if (!Number.isFinite(n) || n < 1) return have === '충차' ? '성 방어를 1 이상으로 적어 주세요.' : '상대 병력을 1 이상으로 적어 주세요.';
+  g.siegeMode = 'cond'; g.siegeMin = Math.min(n, 1e6);
+  return '';
+}
 
 // ----- 방어 모드 (예약 없이 바로) -----
 // 켜 두면 머무는 성이 공격받을 때 요격에 나선다. 병력이 없으면 켤 수 없다
@@ -1570,15 +1586,16 @@ function siegeAttack(g, att, from, to, mark, f) {
       : { a: '막는 부대가 없어 곧장 성벽으로 달려들었다!', d: '막는 부대가 없어 적이 곧장 성벽으로 달려들었다!' });
     const sr = RULES.siegeRate, rate = sr.min + Math.random() * (sr.max - sr.min);
     const base = Math.max(1, Math.floor(g.troops * rate));
-    const boost = 1 + (traitOf(g.faction).siege || 0) + (g.siege && g.siege.충차 ? SIEGE_EFFECT.ramWall * siegeMul(g) : 0); // 엄백호·충차 (병기도 과학 ×1.4, 2026-11-19): 같은 손실로 더 깎는다
+    const ram = !!(g.siege && g.siege.충차) && siegeUseOk(g, cs.wall); // 병기 사용 모드: 충차는 성 방어로 판정 (2026-11-29)
+    const boost = 1 + (traitOf(g.faction).siege || 0) + (ram ? SIEGE_EFFECT.ramWall * siegeMul(g) : 0); // 엄백호·충차 (병기도 과학 ×1.4, 2026-11-19): 같은 손실로 더 깎는다
     const dmg = Math.min(cs.wall, Math.floor(base * boost));
     const loss = Math.min(g.troops, Math.round(Math.round(dmg / boost) * RULES.siegeLoss)); // 성벽에서 쏟아지는 화살·돌: 깎은 방어의 siegeLoss(4)배만큼 잃는다. 병력은 정수로 맞춘다
     cs.wall -= dmg;
     wallDmg = dmg;
     g.troops -= loss;
     atkLost += loss;
-    lines.push(`🏯 성벽 공격${g.siege && g.siege.충차 ? ' (충차)' : ''}: 방어 -${fmt(dmg)} (남은 방어 ${fmt(cs.wall)}) · 병력 -${fmt(loss)}`);
-    if (g.siege && g.siege.충차 && dmg > 0) siegeWear(g, '충차', lines); // 내구도 -1 (시즌 9부터)
+    lines.push(`🏯 성벽 공격${ram ? ' (충차)' : ''}: 방어 -${fmt(dmg)} (남은 방어 ${fmt(cs.wall)}) · 병력 -${fmt(loss)}`);
+    if (ram && dmg > 0) siegeWear(g, '충차', lines); // 내구도 -1 (시즌 9부터)
     if (cs.wall <= 0) {
       captured = true;
       lines.push({ a: `${g.name}의 승리! 성벽이 무너져 ${josa(to.name, '을를')} 점령했다. (${owner.name} 세력에게서 빼앗음)`, d: `성벽이 무너져 ${josa(to.name, '이가')} ${myF.name} 세력 ${g.name}에게 함락되었다!` });
@@ -1831,6 +1848,7 @@ function runExplore(g, viaPeace = false) {
       g.siege = { [type]: true };
       g.siegeDur = siegeDurMax(g);
       delete g.siegeFix;
+      siegeModeReset(g); // 새 병기는 사용 모드 (2026-11-29)
       text = `★ 떠돌이 기술자에게서 ${josa(type, '을를')} 얻어 부대에 갖췄다!`;
       break;
     }
@@ -1996,6 +2014,7 @@ function runSiege(g, o) {
   g.siege = { [o.type]: true };
   g.siegeDur = siegeDurMax(g); // 새 병기는 내구도 가득 (시즌 9부터 쓰임)
   delete g.siegeFix; // 새 병기에는 기술자 보수가 없다 (2026-11-14)
+  siegeModeReset(g); // 새 병기는 사용 모드 (2026-11-29)
   addMerit(g, RULES.merit.siege);
   addLog(g, `${city.name}: ${josa(o.type, '을를')} 만들어 부대에 갖췄다! 내 금 -${fmt(price)}` + (old ? ` · 가지고 있던 ${josa(old, '은는')} 버렸다` : ''));
   return '';

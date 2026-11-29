@@ -977,6 +977,31 @@ async function queueCall(action, payload, change) {
   return ok;
 }
 
+// 병기 사용 모드 (2026-11-29 기획자, 시즌 9부터): 예약 없이 바로. 나만 보는 설정
+function siegeModeLabel(p) {
+  const ram = !!(p.siege && p.siege.충차);
+  return p.siegeMode === 'off' ? '미사용' : p.siegeMode === 'cond' ? (ram ? `방어 ${fmt(p.siegeMin || 0)} 이상만` : `${fmt(p.siegeMin || 0)}명 이상만`) : '사용';
+}
+function siegeModeDialog() {
+  const p = me(), t = Object.keys(SIEGE).find(k => p.siege && p.siege[k]);
+  if (!t) return;
+  const ram = t === '충차', cur = p.siegeMode || 'on', min = p.siegeMin || (ram ? SIEGE_MODE_DEFAULT.wall : SIEGE_MODE_DEFAULT.troops);
+  const opt = (v, name, desc) => `<label class="opt"><input type="radio" name="smode" value="${v}"${cur === v ? ' checked' : ''}> <b>${name}</b> <span class="r dim">${desc}</span></label>`;
+  openModal(`<h2>병기 설정 <span class="dim small">· ${t}${siegeDurText(p)}</span></h2>
+    <p class="dim small">바로 바뀌어요 (턴을 쓰지 않아요). 나만 보는 설정이에요.</p>
+    <div class="opts">${opt('on', '사용', '조건이 맞으면 늘 써요')}${opt('off', '미사용', '효과도 없고 내구도도 안 닳아요')}${opt('cond', '조건부', ram ? '성 방어가 정한 값 이상일 때만' : '상대 병력이 정한 수 이상일 때만')}</div>
+    <p>${ram ? '성 방어' : '상대 병력'} <input id="smMin" type="number" min="1" value="${min}" style="width:7em"> ${ram ? '이상' : '명 이상'}</p>
+    <div class="modalBtns"><button data-close>취소</button><button id="smOk" class="main">확인</button></div>`, box => {
+    const sync = () => { box.querySelector('#smMin').disabled = box.querySelector('input[name=smode]:checked').value !== 'cond'; };
+    box.querySelectorAll('input[name=smode]').forEach(r => { r.onchange = sync; });
+    sync();
+    box.querySelector('#smOk').onclick = async () => {
+      const mode = box.querySelector('input[name=smode]:checked').value;
+      if (await call('siegeMode', { mode, min: box.querySelector('#smMin').value })) { closeModal(); renderAll(); }
+    };
+  });
+}
+
 // 방어 모드 (예약 없이 바로)
 async function onDefense() {
   await call('defense');
@@ -2229,7 +2254,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129210134&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129211011&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2239,7 +2264,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129210134&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129211011&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2249,7 +2274,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129210134&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129211011&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3241,7 +3266,7 @@ function renderGeneral() {
         ${isRonin(p) && roninArmyOn() ? `<tr><th>군량</th><td>${fmt(p.food || 0)} <span class="dim">/ ${fmt(RULES.roninArmy.foodMax)} (개인)</span></td></tr>` : `<tr><th>군량</th><td>${S.cities[p.city].food === undefined ? '?' : fmt(S.cities[p.city].food)} <span class="dim">/ ${fmt(foodMax(city.grade))}</span></td></tr>`}<!-- 재야 개인 군량 (2026-11-24) -->
         <tr><th>병력</th><td>${p.unitType ? `${p.unitType} ` : ''}${fmt(p.troops)} <span class="dim">/ ${fmt(troopsMax(p))}</span></td></tr>
         <tr><th>방어</th><td><button id="gDefense" class="mini${p.defense && p.troops > 0 ? ' on' : ''}"${p.troops > 0 ? '' : ' disabled title="병력이 없으면 켤 수 없어요"'}>${p.defense && p.troops > 0 ? '켜짐' : '꺼짐'}</button></td></tr>
-        ${RULES.features.siege ? '' : '<!--'}<tr><th>병기</th><td>${Object.keys(SIEGE).filter(t => p.siege && p.siege[t]).map(t => t + siegeDurText(p) + (p.siegeFix && !siegeDurOn() ? '(강화)' : '')).join(' · ') || '<span class="dim">없음</span>'}</td></tr>${RULES.features.siege ? '' : '-->'}
+        ${RULES.features.siege ? '' : '<!--'}<tr><th>병기</th><td>${Object.keys(SIEGE).filter(t => p.siege && p.siege[t]).map(t => t + siegeDurText(p) + (p.siegeFix && !siegeDurOn() ? '(강화)' : '')).join(' · ') || '<span class="dim">없음</span>'}${siegeModeOn() && Object.values(p.siege || {}).some(Boolean) ? ` <span class="dim">· ${siegeModeLabel(p)}</span> <button id="gSiegeMode" class="mini">설정</button>` : ''}</td></tr>${RULES.features.siege ? '' : '-->'}
         ${RULES.features.shop ? '' : '<!--'}<tr><th>장비</th><td>${Object.keys(SHOP).filter(t => gearCount(p, t)).map(t => `<span class="gear">${t} ${gearCount(p, t)}</span>`).join('') || '<span class="dim">없음</span>'} <button id="gShop" class="mini">상점</button></td></tr>${RULES.features.shop ? '' : '-->'}
         ${treasuresOf(p).length ? `<tr><th>보물</th><td>${treasuresOf(p).map(n => `<span class="treasure">💎${esc(n)} <span class="dim">${trLabel(n)}</span></span> <button class="mini gSell" data-sell="${esc(n)}">팔기</button>`).join(' ')}</td></tr>` : ''}<!-- 보물 (2026-11-07) -->
         <tr><th>금</th><td>${fmt(p.gold)}</td></tr>
@@ -3264,6 +3289,7 @@ function renderGeneral() {
   if ($('#gTreasureFound')) $('#gTreasureFound').onclick = () => treasureFoundDialog();
   $('#gTraits').ontoggle = e => { traitsOpen = e.target.open; try { localStorage.setItem(TRAITS_KEY, traitsOpen ? '1' : '0'); } catch (err) { /* 저장 못 해도 이번엔 그대로 */ } };
   $('#gDefense').onclick = onDefense;
+  if ($('#gSiegeMode')) $('#gSiegeMode').onclick = siegeModeDialog; // 병기 사용 모드 (2026-11-29)
   if ($('#gShop')) $('#gShop').onclick = () => shopDialog();
   $('#general').querySelectorAll('[data-sell]').forEach(b => { b.onclick = async () => { // 보물 팔기 (2026-11-08)
     const n = b.dataset.sell, bonus = TREASURES[n].bonus, gold = trSell(n);
@@ -3274,7 +3300,7 @@ ${TREASURES[n].sell ? `금 ${fmt(gold)}에 팔려요.` : `보물은 가점 1당 
 판 보물은 세상으로 돌아가 다시 탐색에서 나올 수 있어요. 되돌릴 수 없어요.${warn}`)) return;
     await call('sellTreasure', { name: n });
   }; });
-  if (S.unified && !IS_ADMIN) ['#gPouch', '#gTreasureFound', '#gDefense', '#gShop', '.gSell'].forEach(sel => document.querySelectorAll(sel).forEach(x => { x.disabled = true; x.onclick = null; })); // 시즌이 끝나면 구경·채팅만 (2026-11-02)
+  if (S.unified && !IS_ADMIN) ['#gPouch', '#gTreasureFound', '#gDefense', '#gSiegeMode', '#gShop', '.gSell'].forEach(sel => document.querySelectorAll(sel).forEach(x => { x.disabled = true; x.onclick = null; })); // 시즌이 끝나면 구경·채팅만 (2026-11-02)
 }
 
 // 1초마다 바뀌는 부분만 고친다 (버튼을 다시 만들지 않아서 클릭이 씹히지 않는다)

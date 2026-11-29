@@ -626,6 +626,10 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
   if (field) wall = 0;
   const luck = () => 1 + (Math.random() * 2 - 1) * RULES.battleRandom;
   const a0 = att.troops, d0 = def.troops, lines = [];
+  // 병기 사용 모드 (2026-11-29): 맞붙는 순간의 상대 병력으로 판정. 안 쓰면 이 맞대결 동안 병기를 잠시 빼 둔다 (효과·내구도 둘 다 없음, 벽력거는 다음 상대를 기다림)
+  const aSg = att.siege, dSg = def.siege, aIdle = !!(aSg && Object.values(aSg).some(Boolean)) && !siegeUseOk(att, def.troops), dIdle = !!(dSg && Object.values(dSg).some(Boolean)) && !siegeUseOk(def, att.troops);
+  if (aIdle) att.siege = {};
+  if (dIdle) def.siege = {};
   let used = 0, pierced = 0, shotBrk = 0; // pierced: 개인 특성 관통맨이 합 중에 깎은 방어
   // 개인 특성 55도발 (2026-11-07 시즌 6): 공격 쪽이 수비 부대와 맞붙을 때마다 55% 판정. 성공하면 이 맞대결 동안 그 상대는 성벽(방어도) 효과를 못 받는다
   const taunted = !field && !!gTrait(att).taunt && def.troops > 0 && Math.random() < gTrait(att).taunt;
@@ -727,6 +731,8 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
   }
   if (tower && used > 0) siegeWear(att, '정란', lines);
   if (xbow && used > 0) siegeWear(def, '연노', lines);
+  if (aIdle) att.siege = aSg;
+  if (dIdle) def.siege = dSg;
   return { used, lines, atkLost: a0 - att.troops, defLost: d0 - def.troops, pierced };
 }
 
@@ -851,6 +857,12 @@ function siegeBreak(x, t, out) {
 const siegeDurOn = () => seasonNow() >= SIEGE_EFFECT.durFrom;
 const siegeDurMax = g => SIEGE_EFFECT.durMax + ((g && gTrait(g).siegeDur) || 0); // 병기도 과학 +2 (2026-11-28)
 const siegeDur = g => (g.siegeDur == null ? siegeDurMax(g) : g.siegeDur);
+// 병기 사용 모드 (2026-11-29 기획자, 시즌 9부터): g.siegeMode 없음 = 사용 · 'off' = 미사용 · 'cond' = 조건부 (상대 병력이 g.siegeMin 이상일 때만, 충차는 성 방어가 g.siegeMin 이상일 때만)
+// 나만 보는 설정 (다른 장수에게 안 보냄). 병기를 새로 갖추면 사용으로 돌아간다 (siegeModeReset)
+const siegeModeOn = () => siegeDurOn();
+const SIEGE_MODE_DEFAULT = { troops: 2000, wall: 300 }; // 조건부를 처음 고를 때 칸에 미리 넣는 값
+const siegeUseOk = (u, n) => { const g = u && (u.ref || u); if (!g || !siegeModeOn()) return true; return g.siegeMode === 'off' ? false : g.siegeMode === 'cond' ? n >= (g.siegeMin || 0) : true; }; // n: 상대 병력 (충차는 성 방어)
+const siegeModeReset = g => { delete g.siegeMode; delete g.siegeMin; };
 const siegeDurText = g => (siegeDurOn() && g && g.siege && Object.values(g.siege).some(Boolean) ? ` (${siegeDur(g)}/${siegeDurMax(g)})` : ''); // 화면 표시용 (2026-11-29 기획자: "내구도" 글자 뺌)
 function siegeWear(x, t, out) {
   if (!siegeDurOn()) return;
@@ -858,7 +870,7 @@ function siegeWear(x, t, out) {
   if (!g.siege || !g.siege[t]) return;
   g.siegeDur = siegeDur(g) - 1;
   if (g.siegeDur > 0) return;
-  g.siege = {}; x.siege = {}; delete g.siegeDur; delete g.siegeFix;
+  g.siege = {}; x.siege = {}; delete g.siegeDur; delete g.siegeFix; siegeModeReset(g);
   out.push(`🔧 ${g.name}의 ${josa(t, '이가')} 다 닳아서 못 쓰게 되었다. (내구도 0)`);
 }
 const SIEGE = {
