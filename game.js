@@ -11,8 +11,8 @@ function outsideClose(el, close) {
 // 게임 계산은 engine.js, 규칙과 숫자는 rules.js, 지도 그리기는 map.js에 있다. 여기는 화면이다.
 let MY_ID = null;     // 내 계정 id (서버 계정)
 const RANK_PUBLIC = false; // 🏆 명성 순위 단추 (2026-11-24 기획자: 시즌 도중 순위는 일단 숨김, 관리자만). true로 바꾸면 모두에게 다시 보인다
-const AI_PUBLIC = false; // 🪶 제갈량에게 묻기 공개 (2026-11-19 기획자. 2026-11-27 기획자: 다시 숨김, 말할 때 true + 서버 index.ts AI.public도 true). 화면 맨 처음에 읽히도록 여기 둔다 (아래 메뉴 코드에서 씀)
-const HELP_PUBLIC = false; // 📜 도움말 단추 공개 (2026-11-27 기획자: 다시 숨김, 말할 때 true로). false면 관리자만
+const AI_PUBLIC = true; // 2026-11-29 기획자: 전체 공개. // 🪶 제갈량에게 묻기 공개 (2026-11-19 기획자. 2026-11-27 기획자: 다시 숨김, 말할 때 true + 서버 index.ts AI.public도 true). 화면 맨 처음에 읽히도록 여기 둔다 (아래 메뉴 코드에서 씀)
+const HELP_PUBLIC = true; // 2026-11-29 기획자: 전체 공개. // 📜 도움말 단추 공개 (2026-11-27 기획자: 다시 숨김, 말할 때 true로). false면 관리자만
 const PREP_HIDE = false; // 2026-11-27 기획자: 준비 중에도 도움말·제갈량 공개 (true로 바꾸면 다시 관리자만)
 let IS_ADMIN = false;
 const TOUR_TAB = new URLSearchParams(location.search).has('tour');
@@ -2295,7 +2295,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129225108&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129225223&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2305,7 +2305,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129225108&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129225223&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2315,7 +2315,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129225108&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129225223&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
