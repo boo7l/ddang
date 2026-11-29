@@ -101,6 +101,8 @@ const TYPES = {              // 속도: 초당 도트 수
   heavy: { speed: 34 },
   horse: { speed: 84 },
 };
+// 걷기 장면이 바뀌는 보폭: 이만큼(도트) 나아갈 때마다 다음 장면 (2026-11-29: 장면을 이동 거리에 맞춰 발이 미끄러져 보이지 않게)
+const STRIDE = { foot: 5, heavy: 5, horse: 9 };
 const FOOT_RAMP = 0.8;        // 점수 1점마다 창병이 빨라지는 양 (CALM점부터)
 const FOOT_MAX = 90;         // 창병 최고 속도 (100점, 2026-11-05 72에서)
 const HORSE_MAX = 105;       // 기병 최고 속도 (100점). MID까지는 TYPES.horse.speed 그대로 (2026-11-05)
@@ -117,9 +119,10 @@ const HORIZON = EDGE / TYPES.heavy.speed + 0.2; // 미리 짜 두는 시간
 /* ── 그림 불러오기 ─────────────────────────────────── */
 // 장군 그림 왼쪽 끝에서 발 가운데까지의 거리 (장군을 가운데 세우는 기준)
 const GENERAL_FOOT = { general0: 18, general1: 22, general2: 17 };
+const ART_V = 2; // 2026-11-29 걷기 4장면
 const ART = {
   general0: {}, general1: {}, general2: {},
-  foot0: {}, foot1: {}, heavy0: {}, heavy1: {}, horse0: {}, horse1: {}, bg: {},
+  foot0: {}, foot1: {}, foot2: {}, foot3: {}, heavy0: {}, heavy1: {}, heavy2: {}, heavy3: {}, horse0: {}, horse1: {}, horse2: {}, horse3: {}, bg: {}, // 걷기 4장면 (2026-11-29 기획자: 2장면이 어색해서, GPT 그림 → tools/titlebg_sprite.ps1 split)
 };
 for (const name in ART) {
   const im = new Image();
@@ -133,7 +136,7 @@ for (const name in ART) {
     a.foot = GENERAL_FOOT[name];
     a.flash = whiteCopy(im);
   };
-  im.src = "img/minigame/" + name + ".png";
+  im.src = "img/minigame/" + name + ".png?v=" + ART_V; // 그림을 바꾸면 ART_V를 올린다 (브라우저가 옛 그림을 기억하지 않게)
 }
 // 맞은 적을 하얗게 번쩍이게 할 그림
 function whiteCopy(im) {
@@ -306,7 +309,7 @@ function step(dt) {
     for (const e of enemies) {
       if (e.kb > 0) { const m = Math.min(e.kb, KNOCK_SPEED * dt); e.d += m; e.kb -= m; continue; }
       if (e.stun > 0) { e.stun -= dt; continue; }
-      e.d -= e.speed * dt;
+      e.d -= e.speed * dt; e.walk = (e.walk || 0) + e.speed * dt; // 걸어온 거리 (걷기 장면용)
       if (e.d <= TOUCH) { gameOver("적에게 당했습니다!"); break; }
     }
   }
@@ -425,16 +428,14 @@ el("msg").addEventListener("click", async e => {
 
 /* ── 그리기 ────────────────────────────────────────── */
 function drawEnemy(e, flash) {
-  const speedFrames = 5 + e.speed / 10;
-  const frame = e.kb > 0 || e.stun > 0 ? 0 : Math.floor(t * speedFrames) % 2;
+  const frame = e.kb > 0 || e.stun > 0 ? 0 : Math.floor((e.walk || 0) / STRIDE[e.type]) % 4; // 4장면, 걸어온 거리에 맞춰 (2026-11-29)
   const a = ART[e.type + frame];
   if (!a.r) return;
   // 창끝이 거리 d에 오도록 놓는다. 왼쪽 적은 그대로, 오른쪽 적은 뒤집어서 그린다.
   const tip = Math.round(CX + e.side * e.d);
   const x = e.side < 0 ? tip - a.w : tip;
-  const bob = !flash && e.type !== "horse" && frame ? 1 : 0;  // 걸을 때 살짝 들썩인다
   const img = flash ? flipFlash(a, e.side) : (e.side < 0 ? a.r : a.l);
-  ctx.drawImage(img, x, GROUND - a.h - bob - (e.lift ? Math.round(e.lift * 40) : 0));
+  ctx.drawImage(img, x, GROUND - a.h - (e.lift ? Math.round(e.lift * 40) : 0));
 }
 function flipFlash(a, side) {
   if (side < 0) return a.flash;
