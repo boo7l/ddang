@@ -164,7 +164,7 @@ function helpTopics() {
           if (u.scheme || u.schemeDmg) return `${head}: 책략에만 붙어요. 지력이 책략 조건(${R.scheme.minInt})에 못 미치면 효과가 없어요.`;
           return ''; })), related: ['battle.skill'] },
       { id: 'upgrade', title: '승급', keys: ['승급', '정예'], body: `<p>징병 창의 <b>정예</b> 탭에서 해요. 지금 기본 병종 병력을 해산하지 않고 같은 계열 정예 병종으로 바꿔요 (보병 → 중보병). ${gName[T2.gradeMin]} 이상 성에서만, 1,000명당 금 ${T2.upPer1000}. 1턴을 써요.</p>`, related: [] },
-      { id: 'siege', title: '병기', keys: ['병기', '충차', '정란', '연노', '벽력거', '내구도'], body: `<p>병기는 부대에 하나 갖추는 장비예요. 공격·수비 목적에 맞게 골라요.</p>`
+      { id: 'siege', title: '병기', keys: ['병기', '충차', '정란', '연노', '벽력거', '내구도', '병기 설정', '조건부', '미사용', '기술자'], body: `<p>병기는 부대에 하나 갖추는 장비예요. 공격·수비 목적에 맞게 골라요.</p>`
         + table(['병기', '쓰는 때', '금', '만드는 성', '효과'], sieges.map(t => [`<b>${t}</b>`, useText(SIEGE[t].use), siegePriceText(t), `${gName[siegeGradeMin(t)]} 이상`, SIEGE[t].desc]))
         + '<p class="dim small">세력·장수 특성에 따라 실제 구매 가격이 달라질 수 있어요.</p>'
         + ul([`<b>내구도 ${SIEGE_EFFECT.durMax}</b>: 효과가 나올 때마다 1씩 닳고 0이 되면 사라져요.`, '부대마다 하나만. 다른 병기를 만들면 갖고 있던 병기는 사라져요.', '성 크기는 만들 때만 봐요. 갖춘 병기는 어느 성에서든 써요.', `부대가 전멸하거나 성이 점령당하면 ${pct(SIEGE_EFFECT.breakChance)}% 확률로 부서져요.`]),
