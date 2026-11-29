@@ -1813,17 +1813,11 @@ function runExplore(g, viaPeace = false) {
     }
     case 'engineer': { // 기술자 (2026-11-14, 시즌 7): 병기가 있으면 보수 (부서질 때 1번 버팀, 겹치지 않음), 없으면 병기 하나를 받는다 (보수 없이)
       const have = Object.keys(SIEGE).find(t => g.siege && g.siege[t]);
-      if (have && siegeDurOn()) { // 시즌 9부터 (2026-11-22 기획자): 50% 내구도 2~4 회복 / 50% 강화. 가득이면 강화, 이미 강화면 회복, 둘 다면 효과 없음
-        const M = siegeDurMax(g), full = siegeDur(g) >= M;
-        if (full && g.siegeFix) { text = `떠돌이 기술자를 만났지만, ${josa(have, '은는')} 멀쩡한 데다 이미 튼튼하게 강화되어 있었다.`; break; }
-        if (full || (!g.siegeFix && Math.random() < 0.5)) {
-          g.siegeFix = true;
-          text = `★ 떠돌이 기술자가 ${josa(have, '을를')} 강화해 주었다! 부대가 전멸해 병기가 부서질 때 한 번 버틴다.`;
-        } else {
-          const before = siegeDur(g);
-          g.siegeDur = Math.min(M, before + randInt(SIEGE_EFFECT.durFix[0], SIEGE_EFFECT.durFix[1]));
-          text = `★ 떠돌이 기술자가 ${josa(have, '을를')} 손봐 주었다! 내구도 ${before} → ${g.siegeDur} (최대 ${M})`;
-        }
+      if (have && siegeDurOn()) { // 시즌 9부터 (2026-11-29 기획자): 강화 없앰, 내구도 2~5 회복만. 이미 가득이면 아무 일도 없음
+        const M = siegeDurMax(g), before = siegeDur(g);
+        if (before >= M) { text = `떠돌이 기술자를 만났지만, ${josa(have, '은는')} 멀쩡해서 손볼 곳이 없었다.`; break; }
+        g.siegeDur = Math.min(M, before + randInt(SIEGE_EFFECT.durFix[0], SIEGE_EFFECT.durFix[1]));
+        text = `★ 떠돌이 기술자가 ${josa(have, '을를')} 손봐 주었다! 내구도 ${before} → ${g.siegeDur} (최대 ${M})`;
         break;
       }
       if (have) {

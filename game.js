@@ -1250,7 +1250,7 @@ function siegeDialog() {
       <span class="r ${have || small ? 'dim' : ''}">${have ? '가지고 있음' : w.desc.replace(' (', '<br>(')}</span></label>`; // 2026-11-29 기획자: 못 만들어도 설명은 보이게
   }).join('');
   pickDialog('병기 제작', `<p>금을 내고 병기를 만들어 내 부대에 갖춥니다.${seasonNow() >= 9 ? '' : ' 공격할 때만 효과가 있어요.'} 부대마다 병기는 하나만 가질 수 있고, 다른 병기를 만들면 가지고 있던 병기는 사라져요. 부대가 전멸하${seasonNow() >= SIEGE_EFFECT.retreatFrom ? '거나 성이 점령당하' : ''}면 ${Math.round(SIEGE_EFFECT.breakChance * 100)}% 확률로 부서져요.</p>
-    <p class="dim">지금 병기 ${Object.keys(SIEGE).find(t => p.siege && p.siege[t]) || '없음'}${siegeDurText(p)}${p.siegeFix ? '(강화) · 새로 만들면 강화가 사라져요' : ''}${siegeDurOn() ? ` · 새 병기는 내구도 ${siegeDurMax(p)}` : ''}</p>`, opts, '예약', v => {
+    <p class="dim">지금 병기 ${Object.keys(SIEGE).find(t => p.siege && p.siege[t]) || '없음'}${siegeDurText(p)}${p.siegeFix && !siegeDurOn() ? '(강화) · 새로 만들면 강화가 사라져요' : ''}${siegeDurOn() ? ` · 새 병기는 내구도 ${siegeDurMax(p)}` : ''}</p>`, opts, '예약', v => {
     const old = Object.keys(SIEGE).find(t => p.siege && p.siege[t]);
     if (old && !confirm(`실행되면 가지고 있던 ${josa(old, '은는')} 버려지고 ${josa(v, '으로')} 바뀌어요. 예약할까요?`)) return false;
     reserve({ cmd: 'siege', type: v });
@@ -1675,7 +1675,7 @@ function exploreOddsDialog(from, backName = '도움말로', tab = null) { // tab
     master: e => `무작위 능력치 +${e.gain}`,
     pouch: () => `특성 3장 중 하나로 바꾸거나 지금 특성 유지${seasonNow() >= 7 ? '<br>R 최소 1장 보장(다시 뽑기 포함)' : ''}`,
     spy: () => `가장 가까운 적 성 하나의 정보가 ${RULES.spyTurns}턴 동안 우리 세력에 보임`,
-    engineer: () => siegeDurOn() ? `병기가 있으면 반반: 내구도 ${SIEGE_EFFECT.durFix[0]}~${SIEGE_EFFECT.durFix[1]} 회복 또는 강화 (부서질 때 1번 버팀)<br><span class="dim">가득이면 강화, 이미 강화면 회복</span><br>없으면 병기 하나 무작위 획득 (내구도 ${SIEGE_EFFECT.durMax})` : '병기가 있으면 강화: 부서질 때 1번 버팀 (중첩 불가)<br>없으면 병기 하나 무작위 획득', // 2026-11-15 기획자 문구
+    engineer: () => siegeDurOn() ? `병기가 있으면 내구도 ${SIEGE_EFFECT.durFix[0]}~${SIEGE_EFFECT.durFix[1]} 회복 <span class="dim">(가득이면 효과 없음)</span><br>없으면 병기 하나 무작위 획득 (내구도 ${SIEGE_EFFECT.durMax})` : '병기가 있으면 강화: 부서질 때 1번 버팀 (중첩 불가)<br>없으면 병기 하나 무작위 획득', // 2026-11-15 기획자 문구
     sage: e => `무작위 능력치 경험치 +${e.min}~${e.max}${seasonNow() >= RULES.s9cmd.fromSeason ? '' : '<br><span class="dim">수련 횟수에는 안 셈</span>'}`, // 재야 (2026-11-19)
     help: e => `명성 +${e.min}~${e.max}`,
     treasure: () => `전설의 보물 하나 (능력치 +3~+7, 세상에 하나씩, 장수당 1개까지)<br>${seasonNow() >= 7 ? '이미 보물이 있으면 교환 가능, 남은 보물이 없으면 장비 발견' : '이미 보물이 있으면 장비 발견'}`, // 시즌 7부터 바꾸기·팔기 (2026-11-13 표 문구)
@@ -2229,7 +2229,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129205734&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129210134&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2239,7 +2239,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129205734&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129210134&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2249,7 +2249,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129205734&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129210134&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3194,7 +3194,7 @@ function memberDialog(id) {
   const tierNo = t ? { SSR: 0, SR: 1, R: 2, N: 3 }[t.tier] : 3; // 색은 특성 확률표(.oddsTier)와 같다
   const eff = effStats(g);
   const gear = Object.keys(SHOP).filter(k => gearCount(g, k)).map(k => `${k} ${gearCount(g, k)}`).join(' · ');
-  const siege = Object.keys(SIEGE).filter(k => g.siege && g.siege[k]).map(k => k + siegeDurText(g) + (g.siegeFix ? '(강화)' : '')).join(' · '); // 기술자 강화 (2026-11-15), 내구도 (시즌 9)
+  const siege = Object.keys(SIEGE).filter(k => g.siege && g.siege[k]).map(k => k + siegeDurText(g) + (g.siegeFix && !siegeDurOn() ? '(강화)' : '')).join(' · '); // 기술자 강화 (2026-11-15), 내구도 (시즌 9)
   const guarding = g.defense && g.troops > 0; // 장수 창과 같이 병력이 없으면 꺼짐
   openModal(`<div class="mHead"><span id="mFace"></span><div><div class="mName">${esc(g.name)}${flagOf(g.id)}</div><div>${f ? `<span class="swatch" style="background:${f.color}"></span>${esc(f.name)}` : '<span class="dim">재야</span>'}</div></div></div>
     <table class="mTable">
@@ -3241,7 +3241,7 @@ function renderGeneral() {
         ${isRonin(p) && roninArmyOn() ? `<tr><th>군량</th><td>${fmt(p.food || 0)} <span class="dim">/ ${fmt(RULES.roninArmy.foodMax)} (개인)</span></td></tr>` : `<tr><th>군량</th><td>${S.cities[p.city].food === undefined ? '?' : fmt(S.cities[p.city].food)} <span class="dim">/ ${fmt(foodMax(city.grade))}</span></td></tr>`}<!-- 재야 개인 군량 (2026-11-24) -->
         <tr><th>병력</th><td>${p.unitType ? `${p.unitType} ` : ''}${fmt(p.troops)} <span class="dim">/ ${fmt(troopsMax(p))}</span></td></tr>
         <tr><th>방어</th><td><button id="gDefense" class="mini${p.defense && p.troops > 0 ? ' on' : ''}"${p.troops > 0 ? '' : ' disabled title="병력이 없으면 켤 수 없어요"'}>${p.defense && p.troops > 0 ? '켜짐' : '꺼짐'}</button></td></tr>
-        ${RULES.features.siege ? '' : '<!--'}<tr><th>병기</th><td>${Object.keys(SIEGE).filter(t => p.siege && p.siege[t]).map(t => t + siegeDurText(p) + (p.siegeFix ? '(강화)' : '')).join(' · ') || '<span class="dim">없음</span>'}</td></tr>${RULES.features.siege ? '' : '-->'}
+        ${RULES.features.siege ? '' : '<!--'}<tr><th>병기</th><td>${Object.keys(SIEGE).filter(t => p.siege && p.siege[t]).map(t => t + siegeDurText(p) + (p.siegeFix && !siegeDurOn() ? '(강화)' : '')).join(' · ') || '<span class="dim">없음</span>'}</td></tr>${RULES.features.siege ? '' : '-->'}
         ${RULES.features.shop ? '' : '<!--'}<tr><th>장비</th><td>${Object.keys(SHOP).filter(t => gearCount(p, t)).map(t => `<span class="gear">${t} ${gearCount(p, t)}</span>`).join('') || '<span class="dim">없음</span>'} <button id="gShop" class="mini">상점</button></td></tr>${RULES.features.shop ? '' : '-->'}
         ${treasuresOf(p).length ? `<tr><th>보물</th><td>${treasuresOf(p).map(n => `<span class="treasure">💎${esc(n)} <span class="dim">${trLabel(n)}</span></span> <button class="mini gSell" data-sell="${esc(n)}">팔기</button>`).join(' ')}</td></tr>` : ''}<!-- 보물 (2026-11-07) -->
         <tr><th>금</th><td>${fmt(p.gold)}</td></tr>

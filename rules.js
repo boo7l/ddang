@@ -843,7 +843,7 @@ function addStatExp(g, key, gain) {
 // 탐색 기술자에게 보수받은 병기(g.siegeFix)는 부서질 때 한 번 버티고 보수가 사라진다 (2026-11-14, 시즌 7)
 function siegeBreak(x, t, out) {
   if (Math.random() >= SIEGE_EFFECT.breakChance) return;
-  if (x.siegeFix) { delete x.siegeFix; out.push(`${x.name}의 ${josa(t, '이가')} 부서질 뻔했지만, 기술자가 강화해 둔 덕에 버텼다!`); return; }
+  if (x.siegeFix && !siegeDurOn()) { delete x.siegeFix; out.push(`${x.name}의 ${josa(t, '이가')} 부서질 뻔했지만, 기술자가 강화해 둔 덕에 버텼다!`); return; } // 강화는 시즌 8까지 (2026-11-29)
   x.siege = {}; delete x.siegeDur; out.push(`${x.name}의 ${josa(t, '이가')} 부서졌다…`);
 }
 // 병기 내구도 (2026-11-22 기획자 확정, 2026-11-23 적용, 시즌 9부터): 모든 병기 내구도 durMax(6). 효과가 실제로 나온 1번마다 -1, 0이 되면 사라진다
@@ -880,7 +880,7 @@ const SIEGE_EFFECT = {
   towerAttack: 0.15, // 정란: 수비 부대와 싸울 때 공격 전투력 +15%
   crossbowDefense: 0.15, // 연노 (시즌 9부터): 성을 지킬 때 수비 전투력 +15%
   retreatFrom: 9, // 2026-11-23 기획자: 시즌 9부터 성이 함락될 때 싸우지 않고 물러난 장수(방어 끔·고립·병력 0·멸망)도 병기 잃음 판정
-  durFrom: 9, durMax: 6, durFix: [2, 4], // 병기 내구도 (2026-11-23, 시즌 9부터): 가득 6, 기술자 회복 2~4
+  durFrom: 9, durMax: 6, durFix: [2, 5] /* 2026-11-29 기획자: 2~4 → 2~5, 대신 강화 없앰 */, // 병기 내구도 (2026-11-23, 시즌 9부터): 가득 6, 기술자 회복 2~4
   get breakChance() { return seasonNow() >= 9 ? 0.25 : seasonNow() >= 7 ? 0.4 : 0.5; }, // 시즌 9부터 25% (2026-11-22 기획자, 내구도와 함께). 부대가 전멸하면 병기가 부서질 확률 (2026-11-10 기획자: 시즌 7부터 50% → 40%, 시즌 7 패치노트)
   defStrikeFrom: 9, // 수비 장수의 벽력거도 쏜다 (2026-11-22 기획자, 시즌 9부터): 턴당 1번, 그 턴 처음 맞붙는 공격 부대에게
   wallShot: { from: 9, min: 0.005, max: 0.01 }, // 벽력거 공격 사격이 성벽을 깎는 양 = 공격 병력 × 0.5~1% (2026-11-29 기획자, 시즌 9부터, 병기도 과학 ×1.4)
