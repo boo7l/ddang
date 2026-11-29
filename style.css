@@ -1467,20 +1467,20 @@ body.tourTabMode #tourBtn, body.tourTabMode #tourMy, body.tourTabMode #refreshBt
 
 #modalBox.smBox { width: min(400px, calc(100vw - 32px)); } /* 병기 설정 창 (2026-11-29 기획자: 가로 폭 살짝 줄임) */
 
-/* 첫 화면 흐르는 배경 (2026-11-29 기획자, 시험판·관리자만: game.js TITLE_BG). 그림은 tools/make_titlebg.js → img/titlebg
-   겨울 밤: 겹(앞 → 뒤) 흙 땅 · 들판·집 · 숲·성 · 눈 산 · 하늘, 맨 위에 옅은 검은 막(35%)으로 은근하게
-   맨 앞 흙 땅(위에 눈)이 화면 아래 약 35%를 차지하고 나머지는 그 위에 (2026-11-29 기획자). 숲 아래 빈틈은 같은 색 띠로 채운다
-   크기·이동은 화면 높이(vh) 기준: 그림 폭 = 땅 102.4 · 들판 100 · 숲 90 · 산 150vh. 160초에 각 폭의 정수 배(6·4·3·1)만큼 → 멀수록 느리게 */
+/* 첫 화면 흐르는 배경 (2026-11-29 기획자, 시험판·관리자만: game.js TITLE_BG). 이 덩어리는 tools/titlebg_css.js가 만든다 (손으로 고치지 말고 거기서)
+   그림: GPT 이미지로 만든 겨울 밤 도트 그림 (img/titlebg/src) → tools/titlebg_process.ps1 (1/3로 줄여 도트 격자 · 반투명 정리 · 가로 이음) → img/titlebg/*.png
+   겹(앞 → 뒤): ground · field · forest · far · cloud · 하늘, 맨 위 검은 막 35%. 크기·이동은 화면 높이(vh) 기준, 160초에 겹마다 그림 폭의 정수 배만큼 (멀수록 느리게) */
 body.titleAnim {
   background-color: #0a0f1c;
-  background-image: linear-gradient(rgba(0, 0, 0, .35), rgba(0, 0, 0, .35)), url("img/titlebg/ground.svg"), url("img/titlebg/near.svg"), url("img/titlebg/mid.svg"), linear-gradient(#1b2433, #1b2433), url("img/titlebg/far.svg"), linear-gradient(#0a0f1c, #18233a 40%, #2a3956);
-  background-size: 100% 100%, 102.4vh 35.2vh, 100vh 22vh, 90vh 15vh, 100% 36.5vh, 150vh 30vh, 100% 100%;
-  background-repeat: no-repeat, repeat-x, repeat-x, repeat-x, no-repeat, repeat-x, no-repeat;
+  background-image: linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)), url("img/titlebg/ground.png"), url("img/titlebg/field.png"), url("img/titlebg/forest.png"), url("img/titlebg/far.png"), url("img/titlebg/cloud.png"), linear-gradient(#070a14, #141d33 45%, #26355a);
+  background-size: 100% 100%, 54.75vh 38vh, 121.62vh 24vh, 66.15vh 22vh, 202.95vh 30vh, 66.81vh 20vh, 100% 100%;
+  background-repeat: no-repeat, repeat-x, repeat-x, repeat-x, repeat-x, repeat-x, no-repeat;
   background-attachment: fixed;
-  background-position: 0 0, left 0 bottom 0, left 0 bottom 31vh, left 0 bottom 34vh, left 0 bottom 0, left 0 bottom 33vh, 0 0;
+  background-position: 0 0, left 0 bottom 0, left 0 bottom 28vh, left 0 bottom 34vh, left 0 bottom 38vh, left 0 top 2vh, 0 0;
+  image-rendering: pixelated;
   animation: titlePan 160s linear infinite;
 }
 @keyframes titlePan {
-  to { background-position: 0 0, left -614.4vh bottom 0, left -400vh bottom 31vh, left -270vh bottom 34vh, left 0 bottom 0, left -150vh bottom 33vh, 0 0; }
+  to { background-position: 0 0, left -657.00vh bottom 0, left -364.86vh bottom 28vh, left -198.45vh bottom 34vh, left -202.95vh bottom 38vh, left -66.81vh top 2vh, 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { body.titleAnim { animation: none; } }
