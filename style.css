@@ -1490,3 +1490,5 @@ body.titleAnim {
 .trav { position: fixed; left: 0; z-index: 0; pointer-events: none; background-repeat: no-repeat; image-rendering: pixelated; filter: brightness(.5); animation: travStep .6s steps(4) infinite; }
 @keyframes travStep { to { background-position-x: calc(-1 * var(--sw)); } }
 body.titleAnim #title { z-index: 1; }
+/* 미니게임 하는 동안 첫 화면 배경·지나가는 사람 멈춤 (2026-11-29, game.js titleBgPause) */
+body.bgPause.titleAnim, body.bgPause .trav { animation-play-state: paused; }

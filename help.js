@@ -4,7 +4,7 @@
 // 숨은 규칙(지역 이벤트가 쉬는 턴, 유대의 고정 피해, 장수 재생성 대기)은 적지 않는다.
 // 구조: 대분류(HELP 카테고리) → 소항목(sub). 소항목마다 기본 설명(body) + 접히는 상세(detail) + 관련 항목(related) + 검색 별칭(keys)
 // 부르는 법: helpDialog2() 목록·helpDialog2('army') 대분류·helpDialog2('army.siege') 소항목으로 바로·helpDialog2(3) 대분류 번호 (AI 자료용)
-// 아직 관리자만 본다 (game.js의 #helpBtn). 일반 장수는 옛 helpDialog
+// 2026-11-29 전체 공개 (game.js HELP_PUBLIC). 세계(S)가 없을 때(첫 화면)도 열려야 한다: me()를 바로 부르지 말 것
 function helpTopics() {
   const R = RULES, pct = v => Math.round(v * 100), sn = k => STATS.find(s => s.key === k).name, gName = ['', '소성', '중성', '대도시', '수도'];
   const G = R.gift; // 증여 (2026-11-28)

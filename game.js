@@ -1754,9 +1754,14 @@ function travStart() {
   const next = first => { travTimer = setTimeout(() => { travSpawn(); next(); }, (first ? 2000 : 7000) + Math.random() * 16000); }; // 처음엔 2~18초, 그 뒤 7~23초마다
   next(true);
 }
+// 첫 화면 배경 잠시 멈춤 (2026-11-29 기획자: 미니게임 하는 동안). 배경 흐름·걷기 장면·이동 모두 멈추고, 새 인물도 안 나온다
+function titleBgPause(on) {
+  document.body.classList.toggle('bgPause', on);
+  document.querySelectorAll('.trav').forEach(e => e.getAnimations().forEach(a => (on ? a.pause() : a.play())));
+}
 function travStop() { clearTimeout(travTimer); travTimer = null; document.querySelectorAll('.trav').forEach(e => e.remove()); }
 function travSpawn() {
-  if (!document.body.classList.contains('titleAnim') || document.hidden || document.querySelectorAll('.trav').length >= 3) return; // 동시에 최대 3명 (2026-11-29 기획자, 2에서)
+  if (!document.body.classList.contains('titleAnim') || document.body.classList.contains('bgPause') || document.hidden || document.querySelectorAll('.trav').length >= 3) return; // 동시에 최대 3명 (2026-11-29 기획자, 2에서)
   let r = Math.random() * TRAV.reduce((s, t) => s + t.w, 0), t = TRAV[0];
   for (const x of TRAV) { r -= x.w; if (r < 0) { t = x; break; } }
   const im = new Image();
@@ -2062,7 +2067,7 @@ function noteDialog(i, scroll = 0) { // scroll: 도움말에서 돌아올 때 �
 }
 // 미니게임 일기당천: 첫 화면 상자 아래의 작은 글자로 여는 팝업. 게임 본체와 분리된 minigame.html을 띄우고, 서버와 주고받는 것은 없다 (2026-11-01)
 window.miniBridge = { api: (a, p) => api(a, p), name: () => (ME && ME.nickname) || '', close: () => closeMinigame() }; // 미니게임 창에서 랭킹을 부를 때 쓴다. close: 맹장집결 안의 닫기 단추 (2026-11-17)
-function closeMinigame() { const w = $('#miniWrap'); if (w) { w.remove(); bgmHold(false); } }
+function closeMinigame() { const w = $('#miniWrap'); if (w) { w.remove(); bgmHold(false); titleBgPause(false); } }
 // 맹장집결 (2026-11-17): 무술대회 카드 대결로 맹장들과 연전하는 미니게임 (rogue.html). 처음엔 관리자만 — 공개할 때 true
 const ROGUE_PUBLIC = true; // 2026-11-17 기획자: 모두에게 공개
 function openMinigame() {
@@ -2082,6 +2087,7 @@ function openMiniPage(src, title, cls) {
   closeMinigame();
   const w = document.createElement('div');
   bgmHold(true); // 미니게임 전투곡과 겹치지 않게 배경음악을 잠시 멈춘다 (2026-11-08)
+  titleBgPause(true); // 첫 화면 흐르는 배경·지나가는 사람도 멈춘다 (2026-11-29 기획자)
   w.id = 'miniWrap';
   if (cls) w.className = cls; // rogue: 맹장집결은 넓은 창
   w.innerHTML = '<div class="miniBox"><button class="miniClose" aria-label="닫기">✕</button><iframe src="' + src + '?t=' + Date.now() + '" title="' + title + '"></iframe></div>';
@@ -2295,7 +2301,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129225539&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129225650&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2305,7 +2311,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129225539&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261129225650&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2315,7 +2321,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129225539&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261129225650&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
