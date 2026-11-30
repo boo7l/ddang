@@ -2281,15 +2281,19 @@ function runRaid(g, o, mark) {
   let d = null;
   if (c.faction) { const defs = defendersOf(c), gens = defs.filter(x => x.ref); d = gens.length ? gens[Math.floor(Math.random() * gens.length)] : defs.find(x => x.guard) || null; }
   const owner = c.faction && c.faction !== BANDIT.id ? factionById(c.faction) : null;
-  let fought = false;
+  let fought = false, wiped = false;
   if (d && Math.random() < R.fightChance) {
     fought = true;
     if (d.guard && c.faction === BANDIT.id) d.name = '도적군';
     lines.push(`${josa(d.name, '이가')} 막아섰다!`);
+    const a0 = g.troops, d0 = d.troops;
     roninFight(g, unitOf(g), d, cs, R.rounds, lines);
-    if (d.ref) addLog(d.ref, lines.slice(1).join('\n') + (g.troops > 0 ? `\n${g.name}의 무리를 막지 못했다.` : `\n${g.name}의 무리를 물리쳤다!`));
+    wiped = g.troops <= 0; // 승패는 치료 전에 정한다 (출진과 같음)
+    healAfter(g, a0 - g.troops, lines); // 개인 특성 너 치료된 거야 (2026-11-30 기획자: 약탈 교전에도)
+    if (d.ref) healAfter(d.ref, d0 - d.troops, lines);
+    if (d.ref) addLog(d.ref, lines.slice(1).join('\n') + (!wiped ? `\n${g.name}의 무리를 막지 못했다.` : `\n${g.name}의 무리를 물리쳤다!`));
   }
-  if (g.troops <= 0) {
+  if (wiped) {
     lines.push('약탈에 실패했다.');
     addLog(g, lines.join('\n'));
     if (owner) for (const x of membersOf(owner.id)) if (!d || x !== d.ref) addLog(x, `🏴 재야 ${josa(g.name, '이가')} ${josa(c.name, '을를')} 약탈하려다 물리쳐졌다.`);
@@ -2332,15 +2336,17 @@ function runRise(g, o, mark) {
   let fought = false;
   if (c.faction === BANDIT.id) { // 도적군과 성벽 없이 싸운다. 다 쓰러뜨려야 성을 얻는다
     fought = true;
-    const att = unitOf(g);
+    const att = unitOf(g), a0 = g.troops;
     for (const d of defendersOf(c)) {
       if (g.troops <= 0) break;
       if (d.guard) d.name = '도적군';
       roninFight(g, att, d, cs, RULES.roundsMax, lines);
       if (d.troops > 0) break;
     }
-    if (g.troops <= 0 || cs.guard > 0) {
-      lines.push(g.troops > 0 ? `${RULES.roundsMax}합 안에 도적군을 다 쓰러뜨리지 못해 물러났다. 거병 실패… (금 ${fmt(R.gold)} · 군량 ${fmt(food)}은 잃었다)` : `거병 실패… (금 ${fmt(R.gold)} · 군량 ${fmt(food)}은 잃었다)`);
+    const wiped = g.troops <= 0; // 승패는 치료 전에 정한다
+    healAfter(g, a0 - g.troops, lines); // 개인 특성 너 치료된 거야 (2026-11-30 기획자: 거병 교전에도)
+    if (wiped || cs.guard > 0) {
+      lines.push(!wiped ? `${RULES.roundsMax}합 안에 도적군을 다 쓰러뜨리지 못해 물러났다. 거병 실패… (금 ${fmt(R.gold)} · 군량 ${fmt(food)}은 잃었다)` : `거병 실패… (금 ${fmt(R.gold)} · 군량 ${fmt(food)}은 잃었다)`);
       gainStatExp(g, UNIT_TYPES[g.unitType] ? UNIT_TYPES[g.unitType].stat : 'lea', RULES.statExp.battle);
       addLog(g, lines.join('\n'));
       return '';
