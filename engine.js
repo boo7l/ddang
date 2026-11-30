@@ -2340,13 +2340,13 @@ function runRise(g, o, mark) {
     for (const d of defendersOf(c)) {
       if (g.troops <= 0) break;
       if (d.guard) d.name = '도적군';
-      roninFight(g, att, d, cs, RULES.roundsMax, lines);
+      roninFight(g, att, d, cs, R.rounds, lines); // 2026-11-30: 한쪽이 전멸할 때까지
       if (d.troops > 0) break;
     }
     const wiped = g.troops <= 0; // 승패는 치료 전에 정한다
     healAfter(g, a0 - g.troops, lines); // 개인 특성 너 치료된 거야 (2026-11-30 기획자: 거병 교전에도)
     if (wiped || cs.guard > 0) {
-      lines.push(!wiped ? `${RULES.roundsMax}합 안에 도적군을 다 쓰러뜨리지 못해 물러났다. 거병 실패… (금 ${fmt(R.gold)} · 군량 ${fmt(food)}은 잃었다)` : `거병 실패… (금 ${fmt(R.gold)} · 군량 ${fmt(food)}은 잃었다)`);
+      lines.push(!wiped ? `${R.rounds}합 안에 도적군을 다 쓰러뜨리지 못해 물러났다. 거병 실패… (금 ${fmt(R.gold)} · 군량 ${fmt(food)}은 잃었다)` : `거병 실패… (금 ${fmt(R.gold)} · 군량 ${fmt(food)}은 잃었다)`);
       gainStatExp(g, UNIT_TYPES[g.unitType] ? UNIT_TYPES[g.unitType].stat : 'lea', RULES.statExp.battle);
       addLog(g, lines.join('\n'));
       return '';
