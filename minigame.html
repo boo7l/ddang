@@ -99,11 +99,11 @@ const RAMP_END = 100;        // 이 점수에서 가장 어려워지고, 그 뒤
 const TYPES = {              // 속도: 초당 도트 수
   foot:  { speed: 38 },
   heavy: { speed: 34 },
-  horse: { speed: 84 },
+  horse: { speed: 70 },  // 2026-11-30 84에서 (처음이 너무 빠름)
 };
 // 걷기 장면이 바뀌는 보폭: 이만큼(도트) 나아갈 때마다 다음 장면 (2026-11-29: 장면을 이동 거리에 맞춰 발이 미끄러져 보이지 않게)
 const STRIDE = { foot: 5, heavy: 5, horse: 9 };
-const FOOT_RAMP = 0.8;        // 점수 1점마다 창병이 빨라지는 양 (CALM점부터)
+const FOOT_RAMP = 0.7;        // 점수 1점마다 창병이 빨라지는 양 (CALM점부터, 2026-11-30 0.8에서)
 const FOOT_MAX = 90;         // 창병 최고 속도 (100점, 2026-11-05 72에서)
 const HORSE_MAX = 105;       // 기병 최고 속도 (100점). MID까지는 TYPES.horse.speed 그대로 (2026-11-05)
 const HEAVY_MAX = 45;        // 중장병 최고 속도 (100점). MID까지는 TYPES.heavy.speed 그대로 (2026-11-05)
