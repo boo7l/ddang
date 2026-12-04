@@ -820,7 +820,7 @@ function runDomestic(g, key) {
   const F = RULES.fullDev, full = seasonNow() >= F.fromSeason && F.reward[key]; // 풀내정 (2026-11-18, 시즌 8부터): 최대치여도 보상
   const s9 = seasonNow() >= RULES.s9cmd.fromSeason, peaceEv = key === 'peace' && s9; // 시즌 9: 치안은 최대치여도 실패하지 않는다 (2026-11-23)
   if (c[key] >= max && !full && !peaceEv) return `${josa(d.label, '이가')} 이미 최대치`;
-  const t = traitOf(g.faction), bonus = (key === 'comm' ? t.comm || 0 : 0) + ((gTrait(g).dev || {})[key] || 0); // 도겸: 상업 내정 +5%, 개인 특성 상재·둔전·장인·전문정치팀
+  const t = traitOf(g.faction), bonus = (key === 'comm' ? t.comm || 0 : 0) + ((gTrait(g).dev || {})[key] || 0) + treasuresOf(g).reduce((a, n) => a + ((TREASURES[n].dev || {})[key] || 0), 0); // 보물 안산타의 진압봉: 치안 +20% (2026-12-05) // 도겸: 상업 내정 +5%, 개인 특성 상재·둔전·장인·전문정치팀
   const R = RULES.recoverBuff, rec = seasonNow() >= R.fromSeason && R.keys.includes(key) && c[key] < newCityState(city.grade)[key] ? R.mult : 1; // 복구 버프 (시즌 8부터, 2026-11-16): 처음 값보다 낮으면 × 1.5
   const bes = c.besieged && besiegeOn() ? RULES.besiege.devMul : 1; // 포위된 성: 모든 내정 × 0.7 (2026-11-21 기획자, 그 전엔 치안만 × 0.6)
   const raw = Math.round(domesticGain(key, effStats(g)[d.stat]) * (1 + bonus) * rec * bes);
@@ -1685,7 +1685,7 @@ function runMove(g, o) {
 }
 
 // 주인 없는 보물 이름들 (고르는 중인 보물도 주인이 있는 셈)
-const freeTreasureNames = () => Object.keys(TREASURES).filter(n => trOpen(n) && !allGenerals().some(x => treasuresOf(x).includes(n) || (x.treasureFound && x.treasureFound.name === n)));
+const freeTreasureNames = () => Object.keys(TREASURES).filter(n => trOpen(n) && trWeight(n) > 0 && /* 이벤트 장비(무게 0)는 탐색·함락으로 안 나옴 */ !allGenerals().some(x => treasuresOf(x).includes(n) || (x.treasureFound && x.treasureFound.name === n)));
 // 그중 하나를 고른다. 가점이 높을수록 드물다 (pickWeight)
 function pickTreasure(free) {
   let r = Math.random() * free.reduce((a, n) => a + trWeight(n), 0), name = free[0];
