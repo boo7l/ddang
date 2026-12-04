@@ -30,7 +30,7 @@ function helpTopics() {
       { id: 'join', title: '세력 고르기와 재야', keys: ['임관', '세력 선택', '재야'], body: `<p>장수를 만들면 들어갈 <b>세력</b>을 골라 임관해요. 처음 ${R.joinCap.turns}턴 동안은 장수가 너무 많이 모인 세력은 고를 수 없어요.</p>
         <p>세력을 떠나면(하야) <b>재야</b>가 돼요. 재야는 세력 없이 의뢰·약탈·거병으로 살아가는 독립된 길이에요.</p>`, related: ['faction.join', 'ronin.basic'] },
       { id: 'turn', title: '턴과 명령 예약', keys: ['턴', '예약', '예약표', '시간', '밤'], body: `${ul([
-        `1턴 = 실제 ${R.turnLength / MIN}분 = 게임 속 <b>1달</b>이에요. 밤 ${R.night.from}~${R.night.to}시에는 1턴이 ${R.night.turnLength / MIN}분이에요. 아래에서 말하는 "턴"과 "달"은 같은 뜻이에요.`,
+        `1턴 = 실제 ${R.turnLength / MIN}분 = 게임 속 <b>1달</b>이에요. 밤 ${R.night.from}~${R.night.to}시에는 1턴이 ${R.night.turnLength / MIN}분이에요.${R.openSlow && seasonNow() >= R.openSlow.fromSeason ? ` 시즌 첫 ${R.openSlow.turns}턴(1년)은 1턴이 ${R.openSlow.turnLength / MIN}분이에요 (예약표에 다른 색으로 보여요).` : ''} 아래에서 말하는 "턴"과 "달"은 같은 뜻이에요.`,
         `<b>명령 예약표</b>에 ${R.queueSize}칸까지 명령을 넣어 두면, 접속하지 않아도 한 턴에 한 칸씩 실행돼요.`,
         '같은 턴의 명령은 <b>먼저 예약한 순서</b>대로 실행돼요.',
         '실행할 때 조건이 안 맞으면(금 부족 등) 그 턴은 <b>실패 → 대기</b>예요. 결과는 <b>기록</b> 창에서 봐요.'])}`, related: [] },

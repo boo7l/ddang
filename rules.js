@@ -201,6 +201,7 @@ const RULES = {
   // 새 세력은 protect턴 동안 공격받지도, 공격하지도 못한다. 한 시즌에 성공한 거병 max번까지. 거병 명성 +merit. 하야 대기(leftFaction)가 끝나야 한다
   // 시즌 시작 보호 (2026-11-26 기획자, 시즌 9부터): 첫 turns턴(1년) 동안 다른 세력 성은 공격할 수 없다. 공백지·도적군 성은 된다. 계략·첩보는 그대로
   openProtect: { fromSeason: 9, turns: 12 },
+  openSlow: { fromSeason: 9, turns: 12, turnLength: 10 * MIN }, // 2026-12-05 기획자: 시즌 첫 1년(12턴)은 1턴 10분 (밤처럼 원래 더 길면 긴 쪽)
   rise: { fromSeason: 9, minMerit: 500, minTroops: 3000, gold: 500, foodRate: 0.1, /* 2026-11-27 기획자: 금 1,000 → 500, 군량 병력 × 0.05 (개인 군량) → 같은 날 × 0.1 (기획자 지정. 시즌 9 출진은 × 0.12에서 통솔 할인) */ rounds: 50 /* 2026-11-30 기획자: 거병 전투 합 무제한 (5합에서, 50은 끝나지 않는 경우를 막는 안전장치) */, max: 5, lockTurns: 24, protect: 6 /* 2026-11-27 기획자: 5 → 6 (공격받지도, 하지도 못함) */, merit: 50, meritEmpty: 20, /* 2026-11-26 기획자: 명성 30 → 도적군 성을 이기고 거병 50 · 공백지 거병 20 */ nameMax: 4, colors: ['#8e44ad', '#d35400', '#16a085', '#b8860b', '#c71585', '#2e8b57', '#4682b4', '#7f6a4a', '#a0522d', '#5d6d7e'] },
   tier2: { gold: 500, gradeMin: 3, upPer1000: 250, upMerit: 5, upExp: 10, food: 1.3 /* 2026-11-26 기획자: 군량 1.5 → 1.3배 */ }, // 2티어 병종 (2026-11-24 기획자, 시즌 9부터): 징병 금 500 · 대도시 이상 · 승급 1,000명당 250 (명성 5 · 경험치 10, 이탈 없음) · 매달 군량 1.5배
   anySideFrom: 9, // 책략·돌격: 시즌 9부터 상대보다 낮아도 쓴다 (pickSkill, 2026-11-24 기획자)
@@ -322,11 +323,15 @@ function turnLengthAt(t) {
 }
 // 길이가 60분을 나눠떨어지므로 낮↔밤이 바뀌는 정각을 건너뛰지 않는다
 const turnStart = t => Math.floor(t / turnLengthAt(t)) * turnLengthAt(t); // t가 속한 턴이 시작한 시각
-const nextTurn = t => turnStart(t) + turnLengthAt(t);
+// 시즌 첫 1년 느린 턴 (2026-12-05, RULES.openSlow): n번째 턴(1부터)이 느린 턴인지
+const slowTurn = n => { const R = RULES.openSlow; return !!R && typeof S !== 'undefined' && !!S && (S.season || 1) >= R.fromSeason && n <= R.turns; };
+// n번째 턴의 시각: t 다음 정각. n을 빼면 지금 다음 턴(S.turn + 1)
+const nextTurn = (t, n = (typeof S !== 'undefined' && S ? (S.turn || 0) : 0) + 1) => { const L = slowTurn(n) ? Math.max(RULES.openSlow.turnLength, turnLengthAt(t)) : turnLengthAt(t); return Math.floor(t / L) * L + L; };
 // 지금부터 i+1번째 턴 시각 (i = 0이면 다음 턴)
 function turnAfter(t, i) {
-  let x = nextTurn(t);
-  while (i-- > 0) x = nextTurn(x);
+  const n0 = (typeof S !== 'undefined' && S ? (S.turn || 0) : 0) + 1;
+  let x = nextTurn(t, n0);
+  for (let k = 1; k <= i; k++) x = nextTurn(x, n0 + k);
   return x;
 }
 

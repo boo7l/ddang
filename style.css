@@ -470,6 +470,8 @@ button.pick.on .grade, button.pick:hover .grade { color: #8a1e0a; text-shadow: n
 #queueBox h2 { display: flex; align-items: center; } /* ▲ 다음 턴: 2026-11-10부터 PC에도 (그 전엔 휴대폰만) */
 #queueBox .qTopBtn { display: inline-block; margin-left: auto; padding: 0 8px; }
 .queue li.night { background: #150308; } /* 밤 턴: 살짝 어둡게 */
+.queue li.slow:not(.sel) { background: #1c1a0a; } /* 시즌 첫 1년 10분 턴 (2026-12-05): 살짝 누런빛 */
+.queue li.slow:not(.sel) .clock { color: #c9b56a; }
 .queue li.night:not(.sel) .t, .queue li.night:not(.sel) .clock { opacity: 0.75; }
 .queue li:hover { background: #3a120a; }
 .queue li.sel { background: var(--seal); color: var(--text); outline: 2px solid var(--title); outline-offset: -2px; }
