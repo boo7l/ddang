@@ -103,7 +103,7 @@ const RULES = {
   draftPerMerit: 0.1,       // 징병에 명성 × 0.1명이 더 모인다 (2026-10-25)
   draftPeacePer: 350,       // 징병하면 그 성의 치안이 모은 병사 350명당 1 떨어진다 (2026-10-25 200 → 250, 2026-10-26 "치안이 너무 잘 깎인다" 의견으로 300, 2026-11-11 시즌 6 도중 350: 기획자가 공지)
   draftPeacePerS7: 350,     // 시즌 7부터 350명당 1 (2026-11-09 기획자, 징병 치안 감소 완화. 시즌 7 패치노트에 넣음). draftPeaceOf()
-  statV1: { fromSeason: 9, troopsPerAvg: 120, troopsBase: -800 /* 2026-11-27 기획자: 평균 × 120 - 800 (합 170 시작 = 6,000). 평균 × 100 → × 110 - 200 → 지금 */, meritTroops: 0 /* 2026-11-27 기획자: 명성 몫 뺌 (1이었음, 켜려면 1) */, meritTroopsMax: 3000 /* 2026-11-27 기획자: 최대 병력 + 명성 × 1 (최대 +3,000), 수련 폐지로 느려진 병력 성장 보완 */, draftBase: 150, draftPer: { min: 23, max: 27 } /* 2026-11-27 기획자: 24~26 → 23~27 */, leaDmgCut: 0.001 /* 2026-12-05 기획자: 통솔 1마다 보통 합에서 받는 피해 -0.1% (10마다 -1%, 100이면 -10%). 다른 감소(방어·철벽·중보병)와 따로 곱한다. 무력 보너스는 10마다 +1.5% 그대로 */, leaMarchFood: 0 /* 2026-12-05 기획자: 롤백 0 (통솔 할인 없음). 2026-11-27엔 0.002 = 통솔 10마다 -2% */ /* 2026-11-27 기획자: 800 + 통솔 × 14~16 → 150 + 통솔 × 24~26 (균형형 상한까지 약 4번, 통솔 위주 3번 초중반) */ }, // 능력치 개편 V1 (2026-11-23 적용): 시즌 9부터 상한 평균 × 100. 징병 2026-11-26 기획자: (평균 + 통솔) × 12~14 → 800 + 통솔 × 14~16 (저점 보장 + 통솔 영향 조금 더)
+  statV1: { fromSeason: 9, troopsPerAvg: 120, troopsBase: -800 /* 2026-11-27 기획자: 평균 × 120 - 800 (합 170 시작 = 6,000). 평균 × 100 → × 110 - 200 → 지금 */, meritTroops: 0 /* 2026-11-27 기획자: 명성 몫 뺌 (1이었음, 켜려면 1) */, meritTroopsMax: 3000 /* 2026-11-27 기획자: 최대 병력 + 명성 × 1 (최대 +3,000), 수련 폐지로 느려진 병력 성장 보완 */, draftBase: 150, draftPer: { min: 23, max: 27 } /* 2026-11-27 기획자: 24~26 → 23~27 */, leaDmgCut: 0.001 /* 2026-12-05 기획자: 통솔 1마다 전투에서 받는 모든 병력 피해 -0.1% (같은 날 보통 합만 → 모든 상황) (10마다 -1%, 100이면 -10%). 다른 감소(방어·철벽·중보병)와 따로 곱한다. 무력 보너스는 10마다 +1.5% 그대로 */, leaMarchFood: 0 /* 2026-12-05 기획자: 롤백 0 (통솔 할인 없음). 2026-11-27엔 0.002 = 통솔 10마다 -2% */ /* 2026-11-27 기획자: 800 + 통솔 × 14~16 → 150 + 통솔 × 24~26 (균형형 상한까지 약 4번, 통솔 위주 3번 초중반) */ }, // 능력치 개편 V1 (2026-11-23 적용): 시즌 9부터 상한 평균 × 100. 징병 2026-11-26 기획자: (평균 + 통솔) × 12~14 → 800 + 통솔 × 14~16 (저점 보장 + 통솔 영향 조금 더)
   troopsPerLea: 100,        // 장수 한 명의 최대 병력 = 통솔 × 100
 
   // 군량은 성마다 따로 쌓인다. 상한은 성 규모(1 소성, 2 중성, 3 대도시)마다 다르다 (임시값)
@@ -296,7 +296,7 @@ const draftGain = (st, merit = 0) => { const [lo, hi] = draftBase(st); return ra
 // 출진에 필요한 군량
 // 출진 군량 (2026-11-06: 세력 특성 군량 소비도 적용. fid = 출진하는 세력)
 const riseFoodOf = troops => Math.ceil((troops || 0) * RULES.rise.foodRate); // 거병 군량 (2026-11-27 기획자): 병력 × foodRate(0.1), 재야 개인 군량에서
-const leaCut = u => (statV1() ? Math.min(0.5, ((u && u.stats && u.stats.lea) || 0) * RULES.statV1.leaDmgCut) : 0); // 통솔 받는 피해 감소 (2026-12-05, 시즌 9부터, 보통 합만)
+const leaCut = u => (statV1() ? Math.min(0.5, ((u && u.stats && u.stats.lea) || 0) * RULES.statV1.leaDmgCut) : 0); // 통솔 받는 피해 감소 (2026-12-05 기획자, 시즌 9부터): 전투에서 받는 모든 병력 피해 — 보통 합·야전·단기접전·책략·돌격·벽력거 사격
 const leaFoodCut = g => (g && statV1() ? Math.min(0.9, (effStats(g).lea || 0) * RULES.statV1.leaMarchFood) : 0); // 통솔로 줄어드는 출진 군량 비율 (2026-11-27, 시즌 9부터)
 const marchFood = (troops, fid, g) => Math.ceil(troops * RULES.marchFoodRate * Math.max(0, 1 + ((fid && traitOf(fid).food) || 0)) * (1 - leaFoodCut(g))); // g: 출진하는 장수 (통솔 절약)
 // 장수 한 명이 거느릴 수 있는 최대 병력 (통솔)
@@ -652,7 +652,7 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
   // 벽력거: 이번 출진에서 처음 맞붙는 수비 부대에게, 합을 시작하기 전에 선제 사격 (반격 없음, 합 수에 들지 않음)
   const atkStrike = () => { if (!field && att.siege && att.siege.벽력거 && !att.struck && def.troops > 0 && att.troops > 0) {
     att.struck = true;
-    const bx = [], dLoss = bondSave(def, Math.min(def.troops, Math.ceil(attackPower(att, def) / (1 + unitFx(att, 'dmgUp')) * RULES.roundRate * SIEGE_EFFECT.firstStrike * siegeMul(att) * luck()) /* 노병 +10%는 보통 합에만 (2026-11-25 기획자) */), att, bx);
+    const bx = [], dLoss = bondSave(def, Math.min(def.troops, Math.ceil(attackPower(att, def) / (1 + unitFx(att, 'dmgUp')) * RULES.roundRate * SIEGE_EFFECT.firstStrike * siegeMul(att) * luck() * (1 - leaCut(def))) /* 통솔 감소 (2026-12-05) · 노병 +10%는 보통 합에만 (2026-11-25 기획자) */), att, bx);
     def.troops -= dLoss;
     // 성벽 일부 파괴 (2026-11-29 기획자, 시즌 9부터): 쏠 때마다 공격 병력의 0.5~1%만큼 방어를 깎는다. 이번 맞대결의 합은 깎기 전 방어로 계산하고, 깎은 방어는 맞대결이 끝난 뒤 성에 반영 (pierced)
     const WB = SIEGE_EFFECT.wallShot;
@@ -666,7 +666,7 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
   const dRef = def.ref, nowTurn = typeof S !== 'undefined' && S ? S.turn || 0 : 0;
   const defStrike = () => { if (!field && seasonNow() >= SIEGE_EFFECT.defStrikeFrom && def.siege && def.siege.벽력거 && dRef && dRef.defStruck !== nowTurn && def.troops > 0 && att.troops > 0) {
     dRef.defStruck = nowTurn;
-    const bx = [], aLoss = bondSave(att, Math.min(att.troops, Math.ceil(defensePower(def, wall, att) / (1 + unitFx(def, 'dmgUp')) * RULES.roundRate * SIEGE_EFFECT.firstStrike * siegeMul(def) * luck()) /* 노병 +10%는 보통 합에만 */), def, bx);
+    const bx = [], aLoss = bondSave(att, Math.min(att.troops, Math.ceil(defensePower(def, wall, att) / (1 + unitFx(def, 'dmgUp')) * RULES.roundRate * SIEGE_EFFECT.firstStrike * siegeMul(def) * luck() * (1 - leaCut(att))) /* 통솔 감소 (2026-12-05) · 노병 +10%는 보통 합에만 */), def, bx);
     att.troops -= aLoss;
     lines.push(`💥 ${def.name}의 벽력거 사격! ${att.name} -${aLoss.toLocaleString('ko-KR')}`, ...bx);
     siegeWear(def, '벽력거', lines); // 내구도 -1 (시즌 9부터)
@@ -691,7 +691,7 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
       const aRate = Math.min(0.95, Math.max(0.05, duelWinRate(att.stats.war, def.stats.war) + (gTrait(att).duelWin || 0) - (gTrait(def).duelWin || 0)));
       const aWin = Math.random() < aRate;
       const w = aWin ? att : def, l = aWin ? def : att;
-      const loss = Math.min(Math.ceil(l.troops * D.lossCap), Math.ceil(w.stats.war * (D.lossPerWar[0] + Math.random() * (D.lossPerWar[1] - D.lossPerWar[0])) * (1 - (gTrait(l).calmDuel ? gTrait(l).calm || 0 : 0)))); // 침착: 진 쪽 피해 감소 (시즌 8까지만, 2026-11-25) · 진 쪽 병력의 50%까지 (2026-11-07)
+      const loss = Math.min(Math.ceil(l.troops * D.lossCap), Math.ceil(w.stats.war * (D.lossPerWar[0] + Math.random() * (D.lossPerWar[1] - D.lossPerWar[0])) * (1 - (gTrait(l).calmDuel ? gTrait(l).calm || 0 : 0)) * (1 - leaCut(l)))); // 통솔 감소 (2026-12-05) · 침착: 진 쪽 피해 감소 (시즌 8까지만, 2026-11-25) · 진 쪽 병력의 50%까지 (2026-11-07)
       const bx = [], kept = bondSave(l, loss, w, bx);
       l.troops -= kept;
       w.duelWins = (w.duelWins || 0) + 1;
@@ -706,7 +706,7 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
     if (sch) {
       att.schemed = true; // 책략도 출진 한 번(5합)에 최대 1번 (어느 쪽이 쓰든)
       const [me, foe, gap] = sch;
-      const loss = Math.min(foe.troops, Math.round((C.base[0] + Math.random() * (C.base[1] - C.base[0])) * C.ref * Math.pow((gap + C.gapAdd) / C.ref, C.exp) * troopScale(me, C) * (1 + unitFx(me, 'schemeDmg')) * (1 - (gTrait(foe).calm || 0)))); // 노병: 책략 피해 +20% (2026-11-24) · 침착: 책략 피해 감소 · 쓰는 쪽 병력 배율 (2026-11-07)
+      const loss = Math.min(foe.troops, Math.round((C.base[0] + Math.random() * (C.base[1] - C.base[0])) * C.ref * Math.pow((gap + C.gapAdd) / C.ref, C.exp) * troopScale(me, C) * (1 + unitFx(me, 'schemeDmg')) * (1 - (gTrait(foe).calm || 0)) * (1 - leaCut(foe)))); // 통솔 감소 (2026-12-05) · 노병: 책략 피해 +20% (2026-11-24) · 침착: 책략 피해 감소 · 쓰는 쪽 병력 배율 (2026-11-07)
       const bx = [], kept = bondSave(foe, loss, me, bx);
       foe.troops -= kept;
       me.schemes = (me.schemes || 0) + 1;
@@ -721,7 +721,7 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
     if (chg) {
       att.charged = true;
       const [me, foe, gap] = chg;
-      const loss = Math.min(foe.troops, Math.round((G.base[0] + Math.random() * (G.base[1] - G.base[0])) * G.ref * Math.pow((gap + G.gapAdd) / G.ref, G.exp) * troopScale(me, G) * (1 + unitFx(me, 'chargeDmg') + trFx(me, 'chargeDmg')) * /* 안산타의 빠따 +30% (2026-12-05) */ (1 - (gTrait(foe).calm || 0)))); // 침착: 돌격 피해 감소 · 쓰는 쪽 병력 배율 (2026-11-07)
+      const loss = Math.min(foe.troops, Math.round((G.base[0] + Math.random() * (G.base[1] - G.base[0])) * G.ref * Math.pow((gap + G.gapAdd) / G.ref, G.exp) * troopScale(me, G) * (1 + unitFx(me, 'chargeDmg') + trFx(me, 'chargeDmg')) * /* 안산타의 빠따 +30% (2026-12-05) */ (1 - (gTrait(foe).calm || 0)) * (1 - leaCut(foe)))); // 통솔 감소 (2026-12-05) · 침착: 돌격 피해 감소 · 쓰는 쪽 병력 배율 (2026-11-07)
       const bx = [], kept = bondSave(foe, loss, me, bx);
       foe.troops -= kept;
       me.charges = (me.charges || 0) + 1;
