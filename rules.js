@@ -391,7 +391,7 @@ const UNIT_TYPES = {
   궁병: { stat: 'int', beats: '기병' },
   // 2티어 병종 (2026-11-24 기획자, 시즌 9부터): 대도시 이상 성에서만 징병·승급. 상성은 1티어와 같은 계통 (beats는 계통 이름)
   중보병: { stat: 'lea', beats: '궁병', base: '보병', from: 9, dmgCut: 0.10, get desc() { return `한 합에서 받는 피해 -${Math.round(this.dmgCut * 100)}%`; } },
-  중기병: { stat: 'war', beats: '보병', base: '기병', from: 9, charge: 0.03, chargeDmg: 0.4, get desc() { return `돌격 발동 +${Math.round(this.charge * 100)}%p · 돌격 피해 +${Math.round(this.chargeDmg * 100)}%`; } }, // 2026-11-25 기획자: 주는 피해 +10% → 돌격 (노병과 맞바꿈, +3%p·+40%)
+  중기병: { stat: 'war', beats: '보병', base: '기병', from: 9, dmgUp: 0.05, dmgCut: 0.05, get desc() { return `한 합에서 주는 피해 +${Math.round(this.dmgUp * 100)}% · 받는 피해 -${Math.round(this.dmgCut * 100)}%`; } }, // 2026-12-05 기획자: 돌격 발동 +3%p·피해 +40% → 주는 피해 +5% · 받는 피해 -5% (모의전 순이득 약 +140 → +700, 중보병·노병과 맞춤). 그 전 2026-11-25: 주는 피해 +10% → 돌격 (노병과 맞바꿈)
   노병: { stat: 'int', beats: '기병', base: '궁병', from: 9, dmgUp: 0.10, get desc() { return `한 합에서 주는 피해 +${Math.round(this.dmgUp * 100)}%`; } }, // 2026-11-25 기획자: 책략 버프 → 주는 피해 +10% (중기병과 맞바꿈). 그 전 같은 날 책략 +3%p·+30% // 2026-11-25 기획자: +2%p·+20% → +3%p·+30% (시즌 9 시작 전)
 };
 const roninArmyOn = () => seasonNow() >= RULES.roninArmy.fromSeason;
@@ -562,7 +562,7 @@ const attackPower = (a, d) => {
   return unitPower(a) * (d ? matchupOf(a, d) : 1) * (a.siege && a.siege.정란 ? 1 + SIEGE_EFFECT.towerAttack * siegeMul(a) : 1)
     * warBonus(a)
     * (1 + (t.attack || 0)) * (unitFam(a.type) === '기병' ? 1 + (t.cavalry || 0) : 1) * unitTypeBonus(t, a.type)
-    * (1 + unitFx(a, 'dmgUp')) // 노병: 주는 피해 +10% (2026-11-25, 처음엔 중기병)
+    * (1 + unitFx(a, 'dmgUp')) // 노병 +10% · 중기병 +5% (2026-12-05): 주는 피해
     * (1 + (a.polAtk || 0)) // 대도독 방침 🗡 공격 목표 +3% (2026-11-27, 야전 포함)
     * (1 + (gTrait(a).attack || 0) + (gTrait(a).power || 0)); // 개인 특성: 용맹, 뼈에게 닿기를
 };
@@ -582,7 +582,7 @@ const defensePower = (d, wall, a) => {
   const t = traitOf(d.faction);
   return unitPower(d) * (a ? matchupOf(d, a) : 1) * (1 + (t.defense || 0)) * warBonus(d) // 방어도는 2026-11-06부터 여기 대신 받는 피해를 줄인다 (wallCut)
     * (unitFam(d.type) === '기병' ? (1 + (t.cavalry || 0)) * (1 + (t.cavalryDefense || 0)) : 1) * unitTypeBonus(t, d.type)
-    * (1 + unitFx(d, 'dmgUp')) // 노병: 주는 피해 +10% (2026-11-25, 처음엔 중기병)
+    * (1 + unitFx(d, 'dmgUp')) // 노병 +10% · 중기병 +5% (2026-12-05): 주는 피해
     * (d.siege && d.siege.연노 && seasonNow() >= SIEGE.연노.from ? 1 + SIEGE_EFFECT.crossbowDefense * siegeMul(d) : 1) // 연노 (2026-11-24, 시즌 9부터)
     * (1 + (gTrait(d).defense || 0) + (gTrait(d).power || 0)); // 개인 특성: 뼈에게 닿기를 (철벽은 2026-11-07부터 받는 피해 감소: dmgCut)
 };
@@ -717,7 +717,7 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
     // 돌격 (2026-11-03 시즌 5): 책략의 무력 버전. 무력이 기준 이상이고 상대보다 높은 쪽이, 합마다 (무력 ÷ 20)% 확률로 (2026-11-03 시즌 5 ÷ 15에서) 보통 교전 대신 일방적으로 친다.
     // 피해 = (60~90) × 10 × ((무력 차이 + 5) ÷ 10)^0.6 (2026-11-04 시즌 5: 차이에 +5). 출진 한 번(5합)에 최대 1번 (책략과 따로 센다)
     const G = RULES.charge;
-    const chg = !att.charged && pickSkill(att, def, 'war', G.minWar, u => u.stats.war * G.chancePerWar + unitFx(u, 'charge')); // 중기병: 돌격 발동 +3%p (2026-11-25)
+    const chg = !att.charged && pickSkill(att, def, 'war', G.minWar, u => u.stats.war * G.chancePerWar + unitFx(u, 'charge')); // 정예 병종 돌격 보너스 (2026-12-05 중기병에서 뺌, 지금은 없음)
     if (chg) {
       att.charged = true;
       const [me, foe, gap] = chg;
@@ -730,7 +730,7 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
     }
     // 보통 합: 양쪽이 동시에 상대 병력을 줄인다
     let hitDef = field ? Math.ceil(fieldPower(att, def) * RULES.roundRate * luck() * (1 - unitFx(def, 'dmgCut')) * (1 - leaCut(def))) : Math.ceil(attackPower(att, def) * RULES.roundRate * luck() * (1 - Math.min(0.9, (taunted ? 0 : wallCut(wall)) + (gTrait(def).dmgCut || 0) + unitFx(def, 'dmgCut'))) * (1 - (def.polDef || 0)) * (1 - leaCut(def))); // 통솔 감소는 따로 곱한다 (2026-12-05) // 대도독 방침 🛡 받는 피해 -3%는 합산 감소율과 따로 곱한다 (2026-11-27 기획자, 공격 방침과 같은 방식) // 55도발 성공 시 방어도 효과 없음 (2026-11-07) // 성 방어도만큼 수비 쪽 피해 감소 (2026-11-06) + 개인 특성 철벽 (2026-11-07)
-    let hitAtt = Math.ceil((field ? fieldPower(def, att) : defensePower(def, wall, att)) * RULES.roundRate * luck() * (1 - unitFx(att, 'dmgCut')) * (1 - leaCut(att))); // 중보병: 받는 피해 -10% (2026-11-24) · 통솔 (2026-12-05)
+    let hitAtt = Math.ceil((field ? fieldPower(def, att) : defensePower(def, wall, att)) * RULES.roundRate * luck() * (1 - unitFx(att, 'dmgCut')) * (1 - leaCut(att))); // 중보병 -10% · 중기병 -5% (2026-12-05): 받는 피해 · 통솔 (2026-12-05)
     // 개인 특성 빵애예요 (2026-11-29 기획자, 시즌 9): 보통 합에서 crit 확률로 내가 주는 피해 × critMul. 단기접전·책략·돌격·벽력거·성벽 공격엔 없음
     const critA = !!gTrait(att).crit && Math.random() < gTrait(att).crit, critD = !!gTrait(def).crit && Math.random() < gTrait(def).crit;
     if (critA) hitDef = Math.ceil(hitDef * gTrait(att).critMul);

@@ -159,6 +159,7 @@ function helpTopics() {
         + '<p>정예 병종은 상위 호환이 아니라, 돈과 군량을 더 쓰는 대신 특기가 붙은 병종이에요.</p>',
         // 정예 효과의 적용 범위 (2026-11-25 전투 코드 rules.js attackPower·defensePower·fightRounds와 대조). 이름·수치는 UNIT_TYPES에서 읽는다 (효과 종류 dmgCut·dmgUp·charge·scheme로 문장을 고른다)
         detail: ul(elite.map(t => { const u = UNIT_TYPES[t], head = `<b>${u.desc}</b>(${t})`;
+          if (u.dmgCut && u.dmgUp) return `${head}: 서로 맞붙는 보통 합(공성·수비·야전·약탈 교전)에서 주고받는 병력 피해에만 붙어요. 단기접전·책략·돌격·벽력거 사격, 성벽을 공격하거나 깎을 때, 도적·포위·굶주림으로 잃는 병력에는 붙지 않아요.`; // 중기병 (2026-12-05)
           if (u.dmgCut) return `${head}: 서로 맞붙는 보통 합(공성·수비·야전·약탈 교전)에서 받는 병력 피해에만 붙어요. 단기접전·책략·돌격·벽력거 사격, 성벽을 공격할 때 잃는 병력, 도적·포위·굶주림으로 잃는 병력에는 붙지 않아요.`;
           if (u.dmgUp) return `${head}: 보통 합에서 주는 병력 피해에만 붙어요. 단기접전·책략·돌격·벽력거 사격, 성벽(방어) 깎기에는 붙지 않아요.`;
           if (u.charge || u.chargeDmg) return `${head}: 돌격에만 붙어요. 무력이 돌격 조건(${R.charge.minWar})에 못 미치면 효과가 없어요.`;
