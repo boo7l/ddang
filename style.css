@@ -712,8 +712,8 @@ details.fold > summary:hover h2 { color: var(--title); }
 #boardWriteBtn[hidden] { display: none; }
 .boardWrap.writing .boardWrite { flex: 1; min-height: 0; flex-direction: column; }
 .boardWrap.writing .boardWrite textarea { flex: 1; min-height: 120px; resize: none; font-size: 16px; padding: 8px 10px; }
-.boardWrap.writing .boardWrite button { align-self: flex-end; padding-left: 24px; padding-right: 24px; margin-bottom: 18px; } /* 아래 [◀ 목록]과 붙지 않게 (2026-11-20, 글칸이 그만큼 줄어든다) */
-@media (max-width: 600px) { .boardWrap.writing .boardWrite button { margin-bottom: 28px; } }
+.boardWrap.writing .boardWrite button[type=submit] { align-self: flex-end; padding-left: 24px; padding-right: 24px; margin-bottom: 18px; } /* 아래 [◀ 목록]과 붙지 않게 (2026-11-20, 글칸이 그만큼 줄어든다) */
+@media (max-width: 600px) { .boardWrap.writing .boardWrite button[type=submit] { margin-bottom: 28px; } }
 @media (max-width: 600px) {
   #modalBox.wideBox.boardBox { width: calc(100vw - 12px); height: calc(100vh - 12px); height: calc(100dvh - 12px); max-width: none; }
   .boardRow { flex-direction: column; gap: 2px; }
@@ -1494,3 +1494,13 @@ body.titleAnim {
 body.titleAnim #title { z-index: 1; }
 /* 미니게임 하는 동안 첫 화면 배경·지나가는 사람 멈춤 (2026-11-29, game.js titleBgPause) */
 body.bgPause.titleAnim, body.bgPause .trav { animation-play-state: paused; }
+
+/* 글 그림 (2026-12-05 기획자: 글에만 1장) */
+.boardImg { display: block; max-width: 100%; max-height: 60vh; margin-top: 10px; border: 1px solid #7a5426; }
+.trashImg { max-height: 160px; margin-top: 4px; }
+.boardImgPick { display: flex; align-items: center; gap: 8px; flex: none; align-self: flex-start; }
+.boardImgPick label { cursor: pointer; border: 2px solid var(--gold); padding: 2px 8px; color: var(--title); background: var(--panel-dark); }
+.boardImgPick label:hover { background: var(--gold); color: var(--panel-dark); }
+.boardImgPrev { display: flex; align-items: flex-start; gap: 4px; }
+.boardImgPrev[hidden] { display: none; }
+.boardImgPrev img { max-height: 56px; max-width: 120px; border: 1px solid var(--gold-dark); }

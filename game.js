@@ -1857,6 +1857,23 @@ function boardCover(on) {
 // 목록 캐시 (2026-11-17): 받은 쪽·탭 목록을 1분 동안 기억해서 글 열기·목록으로 돌아가기·탭 오가기는 바로 그린다. 글·댓글을 쓰거나 지우면 비운다 (boardCache = {})
 let boardCache = {};
 const BOARD_CACHE_MS = 60 * 1000;
+// 글 그림 (2026-12-05 기획자: 글에만 1장). 고른 그림을 화면에서 긴 쪽 1,280px jpg로 줄여 보낸다 (서버 한도 900KB)
+const BOARD_IMG = { side: 1280, fileMax: 20 * 1024 * 1024, sendMax: 880 * 1024 };
+async function boardShrink(file) {
+  if (!/^image\//.test(file.type)) throw new Error('그림 파일만 올릴 수 있어요.');
+  if (file.size > BOARD_IMG.fileMax) throw new Error('20MB 넘는 그림은 올릴 수 없어요.');
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('그림을 읽지 못했어요.')); i.src = url; });
+    for (const side of [BOARD_IMG.side, 1024, 800]) {
+      const k = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); // 투명한 곳은 흰색
+      for (const q of [0.85, 0.7]) { const d = c.toDataURL('image/jpeg', q); if (d.length * 0.75 <= BOARD_IMG.sendMax) return d; }
+    }
+    throw new Error('그림이 너무 커요.');
+  } finally { URL.revokeObjectURL(url); }
+}
 async function boardDialog(page = 0, kind = '', open = null) {
   const key = page + '|' + kind, hit = boardCache[key] && Date.now() - boardCache[key].at < BOARD_CACHE_MS ? boardCache[key].d : null;
   let d = hit;
@@ -1886,7 +1903,7 @@ async function boardDialog(page = 0, kind = '', open = null) {
       <p class="boardViewTitle">${tag(post)} ${esc(boardTitle(post.text))}</p>
       <p class="boardHead">${who(post)} <span class="dim small">${fmtTime(post.t)}</span>${post.mine && canWrite ? ' <button type="button" class="mini" id="boardEditBtn">✏ 수정</button>' : ''}${delBtn(post, 'post')}</p>
       <div class="boardScroll">
-        <p class="boardText boardBody">${esc(post.text)}</p>
+        <div class="boardBody"><p class="boardText">${esc(post.text)}</p>${post.img ? `<a href="${esc(post.img)}" target="_blank" rel="noopener"><img class="boardImg" src="${esc(post.img)}" alt="첨부 그림" loading="lazy"></a>` : ''}</div>
         ${post.mine && canWrite ? `<form class="boardEdit" autocomplete="off" hidden><select aria-label="말머리">${(isAdmin ? ['자유', '건의', '공지'] : ['자유', '건의']).map(k => `<option${k === post.kind ? ' selected' : ''}>${k}</option>`).join('')}</select><textarea maxlength="${d.postMax}" rows="6">${esc(post.text)}</textarea><p class="boardEditBtns"><button type="button" class="boardEditCancel">취소</button><button type="submit" class="main">저장</button></p></form>` : ''}
         <p class="boardCmtHead">댓글 ${post.comments.length}</p>
         ${post.comments.length ? `<ul class="boardComments">${post.comments.map(c => `<li><p class="boardHead">${who(c)} <span class="dim small">${fmtTime(c.t)}</span>${delBtn(c, 'comment')}</p><p class="boardText">${esc(c.text)}</p></li>`).join('')}</ul>` : '<p class="dim small">아직 댓글이 없어요.</p>'}
@@ -1896,7 +1913,7 @@ async function boardDialog(page = 0, kind = '', open = null) {
   } else {
     // 목록: 고정 글(공지)이 맨 위, 그 아래 일반 글. 한 줄 = 말머리 · 제목 [댓글 수] / 글쓴이 · 시간
     const row = p => `<li class="boardRow${p.pinned ? ' pinned' : ''}" data-open="${esc(p.id)}" tabindex="0">
-        <span class="boardRowTitle">${tag(p)} ${esc(boardTitle(p.text))}${p.comments.length ? ` <span class="boardCnt">[${p.comments.length}]</span>` : ''}</span>
+        <span class="boardRowTitle">${tag(p)} ${esc(boardTitle(p.text))}${p.img ? ' <span class="boardCnt" title="그림">📷</span>' : ''}${p.comments.length ? ` <span class="boardCnt">[${p.comments.length}]</span>` : ''}</span>
         <span class="boardRowMeta">${who(p)} <span class="dim small">${fmtTime(p.t)}</span></span>
       </li>`;
     const pins = d.posts.filter(p => p.pinned), rest = d.posts.filter(p => !p.pinned);
@@ -1908,6 +1925,7 @@ async function boardDialog(page = 0, kind = '', open = null) {
       ${canWrite ? `<form class="boardWrite" autocomplete="off" hidden>
         <select aria-label="말머리"><option>자유</option><option>건의</option>${isAdmin ? '<option>공지</option>' : ''}</select>
         <textarea maxlength="${d.postMax}" rows="4" placeholder="첫 줄이 제목이 돼요 (${d.postMax}자까지)"></textarea>
+        <span class="boardImgPick"><label class="btnLike">📷 그림<input type="file" accept="image/*" hidden></label><span class="boardImgPrev" hidden><img alt="고른 그림"><button type="button" class="mini x" title="그림 빼기">✕</button></span></span>
         <button type="submit" class="main">등록</button></form>` : `<p class="dim">${d.me ? '정지된 계정은 글을 쓸 수 없어요.' : '로그인하면 글과 댓글을 쓸 수 있어요.'}</p>`}
       <ul class="boardList">${rows}</ul>
       <div class="notePager">
@@ -1970,10 +1988,17 @@ async function boardDialog(page = 0, kind = '', open = null) {
       if (on) write.querySelector('textarea').focus();
     };
     if (wb) wb.onclick = () => setWriting(true);
-    if (write) write.onsubmit = e => {
-      e.preventDefault();
-      send('boardPost', { kind: write.querySelector('select').value, text: write.querySelector('textarea').value }, write.querySelector('button'), () => boardDialog(0, kind));
-    };
+    let img = ''; // 줄인 그림 (data:image/jpeg;base64,...)
+    if (write) {
+      const fi = write.querySelector('input[type=file]'), pv = write.querySelector('.boardImgPrev');
+      const setImg = v => { img = v; pv.hidden = !v; pv.querySelector('img').src = v || ''; fi.value = ''; };
+      fi.onchange = async () => { const file = fi.files && fi.files[0]; if (!file) return; try { setImg(await boardShrink(file)); } catch (err) { setImg(''); alert(err.message); } };
+      pv.querySelector('button').onclick = () => setImg('');
+      write.onsubmit = e => {
+        e.preventDefault();
+        send('boardPost', { kind: write.querySelector('select').value, text: write.querySelector('textarea').value, img }, write.querySelector('button[type=submit]'), () => boardDialog(0, kind));
+      };
+    }
   });
   $('#modalBox').classList.add('wideBox', 'boardBox');
 }
@@ -1988,7 +2013,7 @@ async function adminTrashDialog() {
       <div class="trHead"><span class="trTag">${r.what === 'post' ? esc(r.kind || '글') : '댓글'}</span><b class="trTitle">${esc(boardTitle(r.text))}</b><button type="button" class="mini" data-restore="${esc(r.id)}">↩ 되살리기</button></div>
       ${r.what === 'comment' ? `<div class="dim small">← ${r.postTitle ? esc(r.postTitle) : '(지워진 글)'}에 단 댓글</div>` : ''}
       <div class="trMeta">쓴 사람 <b>${esc(r.name)}</b> <span class="dim">${fmtTime(r.t)}</span> · 지운 사람 <b>${esc(r.by)}</b>${r.byAdmin ? ' <span class="dim">관리자</span>' : ''} <span class="dim">${fmtTime(r.dt)}</span></div>
-      <div class="trashBody">${esc(r.text)}</div></li>`).join('');
+      <div class="trashBody">${esc(r.text)}</div>${r.img ? `<a href="${esc(r.img)}" target="_blank" rel="noopener"><img class="boardImg trashImg" src="${esc(r.img)}" alt="첨부 그림" loading="lazy"></a>` : ''}</li>`).join('');
   adminShow('trash', d.error ? `<p>${esc(d.error)}</p>` : `<div class="adminCard wide"><div class="acHead"><h3>🗑 게시판 지운 글</h3><p class="acDesc">누가 지웠는지와 원래 내용 · 30일 보관 · ↩ 되살리면 게시판에 다시 보여요</p></div>
     ${rows ? `<ul class="trashList">${rows}</ul>` : '<p class="dim">지난 30일 동안 지운 글이 없어요.</p>'}</div>`, box => {
     box.querySelectorAll('[data-restore]').forEach(b => { b.onclick = async () => {
@@ -2301,7 +2326,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261205112534&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261205115514&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2311,7 +2336,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261205112534&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261205115514&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2321,7 +2346,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261205112534&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261205115514&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
