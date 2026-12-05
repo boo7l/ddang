@@ -93,7 +93,7 @@ function helpTopics() {
         `${R.harvestMonths.join('·')}월에 그 성 <b>농업</b>에 따라 수확해요 (치안이 낮으면 줄어요). 성 크기마다 쌓을 수 있는 양이 있어요.`,
         `병사는 머무는 성의 군량을 매달 먹어요: 100명당 ${pct(R.foodPerTroops)}, 정예 병종은 ${T2.food}배.`,
         `<b>모자라면</b> 그달 병력의 ${pct(R.starveLoss)}%가 흩어져요.`,
-        `출진할 때 병력의 ${pct(R.marchFoodRate)}%만큼 출발한 성의 군량을 써요. 통솔 10마다 ${Math.round(R.statV1.leaMarchFood * 1000)}%씩 덜 써요.`]),
+        `출진할 때 병력의 ${pct(R.marchFoodRate)}%만큼 출발한 성의 군량을 써요.${R.statV1.leaMarchFood ? ` 통솔 10마다 ${Math.round(R.statV1.leaMarchFood * 1000)}%씩 덜 써요.` : ''}`]),
         detail: table(['성 크기', '군량 최대'], grades.map(k => [gName[k], fmt(R.foodMax[k])])), related: [] },
       { id: 'buy', title: '군량 구매와 수송', keys: ['군량 구매', '시세', '수송', '보급'], body: ul([
         `<b>군량 구매</b>: 금으로 머무는 성의 군량을 사요. 시세(금 1당 군량 ${R.foodBuy.min}~${R.foodBuy.max})는 매달 바뀌어요. 한 번에 금 ${fmt(R.foodBuy.goldMax)}까지.`,
@@ -189,7 +189,7 @@ function helpTopics() {
         '적 성이나 공백지를 지나서는 갈 수 없어요. 병력은 그대로 데려가요.']),
         detail: ul(['옮겨 간 성에 방어 모드 장수가 이미 가득이면 내 방어 모드는 꺼져요.', '특성에 따라 더 멀리 가거나, 우리 땅이 끊겨도 갈 수 있어요.', `재야는 누구 땅이든 ${RN.moveRange}칸까지 이동해요.`]), related: ['battle.march', 'ronin.basic'] },
       { id: 'march', title: '출진', keys: ['출진', '공격', '먼 길', '쿨타임', '시즌 시작 보호'], body: ul([
-        `이웃 성을 공격해요. 금 = 병력 1,000명당 ${R.attackGold.per1000}, 군량 = 병력의 ${pct(R.marchFoodRate)}% (출발한 성에서, 통솔이 높으면 덜 써요).`,
+        `이웃 성을 공격해요. 금 = 병력 1,000명당 ${R.attackGold.per1000}, 군량 = 병력의 ${pct(R.marchFoodRate)}% (출발한 성에서${R.statV1.leaMarchFood ? ', 통솔이 높으면 덜 써요' : ''}).`,
         `출진하면 ${R.attackCooldown}턴 뒤에 다시 출진할 수 있어요 (예약 칸도 막혀요).`,
         `<b>먼 길</b>(출진 창에 "(먼 길)"이 붙은 성)로 공격하면 금·군량 ×${R.farMarch.mult}.`,
         ...(seasonNow() >= (R.farMarch.twoTurnFrom || 99) ? ['먼 길 출진은 <b>2턴</b>: 첫 턴에 출발하고(다음 칸은 행군 칸으로 잠김), 다음 턴에 도착해 싸워요. 행군 중엔 원래 성 수비에 끼지 않고, 상대 세력은 진군을 미리 알아요. 성을 못 빼앗으면 그 턴에 바로 돌아와요.', `먼 길 쿨타임: 1 먼 길 출진 → 2 행군(전투) → 3 출진 불가 → 4 출진 가능.`] : []),
