@@ -550,6 +550,7 @@ function advance() {
         addLog(g, `💰 ${dateText(S.turn)} 금 수입 +${fmt(got)} (${c.name} 상업 ${cs.comm}${floorText}${capG ? ` · 수도 +${Math.round(capG * 100)}%` : ''}${cmdG ? ` · 대도독 +${Math.round(cmdG * 100)}%` : ''}${crowdPct ? ` · 정원초과로 -${crowdPct}%` : ''}${g.merit * RULES.meritIncome >= 0.01 ? ` · 명성 +${Math.floor(g.merit * RULES.meritIncome * 100)}%` : ''}${peaceIncome(cs.peace) < 1 ? ` · 낮은 치안으로 -${Math.round((1 - peaceIncome(cs.peace)) * 100)}%` : ''})`);
       }
     }
+    if (month === 12) runSantaGifts(); // 개인 특성 안산타의 선물 (2026-12-05, 시즌 9부터)
     // 군량 시세: 매달 RULES.foodBuy.steps 확률로 -2~+2 (4~8, 2026-11-10)
     const steps = Object.entries(RULES.foodBuy.steps); let roll = Math.random() * steps.reduce((s, [, w]) => s + w, 0), step = 0;
     for (const [k, w] of steps) { if ((roll -= w) < 0) { step = +k; break; } }
@@ -572,6 +573,56 @@ function advance() {
   }
   for (const g of starved) addLog(g, `군량이 모자라 병사들이 흩어졌다! 병력 ${fmt(g.troops)}`);
   return turns;
+}
+
+// ===== 안산타의 선물 (2026-12-05 기획자, 개인 특성 santa, 시즌 9부터) =====
+// 12월 턴마다 특성 가진 장수(재야 포함)가 하나를 받는다: 금 35 · 장비 35 · 병기 15(없을 때만) · 보물 10(판매가 3,000 이하, 주인 없는 것) · 이벤트 보물 5.
+// 줄 수 없으면 금. 보물이 이미 있으면 탐색처럼 바꾸기/팔기 (고르는 중이면 금). 보물을 바로 받으면 전체 알림
+function runSantaGifts() {
+  for (const g of allGenerals()) {
+    const T = gTrait(g);
+    if (!T.gift || T.off || !(g.faction || isRonin(g))) continue;
+    if ((S.bans || {})[g.id] > Date.now()) continue; // 정지 중엔 없음 (금 수입과 같게)
+    let r = Math.random() * Object.values(T.gift).reduce((a, b) => a + b, 0), kind = 'gold';
+    for (const [k, w] of Object.entries(T.gift)) { r -= w; if (r < 0) { kind = k; break; } }
+    const who = `${g.name}${g.faction ? `(${factionById(g.faction).name})` : ''}`;
+    let text = '';
+    if (kind === 'gear') {
+      const open = Object.keys(SHOP).filter(n => gearStats(g)[SHOP[n].stat] < RULES.statMax);
+      if (open.length) {
+        const name = open[randInt(0, open.length - 1)], st = STATS.find(s => s.key === SHOP[name].stat);
+        g.gear = g.gear || {}; g.gear[name] = gearCount(g, name) + 1;
+        text = `「${name}」${josa(name, '을를').slice(-1)} 받았다! ${st.name} +${SHOP[name].bonus} (지금 ${effStats(g)[SHOP[name].stat]}, ${name} ${g.gear[name]}개)`;
+      }
+    } else if (kind === 'siege') {
+      const have = Object.keys(SIEGE).some(t => g.siege && g.siege[t]), types = siegeTypes();
+      if (!have && RULES.features.siege && types.length) {
+        const type = types[randInt(0, types.length - 1)];
+        g.siege = { [type]: true }; g.siegeDur = siegeDurMax(g); delete g.siegeFix; siegeModeReset(g);
+        text = `병기 ${josa(type, '을를')} 받아 부대에 갖췄다!`;
+      }
+    } else if ((kind === 'treasure' || kind === 'event') && !g.treasureFound) {
+      const owned = n => allGenerals().some(x => treasuresOf(x).includes(n) || (x.treasureFound && x.treasureFound.name === n));
+      const free = Object.keys(TREASURES).filter(n => trOpen(n) && !owned(n) && (kind === 'event' ? TREASURES[n].event : !TREASURES[n].event && trWeight(n) > 0 && trSell(n) <= T.treasureMaxSell));
+      if (free.length) {
+        const name = kind === 'event' ? free[randInt(0, free.length - 1)] : pickTreasure(free);
+        if (treasuresOf(g).length) { // 탐색처럼: 바꿀지 팔지 고른다 (전체 알림은 바꿨을 때)
+          g.treasureFound = { name, until: S.turn + TREASURE_RULES.foundTurns };
+          text = `보물 「${name}」${josa(name, '을를').slice(-1)} 받았다! (${trLabel(name)})
+지금 보물과 바꿀지, 상인에게 팔지 장수 창에서 고르세요.`;
+        } else {
+          g.treasures = [name];
+          text = `보물 「${name}」${josa(name, '을를').slice(-1)} 받았다! ${trLabel(name)} (${trNow(g, name)})`;
+          logAll(`🎁 ${who}${josa(g.name, '이가').slice(-1)} 안산타로부터 「${name}」${josa(name, '을를').slice(-1)} 선물받았다! (${trLabel(name)})`);
+        }
+      }
+    }
+    if (!text) { // 금 (또는 줄 수 없는 보상 대신)
+      const n = randInt(T.goldMin, T.goldMax), got = earnGold(g, n);
+      text = `금 +${fmt(got)} (${fmt(g.gold)})${got < n ? ` · 금 최대치 ${fmt(RULES.playerGoldMax)}라 ${fmt(n - got)}은 받지 못했다` : ''}`;
+    }
+    addLog(g, `🎁 ${dateText(S.turn)} 안산타의 선물! ${text}`);
+  }
 }
 
 // ===== 지역 이벤트 (2026-11-04, rules.js regionEvents) =====
