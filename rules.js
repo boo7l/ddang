@@ -103,7 +103,7 @@ const RULES = {
   draftPerMerit: 0.1,       // 징병에 명성 × 0.1명이 더 모인다 (2026-10-25)
   draftPeacePer: 350,       // 징병하면 그 성의 치안이 모은 병사 350명당 1 떨어진다 (2026-10-25 200 → 250, 2026-10-26 "치안이 너무 잘 깎인다" 의견으로 300, 2026-11-11 시즌 6 도중 350: 기획자가 공지)
   draftPeacePerS7: 350,     // 시즌 7부터 350명당 1 (2026-11-09 기획자, 징병 치안 감소 완화. 시즌 7 패치노트에 넣음). draftPeaceOf()
-  statV1: { fromSeason: 9, troopsPerAvg: 120, troopsBase: -800 /* 2026-11-27 기획자: 평균 × 120 - 800 (합 170 시작 = 6,000). 평균 × 100 → × 110 - 200 → 지금 */, meritTroops: 0 /* 2026-11-27 기획자: 명성 몫 뺌 (1이었음, 켜려면 1) */, meritTroopsMax: 3000 /* 2026-11-27 기획자: 최대 병력 + 명성 × 1 (최대 +3,000), 수련 폐지로 느려진 병력 성장 보완 */, draftBase: 150, draftPer: { min: 23, max: 27 } /* 2026-11-27 기획자: 24~26 → 23~27 */, leaMarchFood: 0 /* 2026-12-05 기획자: 롤백 0 (통솔 할인 없음). 2026-11-27엔 0.002 = 통솔 10마다 -2% */ /* 2026-11-27 기획자: 800 + 통솔 × 14~16 → 150 + 통솔 × 24~26 (균형형 상한까지 약 4번, 통솔 위주 3번 초중반) */ }, // 능력치 개편 V1 (2026-11-23 적용): 시즌 9부터 상한 평균 × 100. 징병 2026-11-26 기획자: (평균 + 통솔) × 12~14 → 800 + 통솔 × 14~16 (저점 보장 + 통솔 영향 조금 더)
+  statV1: { fromSeason: 9, troopsPerAvg: 120, troopsBase: -800 /* 2026-11-27 기획자: 평균 × 120 - 800 (합 170 시작 = 6,000). 평균 × 100 → × 110 - 200 → 지금 */, meritTroops: 0 /* 2026-11-27 기획자: 명성 몫 뺌 (1이었음, 켜려면 1) */, meritTroopsMax: 3000 /* 2026-11-27 기획자: 최대 병력 + 명성 × 1 (최대 +3,000), 수련 폐지로 느려진 병력 성장 보완 */, draftBase: 150, draftPer: { min: 23, max: 27 } /* 2026-11-27 기획자: 24~26 → 23~27 */, leaDmgCut: 0.001 /* 2026-12-05 기획자: 통솔 1마다 보통 합에서 받는 피해 -0.1% (10마다 -1%, 100이면 -10%). 다른 감소(방어·철벽·중보병)와 따로 곱한다. 무력 보너스는 10마다 +1.5% 그대로 */, leaMarchFood: 0 /* 2026-12-05 기획자: 롤백 0 (통솔 할인 없음). 2026-11-27엔 0.002 = 통솔 10마다 -2% */ /* 2026-11-27 기획자: 800 + 통솔 × 14~16 → 150 + 통솔 × 24~26 (균형형 상한까지 약 4번, 통솔 위주 3번 초중반) */ }, // 능력치 개편 V1 (2026-11-23 적용): 시즌 9부터 상한 평균 × 100. 징병 2026-11-26 기획자: (평균 + 통솔) × 12~14 → 800 + 통솔 × 14~16 (저점 보장 + 통솔 영향 조금 더)
   troopsPerLea: 100,        // 장수 한 명의 최대 병력 = 통솔 × 100
 
   // 군량은 성마다 따로 쌓인다. 상한은 성 규모(1 소성, 2 중성, 3 대도시)마다 다르다 (임시값)
@@ -296,6 +296,7 @@ const draftGain = (st, merit = 0) => { const [lo, hi] = draftBase(st); return ra
 // 출진에 필요한 군량
 // 출진 군량 (2026-11-06: 세력 특성 군량 소비도 적용. fid = 출진하는 세력)
 const riseFoodOf = troops => Math.ceil((troops || 0) * RULES.rise.foodRate); // 거병 군량 (2026-11-27 기획자): 병력 × foodRate(0.1), 재야 개인 군량에서
+const leaCut = u => (statV1() ? Math.min(0.5, ((u && u.stats && u.stats.lea) || 0) * RULES.statV1.leaDmgCut) : 0); // 통솔 받는 피해 감소 (2026-12-05, 시즌 9부터, 보통 합만)
 const leaFoodCut = g => (g && statV1() ? Math.min(0.9, (effStats(g).lea || 0) * RULES.statV1.leaMarchFood) : 0); // 통솔로 줄어드는 출진 군량 비율 (2026-11-27, 시즌 9부터)
 const marchFood = (troops, fid, g) => Math.ceil(troops * RULES.marchFoodRate * Math.max(0, 1 + ((fid && traitOf(fid).food) || 0)) * (1 - leaFoodCut(g))); // g: 출진하는 장수 (통솔 절약)
 // 장수 한 명이 거느릴 수 있는 최대 병력 (통솔)
@@ -728,8 +729,8 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
       continue;
     }
     // 보통 합: 양쪽이 동시에 상대 병력을 줄인다
-    let hitDef = field ? Math.ceil(fieldPower(att, def) * RULES.roundRate * luck() * (1 - unitFx(def, 'dmgCut'))) : Math.ceil(attackPower(att, def) * RULES.roundRate * luck() * (1 - Math.min(0.9, (taunted ? 0 : wallCut(wall)) + (gTrait(def).dmgCut || 0) + unitFx(def, 'dmgCut'))) * (1 - (def.polDef || 0))); // 대도독 방침 🛡 받는 피해 -3%는 합산 감소율과 따로 곱한다 (2026-11-27 기획자, 공격 방침과 같은 방식) // 55도발 성공 시 방어도 효과 없음 (2026-11-07) // 성 방어도만큼 수비 쪽 피해 감소 (2026-11-06) + 개인 특성 철벽 (2026-11-07)
-    let hitAtt = Math.ceil((field ? fieldPower(def, att) : defensePower(def, wall, att)) * RULES.roundRate * luck() * (1 - unitFx(att, 'dmgCut'))); // 중보병: 받는 피해 -10% (2026-11-24)
+    let hitDef = field ? Math.ceil(fieldPower(att, def) * RULES.roundRate * luck() * (1 - unitFx(def, 'dmgCut')) * (1 - leaCut(def))) : Math.ceil(attackPower(att, def) * RULES.roundRate * luck() * (1 - Math.min(0.9, (taunted ? 0 : wallCut(wall)) + (gTrait(def).dmgCut || 0) + unitFx(def, 'dmgCut'))) * (1 - (def.polDef || 0)) * (1 - leaCut(def))); // 통솔 감소는 따로 곱한다 (2026-12-05) // 대도독 방침 🛡 받는 피해 -3%는 합산 감소율과 따로 곱한다 (2026-11-27 기획자, 공격 방침과 같은 방식) // 55도발 성공 시 방어도 효과 없음 (2026-11-07) // 성 방어도만큼 수비 쪽 피해 감소 (2026-11-06) + 개인 특성 철벽 (2026-11-07)
+    let hitAtt = Math.ceil((field ? fieldPower(def, att) : defensePower(def, wall, att)) * RULES.roundRate * luck() * (1 - unitFx(att, 'dmgCut')) * (1 - leaCut(att))); // 중보병: 받는 피해 -10% (2026-11-24) · 통솔 (2026-12-05)
     // 개인 특성 빵애예요 (2026-11-29 기획자, 시즌 9): 보통 합에서 crit 확률로 내가 주는 피해 × critMul. 단기접전·책략·돌격·벽력거·성벽 공격엔 없음
     const critA = !!gTrait(att).crit && Math.random() < gTrait(att).crit, critD = !!gTrait(def).crit && Math.random() < gTrait(def).crit;
     if (critA) hitDef = Math.ceil(hitDef * gTrait(att).critMul);
