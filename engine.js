@@ -576,7 +576,7 @@ function advance() {
 }
 
 // ===== 안산타의 선물 (2026-12-05 기획자, 개인 특성 santa, 시즌 9부터) =====
-// 12월 턴마다 특성 가진 장수(재야 포함)가 하나를 받는다: 금 35 · 장비 35 · 병기 15(없을 때만) · 보물 10(판매가 3,000 이하, 주인 없는 것) · 이벤트 보물 5.
+// 12월 턴마다 특성 가진 장수(재야 포함)가 하나를 받는다: 금 30 · 장비 25 · 병기 15(없을 때만) · 축복 15(모든 경험치 +100) · 보물 10(판매가 3,000 이하, 주인 없는 것) · 이벤트 보물 5.
 // 줄 수 없으면 금. 보물이 이미 있으면 탐색처럼 바꾸기/팔기 (고르는 중이면 금). 보물을 바로 받으면 전체 알림
 function runSantaGifts() {
   for (const g of allGenerals()) {
@@ -594,6 +594,9 @@ function runSantaGifts() {
         g.gear = g.gear || {}; g.gear[name] = gearCount(g, name) + 1;
         text = `「${name}」${josa(name, '을를').slice(-1)} 받았다! ${st.name} +${SHOP[name].bonus} (지금 ${effStats(g)[SHOP[name].stat]}, ${name} ${g.gear[name]}개)`;
       }
+    } else if (kind === 'bless') { // 안산타의 축복: 최대가 아닌 능력치마다 경험치 +blessExp. 모두 최대면 금
+      const open = STATS.filter(s => g.stats[s.key] < RULES.statMax);
+      if (open.length) { const ups = open.filter(s => addStatExp(g, s.key, T.blessExp)).map(s => `${s.name} ${g.stats[s.key]}`); text = `축복을 받았다! 모든 능력 경험치 +${T.blessExp}${ups.length ? ` · ★ ${ups.join(' · ')}` : ''}`; } // 문구 2026-12-05 기획자
     } else if (kind === 'siege') {
       const have = Object.keys(SIEGE).some(t => g.siege && g.siege[t]), types = siegeTypes();
       if (!have && RULES.features.siege && types.length) {
@@ -607,13 +610,13 @@ function runSantaGifts() {
       if (free.length) {
         const name = kind === 'event' ? free[randInt(0, free.length - 1)] : pickTreasure(free);
         if (treasuresOf(g).length) { // 탐색처럼: 바꿀지 팔지 고른다 (전체 알림은 바꿨을 때)
-          g.treasureFound = { name, until: S.turn + TREASURE_RULES.foundTurns };
+          g.treasureFound = { name, until: S.turn + TREASURE_RULES.foundTurns, santa: true }; // 바꾸면 이벤트 보물만 전체 알림
           text = `보물 「${name}」${josa(name, '을를').slice(-1)} 받았다! (${trLabel(name)})
 지금 보물과 바꿀지, 상인에게 팔지 장수 창에서 고르세요.`;
         } else {
           g.treasures = [name];
           text = `보물 「${name}」${josa(name, '을를').slice(-1)} 받았다! ${trLabel(name)} (${trNow(g, name)})`;
-          logAll(`🎁 ${who}${josa(g.name, '이가').slice(-1)} 안산타로부터 「${name}」${josa(name, '을를').slice(-1)} 선물받았다! (${trLabel(name)})`);
+          if (kind === 'event') logAll(`🎁 ${who}${josa(g.name, '이가').slice(-1)} 안산타로부터 「${name}」${josa(name, '을를').slice(-1)} 선물받았다! (${trLabel(name)})`); // 전체 알림은 이벤트 보물만 (2026-12-05 기획자)
         }
       }
     }
@@ -2096,7 +2099,7 @@ function chooseFoundTreasure(g, pick, auto = false) {
     // 2026-11-14 기획자: 원래 보물은 상인에게 판다 (그 전엔 금 없이 세상으로). 판 보물은 세상으로 돌아가 다시 나온다
     const gold = old.reduce((a, n) => a + trSell(n), 0), got = gold ? earnGold(g, gold) : 0;
     addLog(g, `💎 「${name}」${josa(name, '을를').slice(-1)} 손에 넣었다! ${trLabel(name)} (${trNow(g, name)})${old.length ? ` · 「${old.join('」「')}」${josa(old[old.length - 1], '은는').slice(-1)} 상인에게 팔았다. 금 +${fmt(got)} (${fmt(g.gold)})${got < gold ? ` · 금 최대치 ${fmt(RULES.playerGoldMax)}라 ${fmt(gold - got)}은 받지 못했다` : ''}` : ''}`);
-    logAll(`💎 ${g.name}${g.faction ? `(${factionById(g.faction).name})` : ''}${josa(g.name, '이가').slice(-1)} 전설의 보물 「${name}」${josa(name, '을를').slice(-1)} 손에 넣었다! (${trLabel(name)})`);
+    if (f.santa) { if (TREASURES[name].event) logAll(`🎁 ${g.name}${g.faction ? `(${factionById(g.faction).name})` : ''}${josa(g.name, '이가').slice(-1)} 안산타로부터 「${name}」${josa(name, '을를').slice(-1)} 선물받았다! (${trLabel(name)})`); } else logAll(`💎 ${g.name}${g.faction ? `(${factionById(g.faction).name})` : ''}${josa(g.name, '이가').slice(-1)} 전설의 보물 「${name}」${josa(name, '을를').slice(-1)} 손에 넣었다! (${trLabel(name)})`);
     return '';
   }
   if (pick !== 'sell') return '바꾸기나 팔기 중에서 골라 주세요.';
