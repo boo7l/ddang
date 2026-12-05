@@ -1266,8 +1266,9 @@ function runBandits() {
       const rate = randInt(B.troops[0], B.troops[1]) / 100;
       let lost = 0;
       // 2026-11-20 기획자: 지금 병력이 아니라 최대 병력의 5~10% (지금 병력 기준이면 영영 0이 되지 않아 도적군 점령까지 갈 수 없었다). 수비대는 그 성 수비대 최대치, 장수는 각자 최대 병력
-      if (cs.guard > 0) { const l = Math.min(cs.guard, Math.ceil((RULES.guardMax[c.grade] || cs.guard) * rate)); cs.guard -= l; lost += l; }
-      for (const g of here) if (g.troops > 0) { const l = Math.min(g.troops, Math.ceil(troopsMax(g) * rate)); g.troops -= l; lost += l; addLog(g, `${B.icon} 도적과 싸우느라 병력 -${fmt(l)} (${fmt(g.troops)})`); }
+      // 2026-12-05 기획자: 도적도 전투라 통솔 받는 피해 감소가 붙는다 (수비대는 수비대장 능력치)
+      if (cs.guard > 0) { const l = Math.min(cs.guard, Math.ceil((RULES.guardMax[c.grade] || cs.guard) * rate * (1 - leaCut({ stats: { lea: RULES.guardStat } })))); cs.guard -= l; lost += l; }
+      for (const g of here) if (g.troops > 0) { const l = Math.min(g.troops, Math.ceil(troopsMax(g) * rate * (1 - leaCut({ stats: effStats(g) })))); g.troops -= l; lost += l; addLog(g, `${B.icon} 도적과 싸우느라 병력 -${fmt(l)} (${fmt(g.troops)})`); }
       fx.push(`병력 -${fmt(lost)}명`); // 2026-11-21 기획자: (최대치의 n%) 괄호 뺌
     } else {
       const dw = Math.min(cs.wall || 0, randInt(B.wall[0], B.wall[1]));
@@ -1643,7 +1644,7 @@ function siegeAttack(g, att, from, to, mark, f) {
     const ram = !!(g.siege && g.siege.충차) && siegeUseOk(g, cs.wall); // 병기 사용 모드: 충차는 성 방어로 판정 (2026-11-29)
     const boost = 1 + (traitOf(g.faction).siege || 0) + (ram ? SIEGE_EFFECT.ramWall * siegeMul(g) : 0); // 엄백호·충차 (병기도 과학 ×1.4, 2026-11-19): 같은 손실로 더 깎는다
     const dmg = Math.min(cs.wall, Math.floor(base * boost));
-    const loss = Math.min(g.troops, Math.round(Math.round(dmg / boost) * RULES.siegeLoss)); // 성벽에서 쏟아지는 화살·돌: 깎은 방어의 siegeLoss(4)배만큼 잃는다. 병력은 정수로 맞춘다
+    const loss = Math.min(g.troops, Math.round(Math.round(dmg / boost) * RULES.siegeLoss * (1 - leaCut({ stats: effStats(g) })))); // 통솔 감소 (2026-12-05 기획자: 전투 피해 모두) // 성벽에서 쏟아지는 화살·돌: 깎은 방어의 siegeLoss(4)배만큼 잃는다. 병력은 정수로 맞춘다
     cs.wall -= dmg;
     wallDmg = dmg;
     g.troops -= loss;
@@ -1908,7 +1909,7 @@ function runExplore(g, viaPeace = false) {
     }
     case 'bandit': {
       if (g.troops > 0) {
-        const n = Math.max(1, Math.floor(g.troops * (e.minRate + Math.random() * (e.maxRate - e.minRate))));
+        const n = Math.max(1, Math.floor(g.troops * (e.minRate + Math.random() * (e.maxRate - e.minRate)) * (1 - leaCut({ stats: effStats(g) })))); // 통솔 감소 (2026-12-05 기획자: 도적도 전투)
         g.troops -= n;
         text = `도적 떼와 마주쳐 싸우다 병사 ${fmt(n)}명을 잃었다.`;
         warExp = e.warExp || 0; // 2026-11-08: 병사로 싸웠으면 무력 경험치 (금을 빼앗긴 경우는 없음)
