@@ -91,7 +91,7 @@ function helpTopics() {
         ['군량 구매·상점', '고른 만큼'], ['재야: 탐색·모병·거병', `${R.myGoldCost.explore}·${R.myGoldCost.draft}·${fmt(RI.gold)}`]]), related: [] },
       { id: 'food', title: '군량 수확과 소비', keys: ['수확', '군량', '굶주림', '기아'], body: ul([
         `${R.harvestMonths.join('·')}월에 그 성 <b>농업</b>에 따라 수확해요 (치안이 낮으면 줄어요). 성 크기마다 쌓을 수 있는 양이 있어요.`,
-        `병사는 머무는 성의 군량을 매달 먹어요: 100명당 ${pct(R.foodPerTroops)}, 정예 병종은 ${T2.food}배.`,
+        `병사는 머무는 성의 군량을 매달 먹어요: 100명당 ${pct(R.foodPerTroops)}${T2.food !== 1 ? `, 정예 병종은 ${T2.food}배` : ""}.`,
         `<b>모자라면</b> 그달 병력의 ${pct(R.starveLoss)}%가 흩어져요.`,
         `출진할 때 병력의 ${pct(R.marchFoodRate)}%만큼 출발한 성의 군량을 써요.${R.statV1.leaMarchFood ? ` 통솔 10마다 ${Math.round(R.statV1.leaMarchFood * 1000)}%씩 덜 써요.` : ''}`]),
         detail: table(['성 크기', '군량 최대'], grades.map(k => [gName[k], fmt(R.foodMax[k])])), related: [] },
@@ -155,7 +155,7 @@ function helpTopics() {
         `치안 ${R.peaceLow} 아래인 성에서는 징병할 수 없어요.`]), related: ['city.guard'] },
       { id: 'units', title: '병종', keys: ['보병', '기병', '궁병', '중보병', '중기병', '노병', '정예', '상성'], body: `<p><b>기병 → 보병 → 궁병 → 기병</b> 순으로 상대에게 강해요 (상성 전투력 +${pct(R.matchupS7)}%). 정예 병종도 같은 계열의 상성을 그대로 받아요.</p>`
         + table(['능력치', '기본 병종', '정예 병종', '정예 효과'], base.map(b => { const e = elite.find(t => UNIT_TYPES[t].base === b); return [sn(UNIT_TYPES[b].stat), b, e || '—', e ? UNIT_TYPES[e].desc : '—']; }))
-        + table(['', '기본 병종', '정예 병종'], [['징병 금', fmt(R.myGoldCost.draft), fmt(T2.gold)], ['군량', '100명당 ' + pct(R.foodPerTroops), `${T2.food}배`], ['모으는 곳', '어디서나', `${gName[T2.gradeMin]} 이상 성`]])
+        + table(['', '기본 병종', '정예 병종'], [['징병 금', fmt(R.myGoldCost.draft), fmt(T2.gold)], ['군량', '100명당 ' + pct(R.foodPerTroops), T2.food !== 1 ? `${T2.food}배` : "같음"], ['모으는 곳', '어디서나', `${gName[T2.gradeMin]} 이상 성`]])
         + '<p>정예 병종은 상위 호환이 아니라, 돈과 군량을 더 쓰는 대신 특기가 붙은 병종이에요.</p>',
         // 정예 효과의 적용 범위 (2026-11-25 전투 코드 rules.js attackPower·defensePower·fightRounds와 대조). 이름·수치는 UNIT_TYPES에서 읽는다 (효과 종류 dmgCut·dmgUp·charge·scheme로 문장을 고른다)
         detail: ul(elite.map(t => { const u = UNIT_TYPES[t], head = `<b>${u.desc}</b>(${t})`;
