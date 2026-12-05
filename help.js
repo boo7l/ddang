@@ -155,8 +155,8 @@ function helpTopics() {
         `치안 ${R.peaceLow} 아래인 성에서는 징병할 수 없어요.`]), related: ['city.guard'] },
       { id: 'units', title: '병종', keys: ['보병', '기병', '궁병', '중보병', '중기병', '노병', '정예', '상성'], body: `<p><b>기병 → 보병 → 궁병 → 기병</b> 순으로 상대에게 강해요 (상성 전투력 +${pct(R.matchupS7)}%). 정예 병종도 같은 계열의 상성을 그대로 받아요.</p>`
         + table(['능력치', '기본 병종', '정예 병종', '정예 효과'], base.map(b => { const e = elite.find(t => UNIT_TYPES[t].base === b); return [sn(UNIT_TYPES[b].stat), b, e || '—', e ? UNIT_TYPES[e].desc : '—']; }))
-        + table(['', '기본 병종', '정예 병종'], [['징병 금', fmt(R.myGoldCost.draft), fmt(T2.gold)], ['군량', '100명당 ' + pct(R.foodPerTroops), T2.food !== 1 ? `${T2.food}배` : "같음"], ['모으는 곳', '어디서나', `${gName[T2.gradeMin]} 이상 성`]])
-        + '<p>정예 병종은 상위 호환이 아니라, 돈과 군량을 더 쓰는 대신 특기가 붙은 병종이에요.</p>',
+        + table(['', '기본 병종', '정예 병종'], [['징병 금', fmt(R.myGoldCost.draft), fmt(T2.gold)], ['모으는 곳', '어디서나', `${gName[T2.gradeMin]} 이상 성`]])
+        + '<p>정예 병종은 상위 호환이 아니라, 금을 더 쓰는 대신 특기가 붙은 병종이에요.</p>',
         // 정예 효과의 적용 범위 (2026-11-25 전투 코드 rules.js attackPower·defensePower·fightRounds와 대조). 이름·수치는 UNIT_TYPES에서 읽는다 (효과 종류 dmgCut·dmgUp·charge·scheme로 문장을 고른다)
         detail: ul(elite.map(t => { const u = UNIT_TYPES[t], head = `<b>${u.desc}</b>(${t})`;
           if (u.dmgCut && u.dmgUp) return `${head}: 서로 맞붙는 보통 합(공성·수비·야전·약탈 교전)에서 주고받는 병력 피해에만 붙어요. 단기접전·책략·돌격·벽력거 사격, 성벽을 공격하거나 깎을 때, 도적·포위·굶주림으로 잃는 병력에는 붙지 않아요.`; // 중기병 (2026-12-05)
