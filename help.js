@@ -223,7 +223,8 @@ function helpTopics() {
         `${spyRange()}칸 안의 다른 세력 성에 첩자를 보내 농업·상업·방어·치안·군량·수비대·장수를 알아내요.`,
         `금 ${R.myGoldCost.plot}. 지력에 따른 성공률`,
         `성공하면 ${R.spyTurns}턴 동안 <b>우리 세력 모두</b>가 그 성을 자세히 봐요. 동맹 세력에도 쓸 수 있어요.`,
-        `<b>첩자 색출</b>: 치안이 최대치인 성에서 치안 내정을 하면, 그 성에 적 첩보가 걸려 있을 때 ${pct(R.s9cmd.counterSpy)}% 확률로 적의 정보망을 끊어요 (명성 +${R.s9cmd.counterSpyMerit}).`]), related: ['city.peace'] }] : []),
+        `<b>첩자 색출</b>: 치안이 최대치인 성에서 치안 내정을 하면, 그 성에 적 첩보가 걸려 있을 때 ${pct(R.s9cmd.counterSpy)}% 확률로 적의 정보망을 끊어요 (명성 +${R.s9cmd.counterSpyMerit}).`]),
+        detail: `<p>성공률 = 지력 ÷ ${R.spyDiv}${R.spyBase ? ` + ${pct(R.spyBase)}%` : ''} (최대 ${pct(R.spyMax)}%). 대성공은 없어요. 수도는 적 계략 성공률 -${pct(CP.plotResist)}%p.</p>`, related: ['city.peace'] }] : []), // 첩보 자세히 (2026-12-06 기획자)
     ] },
     { id: 'faction', icon: '🚩', title: '세력과 외교', blurb: '임관·대도독·동맹·통일', subs: [
       { id: 'join', title: '임관·하야·해고', keys: ['임관', '하야', '해고', '임관 제한'], body: ul([
