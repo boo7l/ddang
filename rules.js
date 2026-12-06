@@ -434,7 +434,7 @@ const GENERAL_TRAITS = {
   santa: { tier: 'R', name: '안산타의 선물', desc: '12월마다 무작위 보상 획득', get off() { return seasonNow() < 9; },
     gift: { gold: 30, gear: 25, siege: 15, bless: 15, treasure: 10, event: 5 } /* 2026-12-05 기획자: 35·35·15·10·5 → 안산타의 축복 15 추가 */, blessExp: 100 /* 축복: 통솔·무력·지력 경험치 각 +100 (특성·보너스 배율 없이 그대로) */, goldMin: 500, goldMax: 5000, treasureMaxSell: 3000 }, // 2026-12-05 기획자 (시즌 9부터): 12월 턴마다 하나. 금 500~5,000 · 장비(명마·명검·서적) · 병기 4종(없을 때만) · 판매가 3,000 이하 보물 · 이벤트 보물. 못 주면 금. 보물이 이미 있으면 탐색처럼 바꾸기/팔기. 재야도 받음
   duelist: { tier: 'R', name: '빠뜨롱 나와', desc: '단기접전 발생률 +10% 및 승리 확률 +15%', duelChance: 0.10, duelWin: 0.15 }, // 2026-11-07 시즌 6: +5%·+10%에서
-  calm: { tier: 'SSR', name: '침착', get desc() { return seasonNow() >= 7 ? '단기접전·책략·돌격 피해 -50%, 방어 모드 시 성 계략 피해 -50%' : '단기접전·책략·돌격 피해 -50%, 머무는 성의 계략 피해 -50%'; }, calm: 0.50, get calmNeedsDefense() { return seasonNow() >= 7; }, calmDuel: true /* 2026-12-01 기획자: 시즌 9에도 단기접전 피해 -50% 다시 붙임 */ }, // 2026-11-25 기획자: 시즌 9부터 단기접전 피해 감소는 뺌 (책략·돌격·계략만) // 2026-11-10 기획자: 시즌 7부터 성 계략(파괴·유언) 경감은 방어 모드를 켠 침착 장수가 있어야 (단기접전·책략·돌격은 그대로, 시즌 7 패치노트). // 2026-11-03 돌격도 줄인다. // 2026-10-31 -40% → -50%. 2026-10-28 최상 (같은 성에 여럿이어도 계략 경감은 한 번만)
+  calm: { tier: 'SSR', name: '침착', get desc() { return seasonNow() >= 9 ? `전투 중 상대의 특수 효과를 ${Math.round(this.calmBlock * 100)}% 확률로 무효 (단기접전·책략·돌격·벽력거·치명타·도발·관통·설득·유대 반격)` : seasonNow() >= 7 ? '단기접전·책략·돌격 피해 -50%, 방어 모드 시 성 계략 피해 -50%' : '단기접전·책략·돌격 피해 -50%, 머무는 성의 계략 피해 -50%'; }, get calm() { return seasonNow() >= 9 ? 0 : 0.50; } /* 시즌 9부터 예전 효과(피해 -50%·성 계략 -50%) 없음 */, get calmBlock() { return seasonNow() >= 9 ? 0.7 : 0; } /* 2026-12-06 기획자 리메이크 (시즌 9부터): 상대의 전투 중 특수 효과를 70% 확률로 무효. 단기접전은 질 때 피해만, 유대는 반격 피해만 (버티기는 그대로) */, get calmNeedsDefense() { return seasonNow() >= 7; }, calmDuel: true /* 2026-12-01 기획자: 시즌 9에도 단기접전 피해 -50% 다시 붙임 */ }, // 2026-11-25 기획자: 시즌 9부터 단기접전 피해 감소는 뺌 (책략·돌격·계략만) // 2026-11-10 기획자: 시즌 7부터 성 계략(파괴·유언) 경감은 방어 모드를 켠 침착 장수가 있어야 (단기접전·책략·돌격은 그대로, 시즌 7 패치노트). // 2026-11-03 돌격도 줄인다. // 2026-10-31 -40% → -50%. 2026-10-28 최상 (같은 성에 여럿이어도 계략 경감은 한 번만)
   taunt: { tier: 'SSR', name: '55도발', get desc() { return seasonNow() >= 9 ? `공격 시 ${Math.round(this.taunt * 100)}% 확률로 수비 부대 성벽 효과 무시, 도발 시 주는 피해 +${Math.round(this.tauntDmg * 100)}%` : '공격 시 55% 확률로 수비 부대 성벽 효과 무시'; }, taunt: 0.55, get tauntDmg() { return seasonNow() >= 9 ? 0.10 : 0; } /* 2026-12-06 기획자 (시즌 9부터): 도발에 성공한 맞대결에서 내가 주는 모든 병력 피해 +10% (보통 합·단기접전·책략·돌격·벽력거 사격) */ }, // 2026-11-07 시즌 6 추가: 수비 부대와 맞붙을 때마다 판정. 성공하면 그 상대는 방어도 피해 감소(wallCut)를 못 받는다 (철벽은 그대로, 성벽 공격 단계는 그대로). 뽑힐 비율은 침착과 같은 SSR 0.8
 };
 // 장수(또는 전투 부대)의 개인 특성. 없으면 빈 것
@@ -604,6 +604,14 @@ const duelWinRate = (myWar, theirWar) => {
 const fieldPower = (u, foe) => attackPower({ ...u, siege: {} }, foe); // 야전에서는 병기(정란)가 힘을 못 쓴다
 // 개인 특성 유대 (2026-11-19 기획자): u가 loss만큼 잃으면 전멸할 때 chance 확률로 병사 1명을 남기고 버틴다 (장수마다 턴당 perTurn번).
 // 버티면 상대(foe)에게 u의 능력치 평균 × dmgPer 고정 피해. 그 피해로 상대가 전멸하면 상대의 유대도 판정한다. 버틴 손실을 돌려준다
+// 개인 특성 침착 (2026-12-06 리메이크, 시즌 9부터): u가 상대의 특수 효과를 calmBlock 확률로 무효로 하면 true, 기록 한 줄을 남긴다
+function calmBlk(u, what, out) {
+  const p = gTrait(u).calmBlock;
+  if (!p || !u || Math.random() >= p) return false;
+  if (out) out.push(calmLine(u, what));
+  return true;
+}
+const calmLine = (u, what) => `🧘 ${typeof josa === 'function' ? josa(u.name, '은는') : u.name + '은(는)'} 침착하게 대응했다! (${what} 무효)`;
 function bondSave(u, loss, foe, out) {
   const B = gTrait(u).bond;
   if (!B || u.troops <= 0 || loss < u.troops) return loss;
@@ -614,9 +622,12 @@ function bondSave(u, loss, foe, out) {
   const st = u.stats || {}, avg = ((st.lea || 0) + (st.war || 0) + (st.int || 0)) / 3;
   const per = Array.isArray(B.dmgPer) ? B.dmgPer[0] + Math.random() * (B.dmgPer[1] - B.dmgPer[0]) : B.dmgPer;
   let dmg = Math.min(foe.troops, Math.round(avg * per));
+  const calmed = calmBlk(foe, '유대 반격'); // 침착: 반격 피해만 막는다 (버티기는 그대로, 2026-12-06 기획자)
+  if (calmed) dmg = 0;
   const fac = typeof factionById === 'function' && u.faction && factionById(u.faction) ? factionById(u.faction).name : '';
   const nm = typeof josa === 'function' ? josa(u.name, '은는') : u.name + '은(는)';
-  out.push(`🤝 ${nm} ${fac ? fac + '군' : '동료들'}을 슬프게 하지 않으려고 버텼다! ${foe.name} 부대 -${dmg.toLocaleString('ko-KR')}`);
+  out.push(`🤝 ${nm} ${fac ? fac + '군' : '동료들'}을 슬프게 하지 않으려고 버텼다! ${calmed ? '' : `${foe.name} 부대 -${dmg.toLocaleString('ko-KR')}`}`.trim());
+  if (calmed) { out.push(calmLine(foe, '유대 반격')); return u.troops - 1; }
   dmg = bondSave(foe, dmg, u, out);
   foe.troops -= dmg;
   return u.troops - 1;
@@ -647,12 +658,13 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
   if (dIdle) def.siege = {};
   let used = 0, pierced = 0, shotBrk = 0; // pierced: 개인 특성 관통맨이 합 중에 깎은 방어
   // 개인 특성 55도발 (2026-11-07 시즌 6): 공격 쪽이 수비 부대와 맞붙을 때마다 55% 판정. 성공하면 이 맞대결 동안 그 상대는 성벽(방어도) 효과를 못 받는다
-  const taunted = !field && !!gTrait(att).taunt && def.troops > 0 && Math.random() < gTrait(att).taunt;
+  const taunted = !field && !!gTrait(att).taunt && def.troops > 0 && Math.random() < gTrait(att).taunt && !calmBlk(def, '도발', lines);
   if (taunted) lines.push(`🔥 ${att.name}의 도발! ${def.name} 부대가 성 밖으로 뛰쳐나왔다! (성벽 효과 없음${gTrait(att).tauntDmg ? `, 주는 피해 +${Math.round(gTrait(att).tauntDmg * 100)}%` : ''})`);
   const tauntMul = taunted ? 1 + (gTrait(att).tauntDmg || 0) : 1; // 55도발 성공 시 이 맞대결에서 공격 쪽이 주는 모든 병력 피해 × (시즌 9부터 1.1, 2026-12-06 기획자)
   // 벽력거: 이번 출진에서 처음 맞붙는 수비 부대에게, 합을 시작하기 전에 선제 사격 (반격 없음, 합 수에 들지 않음)
   const atkStrike = () => { if (!field && att.siege && att.siege.벽력거 && !att.struck && def.troops > 0 && att.troops > 0) {
     att.struck = true;
+    if (calmBlk(def, `${att.name}의 벽력거 사격`, lines)) { siegeWear(att, '벽력거', lines); return; } // 침착: 사격 전체(병력·성벽) 무효, 쏜 것은 쏜 것이라 내구도는 준다
     const bx = [], dLoss = bondSave(def, Math.min(def.troops, Math.ceil(attackPower(att, def) / (1 + unitFx(att, 'dmgUp')) * RULES.roundRate * SIEGE_EFFECT.firstStrike * siegeMul(att) * luck() * (1 - leaCut(def)) * tauntMul) /* 통솔 감소 (2026-12-05) · 노병 +10%는 보통 합에만 (2026-11-25 기획자) */), att, bx);
     def.troops -= dLoss;
     // 성벽 일부 파괴 (2026-11-29 기획자, 시즌 9부터): 쏠 때마다 공격 병력의 0.5~1%만큼 방어를 깎는다. 이번 맞대결의 합은 깎기 전 방어로 계산하고, 깎은 방어는 맞대결이 끝난 뒤 성에 반영 (pierced)
@@ -667,6 +679,7 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
   const dRef = def.ref, nowTurn = typeof S !== 'undefined' && S ? S.turn || 0 : 0;
   const defStrike = () => { if (!field && seasonNow() >= SIEGE_EFFECT.defStrikeFrom && def.siege && def.siege.벽력거 && dRef && dRef.defStruck !== nowTurn && def.troops > 0 && att.troops > 0) {
     dRef.defStruck = nowTurn;
+    if (calmBlk(att, `${def.name}의 벽력거 사격`, lines)) { siegeWear(def, '벽력거', lines); return; } // 침착
     const bx = [], aLoss = bondSave(att, Math.min(att.troops, Math.ceil(defensePower(def, wall, att) / (1 + unitFx(def, 'dmgUp')) * RULES.roundRate * SIEGE_EFFECT.firstStrike * siegeMul(def) * luck() * (1 - leaCut(att))) /* 통솔 감소 (2026-12-05) · 노병 +10%는 보통 합에만 */), def, bx);
     att.troops -= aLoss;
     lines.push(`💥 ${def.name}의 벽력거 사격! ${att.name} -${aLoss.toLocaleString('ko-KR')}`, ...bx);
@@ -679,7 +692,7 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
   while (used < left && att.troops > 0 && def.troops > 0) {
     used++;
     // 개인 특성 설득민수 (2026-10-28): 수비 쪽이 이번 합에 전투력이 밀리면 합마다 persuade(지금 4%) 확률로 상대가 설득당해 물러난다 (출진이 그대로 끝남)
-    if (!field && gTrait(def).persuade && defensePower(def, wall, att) / (1 - wallCut(wall)) < attackPower(att, def) && Math.random() < gTrait(def).persuade) {
+    if (!field && gTrait(def).persuade && defensePower(def, wall, att) / (1 - wallCut(wall)) < attackPower(att, def) && Math.random() < gTrait(def).persuade && !calmBlk(att, `${def.name}의 설득`, lines)) {
       att.persuaded = true;
       lines.push(`${used}합: 🗣 ${def.name}의 설득에 ${att.name}의 마음이 흔들렸다! ${att.name} 부대가 물러난다.`);
       break;
@@ -693,11 +706,12 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
       const aWin = Math.random() < aRate;
       const w = aWin ? att : def, l = aWin ? def : att;
       const loss = Math.min(Math.ceil(l.troops * D.lossCap), Math.ceil(w.stats.war * (D.lossPerWar[0] + Math.random() * (D.lossPerWar[1] - D.lossPerWar[0])) * (1 - (gTrait(l).calmDuel ? gTrait(l).calm || 0 : 0)) * (1 - leaCut(l)) * (w === att ? tauntMul : 1))); // 55도발: 공격 쪽이 이기면 +10% // 통솔 감소 (2026-12-05) · 침착: 진 쪽 피해 감소 (시즌 8까지만, 2026-11-25) · 진 쪽 병력의 50%까지 (2026-11-07)
-      const bx = [], kept = bondSave(l, loss, w, bx);
+      const dCalm = calmBlk(l, '단기접전 패배 피해'); // 침착: 진 쪽이면 피해 무효 (이긴 결과는 그대로)
+      const bx = [], kept = dCalm ? 0 : bondSave(l, loss, w, bx);
       l.troops -= kept;
       w.duelWins = (w.duelWins || 0) + 1;
       l.duelLosses = (l.duelLosses || 0) + 1; // 분석용 기록 (2026-11-06)
-      lines.push(`${used}합: ⚡ 단기접전! ${w.name}(무력 ${w.stats.war}) 대 ${l.name}(무력 ${l.stats.war}) → ${w.name} 승리! ${l.name} 부대 -${kept.toLocaleString('ko-KR')}`, ...bx);
+      lines.push(`${used}합: ⚡ 단기접전! ${w.name}(무력 ${w.stats.war}) 대 ${l.name}(무력 ${l.stats.war}) → ${w.name} 승리! ${l.name} 부대 -${kept.toLocaleString('ko-KR')}`, ...(dCalm ? [calmLine(l, '단기접전 패배 피해')] : []), ...bx);
       continue;
     }
     // 책략 (2026-10-26): 지력이 기준 이상이고 상대보다 높은 쪽이, 합마다 (지력 ÷ 20)% 확률로 (2026-11-03 시즌 5 ÷ 15에서) 보통 교전 대신 일방적으로 친다.
@@ -708,11 +722,12 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
       att.schemed = true; // 책략도 출진 한 번(5합)에 최대 1번 (어느 쪽이 쓰든)
       const [me, foe, gap] = sch;
       const loss = Math.min(foe.troops, Math.round((C.base[0] + Math.random() * (C.base[1] - C.base[0])) * C.ref * Math.pow((gap + C.gapAdd) / C.ref, C.exp) * troopScale(me, C) * (1 + unitFx(me, 'schemeDmg')) * (1 - (gTrait(foe).calm || 0)) * (1 - leaCut(foe)) * (me === att ? tauntMul : 1))); // 통솔 감소 (2026-12-05) · 노병: 책략 피해 +20% (2026-11-24) · 침착: 책략 피해 감소 · 쓰는 쪽 병력 배율 (2026-11-07)
-      const bx = [], kept = bondSave(foe, loss, me, bx);
+      const sCalm = calmBlk(foe, '');
+      const bx = [], kept = sCalm ? 0 : bondSave(foe, loss, me, bx);
       foe.troops -= kept;
       me.schemes = (me.schemes || 0) + 1;
       const kind = C.kinds[Math.floor(Math.random() * C.kinds.length)];
-      lines.push(`${used}합: ${kind}! ${me.name}(지력 ${me.stats.int})의 계책에 ${foe.name} 부대 -${kept.toLocaleString('ko-KR')}`, ...bx);
+      lines.push(`${used}합: ${kind}! ${me.name}(지력 ${me.stats.int})의 계책에 ${foe.name} 부대 -${kept.toLocaleString('ko-KR')}`, ...(sCalm ? [calmLine(foe, '책략')] : []), ...bx);
       continue;
     }
     // 돌격 (2026-11-03 시즌 5): 책략의 무력 버전. 무력이 기준 이상이고 상대보다 높은 쪽이, 합마다 (무력 ÷ 20)% 확률로 (2026-11-03 시즌 5 ÷ 15에서) 보통 교전 대신 일방적으로 친다.
@@ -723,10 +738,11 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
       att.charged = true;
       const [me, foe, gap] = chg;
       const loss = Math.min(foe.troops, Math.round((G.base[0] + Math.random() * (G.base[1] - G.base[0])) * G.ref * Math.pow((gap + G.gapAdd) / G.ref, G.exp) * troopScale(me, G) * (1 + unitFx(me, 'chargeDmg') + trFx(me, 'chargeDmg')) * /* 안산타의 빠따 +30% (2026-12-05) */ (1 - (gTrait(foe).calm || 0)) * (1 - leaCut(foe)) * (me === att ? tauntMul : 1))); // 통솔 감소 (2026-12-05) · 침착: 돌격 피해 감소 · 55도발 · 쓰는 쪽 병력 배율 (2026-11-07)
-      const bx = [], kept = bondSave(foe, loss, me, bx);
+      const sCalm = calmBlk(foe, '');
+      const bx = [], kept = sCalm ? 0 : bondSave(foe, loss, me, bx);
       foe.troops -= kept;
       me.charges = (me.charges || 0) + 1;
-      lines.push(`${used}합: 🐎 돌격! ${me.name}(무력 ${me.stats.war})의 돌격에 ${foe.name} 부대 -${kept.toLocaleString('ko-KR')}`, ...bx);
+      lines.push(`${used}합: 🐎 돌격! ${me.name}(무력 ${me.stats.war})의 돌격에 ${foe.name} 부대 -${kept.toLocaleString('ko-KR')}`, ...(sCalm ? [calmLine(foe, '돌격')] : []), ...bx);
       continue;
     }
     // 보통 합: 양쪽이 동시에 상대 병력을 줄인다
@@ -734,17 +750,18 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
     let hitAtt = Math.ceil((field ? fieldPower(def, att) : defensePower(def, wall, att)) * RULES.roundRate * luck() * (1 - unitFx(att, 'dmgCut')) * (1 - leaCut(att))); // 중보병 -10% · 중기병 -5% (2026-12-05): 받는 피해 · 통솔 (2026-12-05)
     // 개인 특성 빵애예요 (2026-11-29 기획자, 시즌 9): 보통 합에서 crit 확률로 내가 주는 피해 × critMul. 단기접전·책략·돌격·벽력거·성벽 공격엔 없음
     const critA = !!gTrait(att).crit && Math.random() < gTrait(att).crit, critD = !!gTrait(def).crit && Math.random() < gTrait(def).crit;
-    if (critA) hitDef = Math.ceil(hitDef * gTrait(att).critMul);
-    if (critD) hitAtt = Math.ceil(hitAtt * gTrait(def).critMul);
+    const calmA = critA && calmBlk(def, ''), calmD = critD && calmBlk(att, ''); // 침착: 치명타 무효 (그 합은 보통 피해)
+    if (critA && !calmA) hitDef = Math.ceil(hitDef * gTrait(att).critMul);
+    if (critD && !calmD) hitAtt = Math.ceil(hitAtt * gTrait(def).critMul);
     const bx = []; // 유대: 양쪽이 동시에 맞으니, 각자 버틸지 본 뒤에 깎는다 (상대 유대 피해는 그 뒤에 남은 병력에서)
     const dLoss = bondSave(def, Math.min(def.troops, hitDef), att, bx);
     def.troops -= dLoss;
     const aLoss = bondSave(att, Math.min(att.troops, hitAtt), def, bx);
     att.troops -= aLoss;
-    lines.push(`${used}합: ${att.name} -${aLoss.toLocaleString('ko-KR')} · ${def.name} -${dLoss.toLocaleString('ko-KR')}`, ...[critA && att, critD && def].filter(Boolean).map(x => `💥 ${x.name}의 빵애예요! 치명타 (피해 ×${gTrait(x).critMul})`), ...bx);
+    lines.push(`${used}합: ${att.name} -${aLoss.toLocaleString('ko-KR')} · ${def.name} -${dLoss.toLocaleString('ko-KR')}`, ...[critA && att, critD && def].filter(Boolean).map(x => `💥 ${x.name}의 빵애예요! 치명타 (피해 ×${gTrait(x).critMul})`), ...[calmA && def, calmD && att].filter(Boolean).map(x => calmLine(x, '치명타')), ...bx);
     // 개인 특성 관통맨 (2026-10-31): 보통 합에서 확률로 성벽에도 피해. 병력 손실이 없고, 다음 합부터 수비 보정이 줄어든다
     const P = gTrait(att).pierce;
-    if (P && att.troops > 0 && wall > 0 && Math.random() < P.chance) {
+    if (P && att.troops > 0 && wall > 0 && Math.random() < P.chance && !calmBlk(def, '관통', lines)) {
       const hit = Math.min(wall - shotBrk, Math.floor(att.troops / P.per)); // 벽력거가 부순 몫은 빼고 (2026-11-29)
       if (hit > 0) { wall -= hit; pierced += hit; lines.push(`🔩 관통! 성벽 방어 -${hit.toLocaleString('ko-KR')}`); }
     }
