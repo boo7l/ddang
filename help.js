@@ -65,7 +65,7 @@ function helpTopics() {
           + table(['능력치 합 순위', '경험치'], CU.tiers.map(([p, m], i) => [`하위 ${i ? pct(CU.tiers[i - 1][0]) + '~' : ''}${pct(p)}%`, `×${m}`])), related: [] },
       { id: 'fame', title: '명성', keys: ['명성', '공적', '명성표'], body: `<p>장수의 활동과 업적을 나타내는 점수예요. 명령을 하거나 싸우면 쌓이고, 하야·약탈 같은 일로 줄어요. ${tbl('merit', '명성표')}</p>`
         + ul([`금 수입이 늘어요 (명성 ${fmt(Math.round(0.01 / R.meritIncome))}마다 +1%).`, `징병량이 늘어요 (명성 ${fmt(Math.round(1 / R.draftPerMerit))}마다 +1명).`, `대도독은 명성 ${fmt(C.minMerit)}, 거병은 명성 ${fmt(RI.minMerit)} 이상이어야 해요.`, `한 턴에 얻는 명성은 최대 ${R.meritTurnMax}이에요 (정복·증축 보상은 예외).`]), related: ['general.medal'] },
-      { id: 'medal', title: '훈장', keys: ['훈장', '시즌 보상'], body: `<p>시즌이 끝날 때 세력과 상관없이 명성 상위 ${R.heroCount}명이 받아요.${seasonNow() >= R.underdogMedalFrom ? ` ${R.heroCount}명이 모두 통일 세력 소속이면, 다른 세력 소속 중 명성 1위 1명도 받아요. 소속은 그 시즌에 가장 오래 몸담은 세력이에요.` : ''} 하나마다 다음 시즌부터 통솔·무력·지력 +${R.medalBonus}로 시작해요 (최대 +${R.medalBonusMax}).</p>`, related: ['extras.hall'] },
+      { id: 'medal', title: '훈장', keys: ['훈장', '시즌 보상'], body: `<p>시즌이 끝날 때 세력과 상관없이 명성 상위 ${R.heroCount}명(<b>오호대장</b>)이 받아요.${seasonNow() >= R.underdogMedalFrom ? ` ${R.heroCount}명이 모두 통일 세력 소속이면, 다른 세력 소속 중 명성 1위 1명(<b>호적수</b>)도 받아요. 소속은 그 시즌에 가장 오래 몸담은 세력이에요.` : ''} 하나마다 다음 시즌부터 통솔·무력·지력 +${R.medalBonus}로 시작해요 (최대 +${R.medalBonusMax}).</p>`, related: ['extras.hall'] },
       { id: 'trait', title: '특성', keys: ['특성', '세력 특성', '특성 주머니', 'SSR'], body: `${ul([
         `<b>장수 특성</b>: 장수를 만들 때 3장 중 하나를 골라요. 탐색 이벤트의 <b>특성 주머니</b>로 바꿀 기회를 얻어요. ${tbl('trait', '특성 확률표')}`,
         '<b>세력 특성</b>: 지도에 따라 세력마다 붙어 있어요. 세력 창에서 세력을 누르면 보여요.',
