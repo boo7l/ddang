@@ -1056,6 +1056,9 @@ details.fold > summary:hover h2 { color: var(--title); }
 .hofTitles .tVal { white-space: nowrap; font-size: 14px; }
 /* 명예의 전당 · 세력 변화 보기 (2026-11-06) */
 .replayRow { margin: 12px 0 0; text-align: center; }
+/* 명예의 전당 더보기 (2026-12-06 기획자): 오른쪽 벽에 붙인다. 세력 변화 보기는 가운데 그대로 */
+.replayRow { position: relative; min-height: 28px; }
+#hofMore { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
 .rpDate { text-align: center; color: var(--title); margin: 4px 0 8px; }
 .rpDate small { color: var(--label); }
 .rpWrap { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
