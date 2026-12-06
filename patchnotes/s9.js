@@ -36,7 +36,7 @@ PATCH_NOTES.unshift({
       '<b>특성</b> — 여러 특성의 효과가 조정됐어요. 학구열은 수련과 함께 사라졌어요. <button class="link" data-help="general.trait">특성 →</button>',
     ] },
     { head: '📖 더 알고 싶다면', items: [
-      '이번 시즌부터 도움말을 처음부터 다시 썼어요. 궁금한 것은 <button class="link" data-help="">📖 도움말</button>에서 찾거나, ☰ 메뉴의 <b>🪶 제갈량에게 묻기</b>로 물어보세요.',
+      '이번 시즌부터 도움말을 처음부터 다시 썼어요. 궁금한 것은 <button class="link" data-help="">📖 도움말</button>에서 찾거나, 위쪽(휴대폰은 ☰ 메뉴)의 <b>🪶 공명의 조언</b>으로 물어보세요.',
     ] },
   ],
 });
