@@ -146,7 +146,8 @@ function helpTopics() {
         `이웃 성이 모두 적 성이고 최근 ${BS.window}달 중 ${BS.hits}달 이상 공격받은 성은 <b>포위</b>돼요.`,
         `포위 중: 내정 효과 ×${BS.devMul}, 매달 그 성 병사·수비대 -${pct(BS.troopLoss[0])}~${pct(BS.troopLoss[1])}%.`,
         `${BS.quiet}달 동안 공격이 없거나 이웃에 적이 아닌 성이 생기면 풀려요.`]), related: [] },
-      { id: 'region', title: '지역 이벤트', keys: ['풍작', '가뭄', '민란', '역병', '지진', '지역 이벤트'], body: `<p>가끔 지역마다 ${R.regionEvents.map(e => e.icon + ' ' + e.name).join('·')} 같은 일이 일어나 그 지역 성의 수치가 바뀌어요.</p>`, related: [] },
+      { id: 'region', title: '지역 이벤트', keys: ['풍작', '가뭄', '민란', '역병', '지진', '지역 이벤트'], body: `<p>가끔 지역마다 ${R.regionEvents.map(e => e.icon + ' ' + e.name).join('·')} 같은 일이 일어나 그 지역 성의 수치가 바뀌어요.</p>`,
+        detail: table(['이벤트', '시기', '효과'], R.regionEvents.map(e => [`${e.icon} ${e.name}`, e.months ? e.months.map(m => m + '월').join('·') : '아무 때나', regionEventText(e.key)])), related: [] }, // 지역 이벤트 자세히 (2026-12-06 기획자): 효과는 관리 예약 미리 보기와 같은 글 (game.js regionEventText). 확률·쉬는 턴은 적지 않는다
     ] },
     { id: 'army', icon: '🪖', title: '병종과 병기', blurb: '징병·정예·승급·병기', subs: [
       { id: 'draft', title: '징병', keys: ['징병', '병종 변경', '해산'], body: ul([
