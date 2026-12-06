@@ -435,7 +435,7 @@ const GENERAL_TRAITS = {
     gift: { gold: 30, gear: 25, siege: 15, bless: 15, treasure: 10, event: 5 } /* 2026-12-05 기획자: 35·35·15·10·5 → 안산타의 축복 15 추가 */, blessExp: 100 /* 축복: 통솔·무력·지력 경험치 각 +100 (특성·보너스 배율 없이 그대로) */, goldMin: 500, goldMax: 5000, treasureMaxSell: 3000 }, // 2026-12-05 기획자 (시즌 9부터): 12월 턴마다 하나. 금 500~5,000 · 장비(명마·명검·서적) · 병기 4종(없을 때만) · 판매가 3,000 이하 보물 · 이벤트 보물. 못 주면 금. 보물이 이미 있으면 탐색처럼 바꾸기/팔기. 재야도 받음
   duelist: { tier: 'R', name: '빠뜨롱 나와', desc: '단기접전 발생률 +10% 및 승리 확률 +15%', duelChance: 0.10, duelWin: 0.15 }, // 2026-11-07 시즌 6: +5%·+10%에서
   calm: { tier: 'SSR', name: '침착', get desc() { return seasonNow() >= 7 ? '단기접전·책략·돌격 피해 -50%, 방어 모드 시 성 계략 피해 -50%' : '단기접전·책략·돌격 피해 -50%, 머무는 성의 계략 피해 -50%'; }, calm: 0.50, get calmNeedsDefense() { return seasonNow() >= 7; }, calmDuel: true /* 2026-12-01 기획자: 시즌 9에도 단기접전 피해 -50% 다시 붙임 */ }, // 2026-11-25 기획자: 시즌 9부터 단기접전 피해 감소는 뺌 (책략·돌격·계략만) // 2026-11-10 기획자: 시즌 7부터 성 계략(파괴·유언) 경감은 방어 모드를 켠 침착 장수가 있어야 (단기접전·책략·돌격은 그대로, 시즌 7 패치노트). // 2026-11-03 돌격도 줄인다. // 2026-10-31 -40% → -50%. 2026-10-28 최상 (같은 성에 여럿이어도 계략 경감은 한 번만)
-  taunt: { tier: 'SSR', name: '55도발', desc: '공격 시 55% 확률로 수비 부대 성벽 효과 무시', taunt: 0.55 }, // 2026-11-07 시즌 6 추가: 수비 부대와 맞붙을 때마다 판정. 성공하면 그 상대는 방어도 피해 감소(wallCut)를 못 받는다 (철벽은 그대로, 성벽 공격 단계는 그대로). 뽑힐 비율은 침착과 같은 SSR 0.8
+  taunt: { tier: 'SSR', name: '55도발', get desc() { return seasonNow() >= 9 ? `공격 시 ${Math.round(this.taunt * 100)}% 확률로 수비 부대 성벽 효과 무시, 도발 시 주는 피해 +${Math.round(this.tauntDmg * 100)}%` : '공격 시 55% 확률로 수비 부대 성벽 효과 무시'; }, taunt: 0.55, get tauntDmg() { return seasonNow() >= 9 ? 0.10 : 0; } /* 2026-12-06 기획자 (시즌 9부터): 도발에 성공한 맞대결에서 내가 주는 모든 병력 피해 +10% (보통 합·단기접전·책략·돌격·벽력거 사격) */ }, // 2026-11-07 시즌 6 추가: 수비 부대와 맞붙을 때마다 판정. 성공하면 그 상대는 방어도 피해 감소(wallCut)를 못 받는다 (철벽은 그대로, 성벽 공격 단계는 그대로). 뽑힐 비율은 침착과 같은 SSR 0.8
 };
 // 장수(또는 전투 부대)의 개인 특성. 없으면 빈 것
 const seasonNow = () => (typeof S !== 'undefined' && S ? S.season || 1 : 1); // 시즌별로 달라지는 특성 값 (전투 시뮬레이터처럼 S가 없으면 1)
@@ -648,11 +648,12 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
   let used = 0, pierced = 0, shotBrk = 0; // pierced: 개인 특성 관통맨이 합 중에 깎은 방어
   // 개인 특성 55도발 (2026-11-07 시즌 6): 공격 쪽이 수비 부대와 맞붙을 때마다 55% 판정. 성공하면 이 맞대결 동안 그 상대는 성벽(방어도) 효과를 못 받는다
   const taunted = !field && !!gTrait(att).taunt && def.troops > 0 && Math.random() < gTrait(att).taunt;
-  if (taunted) lines.push(`🔥 ${att.name}의 도발! ${def.name} 부대가 성 밖으로 뛰쳐나왔다! (성벽 효과 없음)`);
+  if (taunted) lines.push(`🔥 ${att.name}의 도발! ${def.name} 부대가 성 밖으로 뛰쳐나왔다! (성벽 효과 없음${gTrait(att).tauntDmg ? `, 주는 피해 +${Math.round(gTrait(att).tauntDmg * 100)}%` : ''})`);
+  const tauntMul = taunted ? 1 + (gTrait(att).tauntDmg || 0) : 1; // 55도발 성공 시 이 맞대결에서 공격 쪽이 주는 모든 병력 피해 × (시즌 9부터 1.1, 2026-12-06 기획자)
   // 벽력거: 이번 출진에서 처음 맞붙는 수비 부대에게, 합을 시작하기 전에 선제 사격 (반격 없음, 합 수에 들지 않음)
   const atkStrike = () => { if (!field && att.siege && att.siege.벽력거 && !att.struck && def.troops > 0 && att.troops > 0) {
     att.struck = true;
-    const bx = [], dLoss = bondSave(def, Math.min(def.troops, Math.ceil(attackPower(att, def) / (1 + unitFx(att, 'dmgUp')) * RULES.roundRate * SIEGE_EFFECT.firstStrike * siegeMul(att) * luck() * (1 - leaCut(def))) /* 통솔 감소 (2026-12-05) · 노병 +10%는 보통 합에만 (2026-11-25 기획자) */), att, bx);
+    const bx = [], dLoss = bondSave(def, Math.min(def.troops, Math.ceil(attackPower(att, def) / (1 + unitFx(att, 'dmgUp')) * RULES.roundRate * SIEGE_EFFECT.firstStrike * siegeMul(att) * luck() * (1 - leaCut(def)) * tauntMul) /* 통솔 감소 (2026-12-05) · 노병 +10%는 보통 합에만 (2026-11-25 기획자) */), att, bx);
     def.troops -= dLoss;
     // 성벽 일부 파괴 (2026-11-29 기획자, 시즌 9부터): 쏠 때마다 공격 병력의 0.5~1%만큼 방어를 깎는다. 이번 맞대결의 합은 깎기 전 방어로 계산하고, 깎은 방어는 맞대결이 끝난 뒤 성에 반영 (pierced)
     const WB = SIEGE_EFFECT.wallShot;
@@ -691,7 +692,7 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
       const aRate = Math.min(0.95, Math.max(0.05, duelWinRate(att.stats.war, def.stats.war) + (gTrait(att).duelWin || 0) - (gTrait(def).duelWin || 0)));
       const aWin = Math.random() < aRate;
       const w = aWin ? att : def, l = aWin ? def : att;
-      const loss = Math.min(Math.ceil(l.troops * D.lossCap), Math.ceil(w.stats.war * (D.lossPerWar[0] + Math.random() * (D.lossPerWar[1] - D.lossPerWar[0])) * (1 - (gTrait(l).calmDuel ? gTrait(l).calm || 0 : 0)) * (1 - leaCut(l)))); // 통솔 감소 (2026-12-05) · 침착: 진 쪽 피해 감소 (시즌 8까지만, 2026-11-25) · 진 쪽 병력의 50%까지 (2026-11-07)
+      const loss = Math.min(Math.ceil(l.troops * D.lossCap), Math.ceil(w.stats.war * (D.lossPerWar[0] + Math.random() * (D.lossPerWar[1] - D.lossPerWar[0])) * (1 - (gTrait(l).calmDuel ? gTrait(l).calm || 0 : 0)) * (1 - leaCut(l)) * (w === att ? tauntMul : 1))); // 55도발: 공격 쪽이 이기면 +10% // 통솔 감소 (2026-12-05) · 침착: 진 쪽 피해 감소 (시즌 8까지만, 2026-11-25) · 진 쪽 병력의 50%까지 (2026-11-07)
       const bx = [], kept = bondSave(l, loss, w, bx);
       l.troops -= kept;
       w.duelWins = (w.duelWins || 0) + 1;
@@ -706,7 +707,7 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
     if (sch) {
       att.schemed = true; // 책략도 출진 한 번(5합)에 최대 1번 (어느 쪽이 쓰든)
       const [me, foe, gap] = sch;
-      const loss = Math.min(foe.troops, Math.round((C.base[0] + Math.random() * (C.base[1] - C.base[0])) * C.ref * Math.pow((gap + C.gapAdd) / C.ref, C.exp) * troopScale(me, C) * (1 + unitFx(me, 'schemeDmg')) * (1 - (gTrait(foe).calm || 0)) * (1 - leaCut(foe)))); // 통솔 감소 (2026-12-05) · 노병: 책략 피해 +20% (2026-11-24) · 침착: 책략 피해 감소 · 쓰는 쪽 병력 배율 (2026-11-07)
+      const loss = Math.min(foe.troops, Math.round((C.base[0] + Math.random() * (C.base[1] - C.base[0])) * C.ref * Math.pow((gap + C.gapAdd) / C.ref, C.exp) * troopScale(me, C) * (1 + unitFx(me, 'schemeDmg')) * (1 - (gTrait(foe).calm || 0)) * (1 - leaCut(foe)) * (me === att ? tauntMul : 1))); // 통솔 감소 (2026-12-05) · 노병: 책략 피해 +20% (2026-11-24) · 침착: 책략 피해 감소 · 쓰는 쪽 병력 배율 (2026-11-07)
       const bx = [], kept = bondSave(foe, loss, me, bx);
       foe.troops -= kept;
       me.schemes = (me.schemes || 0) + 1;
@@ -721,7 +722,7 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
     if (chg) {
       att.charged = true;
       const [me, foe, gap] = chg;
-      const loss = Math.min(foe.troops, Math.round((G.base[0] + Math.random() * (G.base[1] - G.base[0])) * G.ref * Math.pow((gap + G.gapAdd) / G.ref, G.exp) * troopScale(me, G) * (1 + unitFx(me, 'chargeDmg') + trFx(me, 'chargeDmg')) * /* 안산타의 빠따 +30% (2026-12-05) */ (1 - (gTrait(foe).calm || 0)) * (1 - leaCut(foe)))); // 통솔 감소 (2026-12-05) · 침착: 돌격 피해 감소 · 쓰는 쪽 병력 배율 (2026-11-07)
+      const loss = Math.min(foe.troops, Math.round((G.base[0] + Math.random() * (G.base[1] - G.base[0])) * G.ref * Math.pow((gap + G.gapAdd) / G.ref, G.exp) * troopScale(me, G) * (1 + unitFx(me, 'chargeDmg') + trFx(me, 'chargeDmg')) * /* 안산타의 빠따 +30% (2026-12-05) */ (1 - (gTrait(foe).calm || 0)) * (1 - leaCut(foe)) * (me === att ? tauntMul : 1))); // 통솔 감소 (2026-12-05) · 침착: 돌격 피해 감소 · 55도발 · 쓰는 쪽 병력 배율 (2026-11-07)
       const bx = [], kept = bondSave(foe, loss, me, bx);
       foe.troops -= kept;
       me.charges = (me.charges || 0) + 1;
@@ -729,7 +730,7 @@ function fightRounds(att, def, wall, left, field = false, cityName = '') { // ci
       continue;
     }
     // 보통 합: 양쪽이 동시에 상대 병력을 줄인다
-    let hitDef = field ? Math.ceil(fieldPower(att, def) * RULES.roundRate * luck() * (1 - unitFx(def, 'dmgCut')) * (1 - leaCut(def))) : Math.ceil(attackPower(att, def) * RULES.roundRate * luck() * (1 - Math.min(0.9, (taunted ? 0 : wallCut(wall)) + (gTrait(def).dmgCut || 0) + unitFx(def, 'dmgCut'))) * (1 - (def.polDef || 0)) * (1 - leaCut(def))); // 통솔 감소는 따로 곱한다 (2026-12-05) // 대도독 방침 🛡 받는 피해 -3%는 합산 감소율과 따로 곱한다 (2026-11-27 기획자, 공격 방침과 같은 방식) // 55도발 성공 시 방어도 효과 없음 (2026-11-07) // 성 방어도만큼 수비 쪽 피해 감소 (2026-11-06) + 개인 특성 철벽 (2026-11-07)
+    let hitDef = field ? Math.ceil(fieldPower(att, def) * RULES.roundRate * luck() * (1 - unitFx(def, 'dmgCut')) * (1 - leaCut(def))) : Math.ceil(attackPower(att, def) * RULES.roundRate * luck() * (1 - Math.min(0.9, (taunted ? 0 : wallCut(wall)) + (gTrait(def).dmgCut || 0) + unitFx(def, 'dmgCut'))) * (1 - (def.polDef || 0)) * (1 - leaCut(def)) * tauntMul); // 통솔 감소는 따로 곱한다 (2026-12-05) // 대도독 방침 🛡 받는 피해 -3%는 합산 감소율과 따로 곱한다 (2026-11-27 기획자, 공격 방침과 같은 방식) // 55도발 성공 시 방어도 효과 없음 (2026-11-07) // 성 방어도만큼 수비 쪽 피해 감소 (2026-11-06) + 개인 특성 철벽 (2026-11-07)
     let hitAtt = Math.ceil((field ? fieldPower(def, att) : defensePower(def, wall, att)) * RULES.roundRate * luck() * (1 - unitFx(att, 'dmgCut')) * (1 - leaCut(att))); // 중보병 -10% · 중기병 -5% (2026-12-05): 받는 피해 · 통솔 (2026-12-05)
     // 개인 특성 빵애예요 (2026-11-29 기획자, 시즌 9): 보통 합에서 crit 확률로 내가 주는 피해 × critMul. 단기접전·책략·돌격·벽력거·성벽 공격엔 없음
     const critA = !!gTrait(att).crit && Math.random() < gTrait(att).crit, critD = !!gTrait(def).crit && Math.random() < gTrait(def).crit;
