@@ -169,6 +169,8 @@ const regionEventText = key => {
   if (e.gold) fx.push(`머무는 장수 금 +${fmt(e.gold)}`);
   return fx.join(' · ');
 };
+// 지역 이벤트를 화면에 늘어놓는 순서 (2026-12-06 기획자): 교역 호황을 세 번째로 (좋은 효과끼리). 실제 굴리는 순서(rules.js)는 그대로
+const regionEventsShown = () => { const a = RULES.regionEvents.filter(e => e.key !== 'boom'), b = RULES.regionEvents.find(e => e.key === 'boom'); if (b) a.splice(2, 0, b); return a; };
 let tourAdminKind = 'martial'; // 대회 화면에서 보고 있는 종류
 let adminTab = 'ops', opsSec = 'status';
 // 관리 페이지를 열 때 보던 화면을 숨기고, 돌아갈 때 다시 보인다 (상단 바·배경은 그대로)
@@ -452,9 +454,9 @@ function adminToolsDialog() {
     <div class="adminCard wide" data-sec="status">
     ${head('지역 이벤트 예약', '그 달이 되면 확률과 상관없이 터져요')}
     ${(S && S.eventPlan || []).length ? `<ul class="acList">${S.eventPlan.map((x, i) => { const e = RULES.regionEvents.find(r => r.key === x.key) || {}; return `<li>${e.icon || ''} <b>${dateText(x.turn)}</b> · ${esc(x.region)} ${esc(e.name || x.key)} <span class="dim small">(${regionCityText(x.region)}) · ${regionEventText(x.key)}</span> <button class="mini" data-evdel="${i}">취소</button></li>`; }).join('')}</ul>` : '<p class="dim">예약 없음</p>'}
-    <div class="acForm"><select id="aeKey">${RULES.regionEvents.map(e => `<option value="${e.key}">${e.icon} ${e.name}</option>`).join('')}</select>
+    <div class="acForm"><select id="aeKey">${regionEventsShown().map(e => `<option value="${e.key}">${e.icon} ${e.name}</option>`).join('')}</select>
        <select id="aeRegion">${[...new Set(MAP.cities.map(regionOf).filter(Boolean))].map(r => `<option>${esc(r)}</option>`).join('')}</select>
-       <span class="dim small" id="aeFx">${regionEventText(RULES.regionEvents[0].key)}</span>
+       <span class="dim small" id="aeFx">${regionEventText(regionEventsShown()[0].key)}</span>
        <span class="dim small" id="aeCities">${regionCityText([...new Set(MAP.cities.map(regionOf).filter(Boolean))][0])}</span>
        <label><input id="aeY" type="number" value="${dateOf((S && S.turn || 0) + 1).year}" style="width:5em">년</label> <label><input id="aeM" type="number" min="1" max="12" value="${dateOf((S && S.turn || 0) + 1).month}" style="width:3.5em">월</label> <button id="aeAdd">예약</button></div>
     <p class="dim small">지금 ${dateText(S ? S.turn : 0)} · 구역은 지역 이벤트와 같은 묶음 (형주는 형북·형남)</p>
@@ -2351,7 +2353,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261206185208&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261206185533&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2361,7 +2363,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261206185208&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261206185533&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2371,7 +2373,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261206185208&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261206185533&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
