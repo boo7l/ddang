@@ -213,17 +213,17 @@ function helpTopics() {
         '내 부대가 전멸하면 그 싸움은 끝이에요.',
         `갖고 있던 병기는 ${pct(SIEGE_EFFECT.breakChance)}% 확률로 부서지고, 보물은 ${pct(TREASURE_RULES.loseRate)}% 사라지거나 ${pct(TREASURE_RULES.takeRate)}% 빼앗겨요.`]), related: [] },
     ] },
-    { id: 'plot', icon: '🎭', title: '계략', blurb: '유언·파괴·첩보·색출', subs: [ // 2026-12-06 기획자: 섹션 이름 '계략', 순서 유언·파괴 → 첩보 → 첩자 색출
+    { id: 'plot', icon: '🎭', title: '계략', blurb: '유언·파괴·첩보', subs: [ // 2026-12-06 기획자: 섹션 이름 '계략', 유언·파괴 → 첩보 (첩자 색출은 첩보 안으로)
       { id: 'plots', title: '유언·파괴', keys: ['계략', '파괴', '유언', '대성공'], body: table(['계략', '대상', '효과'], [
         ['<b>유언</b>', '이웃 적 성', `치안·농업·상업 각각 -(지력 × ${PLOT.rumor.peacePerInt[0]}~${PLOT.rumor.peacePerInt[1]})`],
         ['<b>파괴</b>', '이웃 적 성', `방어 -(지력 × ${PLOT.destroy.wallPerInt[0]}~${PLOT.destroy.wallPerInt[1]})`]])
         + ul([`금 ${R.myGoldCost.plot}. 지력에 따른 성공률`, `가끔 <b>대성공</b>: 효과 ×${PLOT.critMul}.`, '동맹 세력에는 쓸 수 없어요.']),
         detail: `<p>성공률 = ${pct(PLOT.successRate(0))}% + 지력 ÷ ${Math.round(1 / (PLOT.successRate(1) - PLOT.successRate(0)))} (최대 90%). 성공했을 때 대성공 확률 = 지력 ÷ ${Math.round(1 / PLOT.critRate(1))}. 수도는 적 계략 성공률 -${pct(CP.plotResist)}%p.</p>`, related: [] },
-      ...(cmdOn('spy') ? [{ id: 'spy', title: '첩보', keys: ['첩보', '정보'], body: ul([
+      ...(cmdOn('spy') ? [{ id: 'spy', title: '첩보', keys: ['첩보', '정보', '첩자 색출', '색출'], body: ul([
         `${spyRange()}칸 안의 다른 세력 성에 첩자를 보내 농업·상업·방어·치안·군량·수비대·장수를 알아내요.`,
         `금 ${R.myGoldCost.plot}. 지력에 따른 성공률`,
-        `성공하면 ${R.spyTurns}턴 동안 <b>우리 세력 모두</b>가 그 성을 자세히 봐요. 동맹 세력에도 쓸 수 있어요.`]), related: ['plot.counter'] }] : []),
-      { id: 'counter', title: '첩자 색출', keys: ['첩자 색출', '색출'], body: `<p>치안이 최대치인 성에서 치안 내정을 하면, 그 성에 적 첩보가 걸려 있을 때 ${pct(R.s9cmd.counterSpy)}% 확률로 적의 정보망을 끊어요 (명성 +${R.s9cmd.counterSpyMerit}).</p>`, related: ['city.peace'] },
+        `성공하면 ${R.spyTurns}턴 동안 <b>우리 세력 모두</b>가 그 성을 자세히 봐요. 동맹 세력에도 쓸 수 있어요.`,
+        `<b>첩자 색출</b>: 치안이 최대치인 성에서 치안 내정을 하면, 그 성에 적 첩보가 걸려 있을 때 ${pct(R.s9cmd.counterSpy)}% 확률로 적의 정보망을 끊어요 (명성 +${R.s9cmd.counterSpyMerit}).`]), related: ['city.peace'] }] : []),
     ] },
     { id: 'faction', icon: '🚩', title: '세력과 외교', blurb: '임관·대도독·동맹·통일', subs: [
       { id: 'join', title: '임관·하야·해고', keys: ['임관', '하야', '해고', '임관 제한'], body: ul([
