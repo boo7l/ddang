@@ -1895,6 +1895,14 @@ async function boardDialog(page = 0, kind = '', open = null) {
   const delBtn = (x, what) => (x.del ? ` <button class="mini x" data-bdel="${esc(x.id)}" data-what="${what}" title="지우기">✕</button>` : '');
   const tag = p => `<span class="tTag${p.kind === '공지' ? ' boardNoticeTag' : ''}">${p.pinned ? '📌' : ''}[${esc(p.kind)}]</span>`;
   const post = open ? d.posts.find(p => p.id === String(open)) : null;
+  // 대댓글 (2026-12-06): 한 단계만. 댓글 밑에 답글을 들여 쓴다. 위 댓글이 지워졌으면 그 자리에 '지워진 댓글이에요.'
+  const cmtLi = (c, reply) => `<li class="${reply ? 'boardReplyItem' : ''}" data-cid="${esc(c.id)}"><p class="boardHead">${reply ? '<span class="boardReplyMark">↳</span>' : ''}${who(c)} <span class="dim small">${fmtTime(c.t)}</span>${canWrite ? ` <button type="button" class="mini" data-creply="${esc(c.id)}" data-cname="${esc(c.name)}">답글</button>` : ''}${delBtn(c, 'comment')}</p><p class="boardText">${esc(c.text)}</p></li>`;
+  const cmtTree = cs => {
+    const ids = new Set(cs.map(c => c.id)), kids = {};
+    cs.filter(c => c.parent).forEach(c => { (kids[c.parent] = kids[c.parent] || []).push(c); });
+    const roots = [...cs.filter(c => !c.parent), ...Object.keys(kids).filter(p => !ids.has(p)).map(p => ({ id: p, gone: true }))].sort((a, b) => Number(a.id) - Number(b.id));
+    return roots.map(r => (r.gone ? `<li class="boardGone dim small">지워진 댓글이에요.</li>` : cmtLi(r, false)) + (kids[r.id] || []).map(c => cmtLi(c, true)).join('')).join('');
+  };
   let body;
   if (post) {
     // 글 보기: 제목 · 글쓴이 / 본문 / 댓글 / 댓글 쓰기
@@ -1906,7 +1914,7 @@ async function boardDialog(page = 0, kind = '', open = null) {
         <div class="boardBody"><p class="boardText">${esc(post.text)}</p>${post.img ? `<a href="${esc(post.img)}" target="_blank" rel="noopener"><img class="boardImg" src="${esc(post.img)}" alt="첨부 그림" loading="lazy"></a>` : ''}</div>
         ${post.mine && canWrite ? `<form class="boardEdit" autocomplete="off" hidden><select aria-label="말머리">${(isAdmin ? ['자유', '건의', '공지'] : ['자유', '건의']).map(k => `<option${k === post.kind ? ' selected' : ''}>${k}</option>`).join('')}</select><textarea maxlength="${d.postMax}" rows="6">${esc(post.text)}</textarea><p class="boardEditBtns"><button type="button" class="boardEditCancel">취소</button><button type="submit" class="main">저장</button></p></form>` : ''}
         <p class="boardCmtHead">댓글 ${post.comments.length}</p>
-        ${post.comments.length ? `<ul class="boardComments">${post.comments.map(c => `<li><p class="boardHead">${who(c)} <span class="dim small">${fmtTime(c.t)}</span>${delBtn(c, 'comment')}</p><p class="boardText">${esc(c.text)}</p></li>`).join('')}</ul>` : '<p class="dim small">아직 댓글이 없어요.</p>'}
+        ${post.comments.length ? `<ul class="boardComments">${cmtTree(post.comments)}</ul>` : '<p class="dim small">아직 댓글이 없어요.</p>'}
       </div>
       ${canWrite ? `<form class="boardReply" data-post="${esc(post.id)}" autocomplete="off"><input type="text" maxlength="${d.commentMax}" placeholder="댓글 달기 (${d.commentMax}자까지)"><button type="submit">등록</button></form>` : `<p class="dim small">${d.me ? '정지된 계정은 댓글을 쓸 수 없어요.' : '로그인하면 댓글을 쓸 수 있어요.'}</p>`}
     </div>`;
@@ -1965,8 +1973,25 @@ async function boardDialog(page = 0, kind = '', open = null) {
       const f = box.querySelector('.boardReply');
       if (f) f.onsubmit = e => {
         e.preventDefault();
-        send('boardComment', { post: f.dataset.post, text: f.querySelector('input').value }, f.querySelector('button'), () => boardDialog(page, kind, post.id));
+        send('boardComment', { post: f.dataset.post, text: f.querySelector('input').value }, f.querySelector('button[type=submit]'), () => boardDialog(page, kind, post.id));
       };
+      // 답글 (2026-12-06): 누른 댓글 바로 밑에 입력칸을 연다. 답글의 답글은 '@이름 '을 앞에 넣어 준다 (서버가 맨 위 댓글 밑으로 붙임)
+      box.querySelectorAll('[data-creply]').forEach(b => { b.onclick = () => {
+        const old = box.querySelector('.boardSubReply');
+        const same = old && old.dataset.parent === b.dataset.creply;
+        if (old) old.remove();
+        if (same) return; // 한 번 더 누르면 닫기
+        const li = b.closest('li'), isReply = li.classList.contains('boardReplyItem');
+        const rf = document.createElement('form');
+        rf.className = 'boardSubReply'; rf.autocomplete = 'off'; rf.dataset.parent = b.dataset.creply;
+        rf.innerHTML = `<input type="text" maxlength="${d.commentMax}" placeholder="${esc(b.dataset.cname)}님에게 답글"><button type="submit">등록</button><button type="button" class="mini x" title="닫기">✕</button>`;
+        li.after(rf);
+        const inp = rf.querySelector('input');
+        if (isReply) inp.value = '@' + b.dataset.cname + ' ';
+        inp.focus();
+        rf.querySelector('.x').onclick = () => rf.remove();
+        rf.onsubmit = e => { e.preventDefault(); send('boardComment', { post: post.id, parent: rf.dataset.parent, text: inp.value }, rf.querySelector('button[type=submit]'), () => boardDialog(page, kind, post.id)); };
+      }; });
       return;
     }
     box.querySelector('#boardPrev').onclick = () => boardDialog(page - 1, kind);
@@ -2326,7 +2351,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261206145925&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261206170223&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2336,7 +2361,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261206145925&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261206170223&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2346,7 +2371,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261206145925&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261206170223&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
