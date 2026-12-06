@@ -804,12 +804,13 @@ function hofRender() {
   // 훈장 칸: 시즌 4부터는 계정 기준 누적이 표에 저장된다. 그 전 시즌은 시즌 3에서 처음 받은 훈장뿐이라 개국공신이면 1
   const medals = g => g.medals ?? (isHero(g.name) ? 1 : 0);
   $('#hofView').innerHTML = `<div class="winCard"><span class="s">시즌 ${h.season}${h.scenario ? ` (${esc(h.scenario)})` : ''} · ${dateText(h.turn, h.start_year || 190)} 천하통일</span><span class="w">${hofSw(h.winner_color)} ${esc(h.winner || '?')}</span></div>
-    <div class="hofScroll"><table class="hofTable2"><tr><th></th><th>이름</th>${hasFaction ? '<th>소속</th>' : ''}<th class="num">명성</th><th class="num">통솔</th><th class="num">무력</th><th class="num">지력</th></tr>${h.top.map((g, i) => `<tr${i === 0 ? ' class="top"' : ''}><td class="num">${i + 1}</td><td>${esc(g.name)}${medalBadge(medals(g))}</td>${hasFaction ? `<td>${g.faction ? `${hofSw(g.color)}<span class="fName">${esc(g.faction)}</span>` : '<span class="dim">-</span>'}</td>` : ''}<td class="num">${fmt(g.merit)}</td><td class="num">${g.lea ?? '-'}</td><td class="num">${g.war ?? '-'}</td><td class="num">${g.int ?? '-'}</td></tr>`).join('')}</table></div>
+    <div class="hofScroll"><table class="hofTable2"><tr><th></th><th>이름</th>${hasFaction ? '<th>소속</th>' : ''}<th class="num">명성</th><th class="num">통솔</th><th class="num">무력</th><th class="num">지력</th></tr>${h.top.slice(0, 10).map((g, i) => `<tr${i === 0 ? ' class="top"' : ''}><td class="num">${i + 1}</td><td>${esc(g.name)}${medalBadge(medals(g))}</td>${hasFaction ? `<td>${g.faction ? `${hofSw(g.color)}<span class="fName">${esc(g.faction)}</span>` : '<span class="dim">-</span>'}</td>` : ''}<td class="num">${fmt(g.merit)}</td><td class="num">${g.lea ?? '-'}</td><td class="num">${g.war ?? '-'}</td><td class="num">${g.int ?? '-'}</td></tr>`).join('')}</table></div>
     ${heroes.some(x => !x.other) ? `<p class="hofHeroes"><span class="medal">${MEDAL}</span> ${h.season >= 5 ? "오호대장" : "개국공신"}: ${heroes.filter(x => !x.other).map(x => esc(x.name)).join(', ')}</p>` : ''}
     ${heroes.some(x => x.other) ? `<p class="hofHeroes"><span class="medal">${MEDAL}</span> 호적수: ${heroes.filter(x => x.other).map(x => esc(x.name)).join(', ')}</p>` : ''}<!-- 2026-12-06 기획자 (시즌 9부터) -->
     ${topMerit.length ? `<p class="hofHeroes"><span class="medal">${MEDAL}</span> 명성 1위: ${topMerit.map(x => esc(x.name)).join(', ')}</p>` : ''}
-    ${HOF_NOTES[h.season] ? `<p class="hofNote dim">${esc(HOF_NOTES[h.season])}</p>` : ''}${h.rp ? '<p class="replayRow"><button id="hofReplay" class="replayBtn">▶ 세력 변화 보기</button></p>' : ''}${hofTitles(h.titles)}`;
+    ${HOF_NOTES[h.season] ? `<p class="hofNote dim">${esc(HOF_NOTES[h.season])}</p>` : ''}${h.rp || h.season >= HOF_MORE_FROM ? `<p class="replayRow">${h.rp ? '<button id="hofReplay" class="replayBtn">▶ 세력 변화 보기</button>' : ''}${h.season >= HOF_MORE_FROM ? ' <button id="hofMore" class="mini">더보기</button>' : ''}</p>` : ''}${hofTitles(h.titles)}`;
   if ($('#hofReplay')) $('#hofReplay').onclick = () => openReplay(h);
+  if ($('#hofMore')) $('#hofMore').onclick = () => hofMoreDialog(h);
 }
 
 // 훈장 순위 (2026-11-11 시안 A): 명예의 전당 오른쪽 위 단추. 시즌 정산과 따로라 시즌 줄을 숨기고 이 표만 보여 준다
@@ -835,6 +836,21 @@ const hofTitles = list => (list && list.length ? `<hr class="hofDiv"><ul class="
 
 // ===== 세력 변화 보기 (2026-11-06): 시즌 5부터 서버가 남긴 성 주인 변화 기록(hall_of_fame.replay)을 지도로 다시 본다 =====
 // replay = { cols, rows, endTurn, factions:[{id,name,color}], cities:[{id,name,x,y,grade,faction(처음 주인)}], links, log:[[턴, 성 id, 새 주인 id 또는 '']] }
+// 명예의 전당 더보기 (2026-12-06 기획자): 명성 1~50위 이름·소속·명성·통무지. 시즌 9부터는 명예의 전당 표(top)에 50명이 들어 있고, 그 전 시즌은 서버가 보관 기록(시즌 3부터)에서 꺼낸다
+const HOF_MORE_FROM = 3;
+async function hofMoreDialog(h) {
+  let list = h.top.length > 10 ? h.top : null;
+  if (!list) {
+    const b = $('#hofMore'); b.disabled = true;
+    try { list = (await api('hallMore', { season: h.season })).list || []; } catch (e) { list = null; }
+    b.disabled = false;
+    if (!list || !list.length) { alert('기록을 불러오지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); return; }
+  }
+  const rows = list.slice(0, 50).map((g, i) => `<tr${i === 0 ? ' class="top"' : ''}><td class="num">${i + 1}</td><td>${esc(g.name)}</td><td>${g.faction ? `${hofSw(g.color)}<span class="fName">${esc(g.faction)}</span>` : '<span class="dim">-</span>'}</td><td class="num">${fmt(g.merit)}</td><td class="num">${g.lea ?? '-'}</td><td class="num">${g.war ?? '-'}</td><td class="num">${g.int ?? '-'}</td></tr>`).join('');
+  openModal(`<h2>시즌 ${h.season} 명성 순위 <span class="dim small">· 1~${Math.min(50, list.length)}위</span></h2>
+    <div class="adminScroll"><table class="hofTable2"><tr><th></th><th>이름</th><th>소속</th><th class="num">명성</th><th class="num">통솔</th><th class="num">무력</th><th class="num">지력</th></tr>${rows}</table></div>
+    <div class="modalBtns"><button data-close class="main">닫기</button></div>`);
+}
 async function openReplay(h) {
   const b = $('#hofReplay'); b.disabled = true;
   const { data, error } = await sb.from('hall_of_fame').select('replay').eq('season', h.season).single();
@@ -2354,7 +2370,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261206222530&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261206223000&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2364,7 +2380,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261206222530&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261206223000&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2374,7 +2390,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261206222530&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261206223000&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
