@@ -103,7 +103,7 @@ function helpTopics() {
         `주는 장수와 받는 장수 모두 명성 ${G.minMerit} 이상이어야 하고, <b>받는 장수의 명성이 나보다 낮아야</b> 해요.`,
         `<b>금</b>: 한 번에 ${fmt(G.goldMax)}까지. 수수료 ${pct(G.fee)}%를 뺀 만큼 받아요 (예: ${fmt(G.goldMax)} → ${fmt(Math.floor(G.goldMax * (1 - G.fee)))}).`,
         `<b>보물</b>: 받는 장수에게 보물이 없을 때만 줄 수 있어요. 수수료로 그 보물 판매가의 ${pct(G.fee)}%를 내 금에서 내요.`,
-        `한 번 주면 ${G.cooldown}턴 동안 다시 줄 수 없어요. 증여로 받은 보물은 ${G.treasureRegift}턴 동안 다른 장수에게 다시 줄 수 없어요.`,
+        `주는 장수는 명성 +${G.merit} (받는 장수는 없음). 한 번 주면 ${G.cooldown}턴 동안 다시 줄 수 없어요. 증여로 받은 보물은 ${G.treasureRegift}턴 동안 다른 장수에게 다시 줄 수 없어요.`,
         '조건은 명령이 실행될 때 다시 확인해요. 그사이 상대가 다른 성으로 가거나 명성이 바뀌면 실패해요.']), related: ['general.gear'] }] : []),
     ] },
     { id: 'city', icon: '🏯', title: '내정과 도시', blurb: '내정·성 크기·수비대·도적', subs: [

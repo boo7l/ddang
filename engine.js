@@ -2200,6 +2200,7 @@ function runGift(g, o) {
     if (typeof recordGift === 'function') recordGift({ ...base, kind: 'gold', item: null, amount: amt, received: net, fee });
   }
   g.giftTurn = S.turn;
+  if (RULES.gift.merit) addMerit(g, RULES.gift.merit); // 주는 장수만 명성 (2026-12-07 기획자)
   addRecord(t, 'giftIn');
   return '';
 }
