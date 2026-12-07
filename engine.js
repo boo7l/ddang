@@ -1756,7 +1756,7 @@ function runMove(g, o) {
 }
 
 // 주인 없는 보물 이름들 (고르는 중인 보물도 주인이 있는 셈)
-const freeTreasureNames = () => Object.keys(TREASURES).filter(n => trOpen(n) && trWeight(n) > 0 && /* 이벤트 장비(무게 0)는 탐색·함락으로 안 나옴 */ !allGenerals().some(x => treasuresOf(x).includes(n) || (x.treasureFound && x.treasureFound.name === n)));
+const freeTreasureNames = () => Object.keys(TREASURES).filter(n => trOpen(n) && trWeight(n) > 0 && /* 이벤트 보물(무게 0)는 탐색·함락으로 안 나옴 */ !allGenerals().some(x => treasuresOf(x).includes(n) || (x.treasureFound && x.treasureFound.name === n)));
 // 그중 하나를 고른다. 가점이 높을수록 드물다 (pickWeight)
 function pickTreasure(free) {
   let r = Math.random() * free.reduce((a, n) => a + trWeight(n), 0), name = free[0];

@@ -819,16 +819,16 @@ const EXPLORE = [ // 2026-11-14 기획자 시즌 7 표: 군량 15 · 금 15 · �
 // 뽑을 때 가점이 높을수록 드물다 (pickWeight). 내 부대가 전투에서 전멸하면 보물마다 2% 실종(다시 탐색으로 나옴) · 3% 이긴 적 장수에게 넘어감
 const TREASURES = {
   손자병법서: { stat: 'lea', bonus: 7 }, 병법이십사편: { stat: 'lea', bonus: 6 }, 맹덕신서: { stat: 'lea', bonus: 5 }, 육도: { stat: 'lea', bonus: 4 }, 삼략: { stat: 'lea', bonus: 3 },
-  청룡언월도: { stat: 'war', bonus: 7 }, 방천화극: { stat: 'war', bonus: 6 }, 장팔사모: { stat: 'war', bonus: 5 }, 청공검: { stat: 'war', bonus: 4 }, 의천검: { stat: 'war', bonus: 3 },
+  방천화극: { stat: 'war', bonus: 7 }, 청룡언월도: { stat: 'war', bonus: 6 } /* 2026-12-07 기획자: 둘 가점 바꿈 (방천화극 +7, 청룡언월도 +6) */, 장팔사모: { stat: 'war', bonus: 5 }, 청공검: { stat: 'war', bonus: 4 }, 의천검: { stat: 'war', bonus: 3 },
   옥새: { stat: 'all', bonus: 3, exp: 0.30, weight: 5, sell: 5400, from: 7 }, // 2026-11-14 기획자 (시즌 7부터): 통솔·무력·지력 모두 +3 + 모든 능력 경험치 +30%. 무게 5 (가장 드묾), 팔면 5,400 (가점 9 × 600)
   적토마: { stat: 'move', bonus: 1, weight: 20, sell: 3000, from: 9 }, /* 판매 4,200 → 3,000 (무게 20 = +5 보물과 같은 급, 같은 날) */ // 2026-11-26 기획자 (시즌 9부터): 첫 특수 보물. 이동 명령 거리 +1칸 (재야 이동 포함, 뼈에게 닿기를과 겹침). 수송·보급·출진엔 없음. 무게 20 (같은 날 5 → 20, +5 보물과 같은 급)
   태평요술서: { stat: 'int', bonus: 5, sorcery: true, weight: 5, sell: 5400, from: 9 }, // 2026-12-07 기획자 (docs/보물목록_시즌9.xlsx): 지력 +5 + 계략 '요술' (RULES.sorcery)
-  // 이벤트 장비 (2026-12-05 기획자, docs/보물목록_시즌9.xlsx): 탐색·함락으로는 안 나옴 (무게 0). 얻는 길은 앞으로 추가할 특성. 보물 규칙(1개·실종·빼앗김·판매)은 그대로
+  // 이벤트 보물 (2026-12-05 기획자, 2026-12-07 이름: 이벤트 장비 → 이벤트 보물, docs/보물목록_시즌9.xlsx): 탐색·함락으로는 안 나옴 (무게 0). 얻는 길은 앞으로 추가할 특성. 보물 규칙(1개·실종·빼앗김·판매)은 그대로
   '안산타의 빠따': { stat: 'war', bonus: 5, chargeDmg: 0.30, weight: 0, sell: 3600, from: 9, event: true }, // 돌격 피해 +30%
   '안산타의 진압봉': { stat: 'lea', bonus: 3, dev: { peace: 0.20 }, weight: 0, sell: 2400, from: 9, event: true }, // 치안 내정 효과 +20%
   둔갑천서: { stat: 'int', bonus: 7 }, 서경: { stat: 'int', bonus: 6 } /* 2026-12-07 기획자: 태평요술서 → 서경 (태평요술서는 요술 보물로) */, 주역: { stat: 'int', bonus: 5 }, 도덕경: { stat: 'int', bonus: 4 }, 남화경: { stat: 'int', bonus: 3 }, // 2026-11-13 시즌 7: 노자 → 도덕경, 장자 → 남화경 (TREASURE_RENAME)
 };
-const TREASURE_RULES = { pickWeight: { 3: 30, 4: 25, 5: 20, 6: 15, 7: 10 }, loseRate: 0.02, takeRate: 0.03, sellPer: 600, foundTurns: 5,
+const TREASURE_RULES = { pickWeight: { 3: 30, 4: 25, 5: 20, 6: 15, 7: 10 }, loseRate: 0.02, takeRate: 0.03, sellPer: 600, foundTurns: 10 /* 2026-12-07 기획자: 5 → 10 */,
   get captureRate() { return seasonNow() >= 7 ? 0.01 : 0; } }; // 적 성을 함락한 장수가 그 성 보물고에서 주인 없는 보물을 찾을 확률 (2026-11-14 기획자, 시즌 7부터 1%, 공백지는 없음) // foundTurns: 보물이 있는데 또 찾으면 고를 시간 (턴, 시즌 7부터, 2026-11-10) · // 2026-11-07 기획자: 5%·5% → 3%·3%, 2026-11-08 실종만 3% → 2%. sellPer: 팔기 = 가점 × 600금 (2026-11-08)
 const TREASURE_RENAME = { 노자: '도덕경', 장자: '남화경' }; // 옛 이름으로 가진 보물은 새 이름으로 읽는다
 const treasuresOf = g => (g.treasures || []).map(n => TREASURE_RENAME[n] || n).filter(n => TREASURES[n]);
