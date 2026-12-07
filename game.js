@@ -1353,6 +1353,21 @@ function plotDialog(kind) {
   opts, '예약', v => reserve({ cmd: kind, to: v }), againNote, 'narrow', costLine('금', RULES.myGoldCost.plot, p.gold));
 }
 
+// 요술 (2026-12-07 기획자, 보물 태평요술서): 이웃한 다른 세력 성에 그 달에 일어날 수 있는 해로운 지역 이벤트 하나
+function sorceryDialog() {
+  const p = me(), from = cityAtSlot(p, slot), month = dateOf(S.turn + 1 + slot).month, R = RULES.sorcery;
+  const cool = sorceryBlocked(p, slot);
+  if (cool) { alert(cool); return; }
+  const list = sorceryEvents(month);
+  const opts = neighborsOf(MAP, from).filter(c => c.faction && c.faction !== p.faction && !allied(p.faction, c.faction)).map(c => {
+    const f = factionById(c.faction);
+    return `<label class="opt"><input type="radio" name="tgt" value="${c.id}"><span class="swatch" style="background:${f.color}"></span><b>${esc(c.name)}</b> <span class="dim">${esc(f.name)}</span><span class="r dim">${Math.round(Math.min(1, Math.max(0, sorceryRate(p, c))) * 100)}%</span></label>`;
+  }).join('');
+  pickDialog('요술', `<p>${esc(from.name)}의 이웃한 다른 세력 성에 재해를 부릅니다. ${month}월에 일어날 수 있는 ${list.map(e => e.icon + ' ' + e.name).join('·') || '재해가 없어요'} 중 하나가 그 성에만 일어나요.</p>
+    <p class="dim">지력 ${effStats(p).int} · 성공 확률 = 지력 ÷ ${R.div} · 한 번 쓰면 ${R.cooldown}턴 동안 다시 쓸 수 없어요 · 당한 쪽에는 그냥 재해로 보여요</p>`,
+  opts, '예약', v => reserve({ cmd: 'sorcery', to: v }), '', 'narrow', costLine('금', R.gold, p.gold));
+}
+
 // 군량 구매: 얼마어치 살지 고른다 (이 칸이 실행될 때 있을 성에 들어간다)
 function buyFoodDialog() {
   // 쓸 금을 직접 적는다 (1~goldMax). 예전 선택지는 빠른 단추로
@@ -2370,7 +2385,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261207223103&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261207225056&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2380,7 +2395,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261207223103&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261207225056&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2390,7 +2405,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261207223103&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261207225056&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3473,7 +3488,7 @@ function expandConfirm() {
 const CMD_TIPS = {
   agri: '농업을 올려 군량 수확을 늘려요', comm: '상업을 올려 금 수입을 늘려요', tech: '기술을 올려요', wall: '성 방어를 올려요', peace: '치안을 올려요',
   draft: '병사를 모아요', attack: '이웃 성을 공격해요', move: '다른 성으로 옮겨요', siege: '병기를 만들어 부대에 갖춰요',
-  destroy: '적 성 방어를 깎아요', rumor: '적 성 치안을 깎아요', spy: '적 성 사정을 엿봐요',
+  destroy: '적 성 방어를 깎아요', rumor: '적 성 치안을 깎아요', spy: '적 성 사정을 엿봐요', sorcery: '적 성에 재해를 일으켜요',
   explore: '주변을 둘러보며 금·보물 등을 찾아요', train: '능력치 경험을 쌓아요', buyFood: '금으로 군량을 사요', transport: '다른 우리 성과 군량을 주고받아요',
   gift: '우리 세력 장수에게 금·보물을 줘요', expand: '성을 한 단계 키워요', levy: '백성에게서 금을 거둬요 (치안 하락)', adminPouch: '관리자 · 특성을 바로 뽑아요',
   r_draft: '재야 병사를 모아요', quest: '의뢰를 맡아 금을 벌어요', raid: '성을 약탈해 금·군량을 빼앗아요', enlist: '이 성 세력에 들어가요', rise: '빈 땅이나 도적 성에서 새 세력을 세워요',
@@ -3497,7 +3512,8 @@ function renderCommands() {
   const lockUnit = draftLockUnit(p, slot); // 수비대도 고정 대상 (2026-11-14)
   const lockStat = trainLockStat(p, slot); // '능력 고정'은 고정할 능력치가 있을 때만 보인다
   // 기타 명령: 모두 꺼져 있으면 제목도 숨긴다
-  const plot = [btn('destroy', '파괴', '방어 낮추기'), btn('rumor', '유언', '치안 낮추기'), btn('spy', '첩보', '적 성 엿보기')].join('');
+  const plot = [btn('destroy', '파괴', '방어 낮추기'), btn('rumor', '유언', '치안 낮추기'), btn('spy', '첩보', '적 성 엿보기'),
+    hasSorcery(p) ? btn('sorcery', '요술', sorceryBlocked(p, slot) ? COOL : `금 ${RULES.sorcery.gold}`) : ''].join(''); // 보물 태평요술서 (2026-12-07)
   const etc = [btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`),
     btn('train', '수련', trainLock && lockStat ? `${statName(lockStat)} 고정` : '능력치 경험'), btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`), btn('transport', '군량 수송', '가져오기·보내기'), btn('gift', '증여', giftBlocked(p, slot) ? COOL : '금·보물'), // 증여 (2026-11-28, 시즌 9부터)
     // 증축 (2026-11-08): 늘 보인다 (눌러서 조건·비용·보상을 언제든 볼 수 있게). 조건이 안 되면 흐리게, 예약은 확인 창에서 막는다
@@ -3543,7 +3559,7 @@ function renderCommands() {
     <div class="cmds cg-etc">${etc}</div>` : ''}
     <div class="qBtnsM">${qBtns}</div>
 `;
-  const dialogs = { raid: raidDialog, rise: riseDialog, enlist: enlistDialog, expand: expandConfirm, adminPouch: async () => { if (await call('adminPouch')) pouchDialog(); }, buyFood: buyFoodDialog, transport: transportDialog, gift: giftDialog, siege: siegeDialog, shop: shopDialog, draft: draftDialog, attack: attackDialog, move: moveDialog, spy: spyDialog, train: trainDialog, destroy: () => plotDialog('destroy'), rumor: () => plotDialog('rumor') };
+  const dialogs = { raid: raidDialog, rise: riseDialog, enlist: enlistDialog, expand: expandConfirm, adminPouch: async () => { if (await call('adminPouch')) pouchDialog(); }, buyFood: buyFoodDialog, transport: transportDialog, gift: giftDialog, sorcery: sorceryDialog, siege: siegeDialog, shop: shopDialog, draft: draftDialog, attack: attackDialog, move: moveDialog, spy: spyDialog, train: trainDialog, destroy: () => plotDialog('destroy'), rumor: () => plotDialog('rumor') };
   if ($('#draftLock')) $('#draftLock').onchange = e => {
     draftLock = e.target.checked;
     try { localStorage.setItem(DRAFT_LOCK_KEY, draftLock ? '1' : '0'); } catch (err) { /* 이번만 */ }
@@ -3557,7 +3573,7 @@ function renderCommands() {
   $('#commands').querySelectorAll('button[data-cmd]').forEach(b => {
     const k = b.dataset.cmd;
     b.onclick = () => (dialogs[k] ? dialogs[k]() : reserve({ cmd: k }));
-    const sk = keyOf(isRonin(me()) ? 'r_' + k : EXTRA_CMDS.includes(k) ? 'extra' : k), tip = (isRonin(me()) && CMD_TIPS['r_' + k]) || CMD_TIPS[k]; b.title = tip || ''; // 2026-11-29 기획자: 커서를 올리면 짧은 요약만 (단축키는 단추 왼쪽 위에 보이니까) // PC 단축키 (☰ ⌨ 단축키에서 바꾼다)
+    const sk = keyOf(isRonin(me()) ? 'r_' + k : EXTRA_CMDS.includes(k) ? 'extra' : PLOT_EXTRA.includes(k) ? 'plotExtra' : k), tip = (isRonin(me()) && CMD_TIPS['r_' + k]) || CMD_TIPS[k]; b.title = tip || ''; // 2026-11-29 기획자: 커서를 올리면 짧은 요약만 (단축키는 단추 왼쪽 위에 보이니까) // PC 단축키 (☰ ⌨ 단축키에서 바꾼다)
     keyHint(b, sk);
   });
   for (const [c, id] of [['qFill', 'fill'], ['qClearAll', 'clearAll'], ['qClear', 'clear']]) document.querySelectorAll('.' + c).forEach(b => keyHint(b, keyOf(id))); // 예약표 단추도
@@ -4104,7 +4120,7 @@ const KEY_ACTIONS = [ // [이름, 기본 키, 그룹]
   ['up', '위 칸', 'ArrowUp', '예약표'], ['down', '아래 칸', 'ArrowDown', '예약표'], ['top', '다음 턴 칸으로', 'Home', '예약표'], ['clear', '칸 비우기', 'Delete', '예약표'], ['clearAll', '모두 비우기', 'KeyZ', '예약표'], ['fill', '빈 칸 모두 채우기', 'KeyC', '예약표'],
   ['agri', '농업', 'KeyQ', '내정'], ['comm', '상업', 'KeyW', '내정'], ['wall', '축성', 'KeyE', '내정'], ['peace', '치안', 'KeyR', '내정'],
   ['draft', '징병', 'KeyA', '군사'], ['attack', '출진', 'KeyS', '군사'], ['move', '이동', 'KeyD', '군사'], ['siege', '병기', 'KeyF', '군사'],
-  ['destroy', '파괴', 'KeyT', '계략'], ['rumor', '유언', 'KeyY', '계략'], ['spy', '첩보', 'KeyU', '계략'],
+  ['destroy', '파괴', 'KeyT', '계략'], ['rumor', '유언', 'KeyY', '계략'], ['spy', '첩보', 'KeyU', '계략'], ['plotExtra', '추가 명령', 'KeyI', '계략'], // 2026-12-07 기획자: 계략 추가 명령 = 요술 (보물)
   ['buyFood', '군량 구매', 'KeyG', '기타'], ['transport', '군량 수송', 'KeyH', '기타'], ['gift', '증여', 'KeyJ', '기타'], ['expand', '증축', 'KeyK', '기타'], ['extra', '추가 명령', 'KeyL', '기타'], /* 2026-11-28 기획자: 기타 GHJKL = 단추 순서 (군량 구매·수송·증여·증축·추가 명령) */ // 2026-11-28 기획자: 기타 GHJK (시즌 9에 없어진 탐색·수련은 단축키 항목에서 뺌) // 특성으로 생기는 명령 (지금은 갈취). 새로 생기면 EXTRA_CMDS에 넣는다
   ['r_move', '이동', 'KeyQ', '재야'], ['r_draft', '모병', 'KeyW', '재야'], ['r_explore', '탐색', 'KeyE', '재야'], ['r_quest', '의뢰', 'KeyR', '재야'], // 재야 전용 (2026-11-25 기획자: QWERASDF, 2026-11-28 단추 순서 바꿈)
   ['r_raid', '약탈', 'KeyA', '재야'], ['r_buyFood', '군량 구매', 'KeyS', '재야'], ['r_enlist', '임관', 'KeyD', '재야'], ['r_rise', '거병', 'KeyF', '재야'],
@@ -4114,7 +4130,8 @@ const KEY_GROUP = Object.fromEntries(KEY_ACTIONS.map(a => [a[0], a[3]]));
 const KEY_SHARED = ['예약표', '기타 화면'];
 const keySide = id => (KEY_SHARED.includes(KEY_GROUP[id]) ? 'both' : KEY_GROUP[id] === '재야' ? 'ronin' : 'faction'); // 2026-11-25
 const keysClash = (a, b) => { const x = keySide(a), y = keySide(b); return x === 'both' || y === 'both' || x === y; };
-const EXTRA_CMDS = ['levy']; // '추가 명령' 키가 누르는 특성 명령 (이게 일상이야 → 갈취)
+const EXTRA_CMDS = ['levy'];
+const PLOT_EXTRA = ['sorcery']; // '계략 - 추가 명령' 키가 누르는 명령 (보물 태평요술서 → 요술, 2026-12-07) // '추가 명령' 키가 누르는 특성 명령 (이게 일상이야 → 갈취)
 let KEYMAP = {}; // 동작 → 키
 function loadKeys() {
   let saved = {};
@@ -4227,7 +4244,7 @@ document.addEventListener('keydown', e => {
   if (id === 'music') { bgmSet(!BGM.on); return; } // ☰ ♪ 음악과 같다
   if (id === 'letter') { const b = document.querySelector('#chat .letterBtn'); if (b) b.click(); return; }
   if (id.startsWith('r_')) id = id.slice(2); // 재야 동작 → 그 명령 단추
-  const b = id === 'extra' ? EXTRA_CMDS.map(c => document.querySelector(`#commands button[data-cmd="${c}"]`)).find(Boolean) : document.querySelector(`#commands button[data-cmd="${id}"]`);
+  const b = id === 'plotExtra' ? PLOT_EXTRA.map(c => document.querySelector(`#commands button[data-cmd="${c}"]`)).find(Boolean) : id === 'extra' ? EXTRA_CMDS.map(c => document.querySelector(`#commands button[data-cmd="${c}"]`)).find(Boolean) : document.querySelector(`#commands button[data-cmd="${id}"]`);
   if (b && !b.disabled && b.onclick) b.click();
 });
 

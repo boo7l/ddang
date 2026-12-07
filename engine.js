@@ -558,7 +558,7 @@ function advance() {
     // 군량: 세력이 있는 성마다 그 성의 농업에 따라 (공백지는 수입 없음)
     if (RULES.harvestMonths.includes(month)) {
       const gotFood = {}; // 이번 수확으로 늘어난 군량 (2026-11-22 기획자: 기록에 '군량 12,345 (+123)')
-      for (const c of MAP.cities) if (c.faction) { const before = S.cities[c.id].food || 0; harvestFood(S.cities[c.id], c.grade, (foodRate[regionOf(c)] || 0) + (capitalOn() && capitalOf(c.faction) ? RULES.capital.food : 0) + (traitOf(c.faction).harvest || 0)); gotFood[c.id] = (S.cities[c.id].food || 0) - before; } // 수도가 있는 세력 모든 성 수확 +5% (2026-11-20 기획자, 시즌 8부터)
+      for (const c of MAP.cities) if (c.faction) { const before = S.cities[c.id].food || 0; harvestFood(S.cities[c.id], c.grade, (foodRate[regionOf(c)] || 0) + (turnCityFood[c.id] || 0) + (capitalOn() && capitalOf(c.faction) ? RULES.capital.food : 0) + (traitOf(c.faction).harvest || 0)); gotFood[c.id] = (S.cities[c.id].food || 0) - before; } // 수도가 있는 세력 모든 성 수확 +5% (2026-11-20 기획자, 시즌 8부터)
       for (const g of allGenerals()) if (g.faction) addLog(g, `🌾 ${dateText(S.turn)} 수확: ${cityById(g.city).name} 군량 ${fmt(S.cities[g.city].food)} (+${fmt(gotFood[g.city] || 0)})`);
       if (roninArmyOn()) for (const g of allGenerals()) if (isRonin(g)) { // 재야 개인 군량 (2026-11-24): 500 + 통솔 × 5, 최대 3,000
         const R = RULES.roninArmy, before = g.food || 0; g.food = Math.min(R.foodMax, before + R.foodBase + effStats(g).lea * R.foodPerLea);
@@ -654,13 +654,20 @@ function runRegionEvents(month) {
   }
   for (const [e, r] of picks) {
     S.regionRest[r] = S.turn + RULES.regionEventRest + 1;
-    const cities = MAP.cities.filter(c => regionOf(c) === r), ids = new Set(cities.map(c => c.id));
+    applyRegionEvent(e, r, MAP.cities.filter(c => regionOf(c) === r), rate => { foodRate[r] = rate; });
+  }
+  return foodRate;
+}
+// 지역 이벤트 하나를 성들에 건다 (2026-12-07: 요술도 같은 걸 성 하나에 쓰려고 runRegionEvents에서 떼어 냄). r: 기록에 쓰는 이름 (구역 또는 성), setFood: 이번 수확 변화를 어디에 적을지
+function applyRegionEvent(e, r, cities, setFood) {
+  {
+    const ids = new Set(cities.map(c => c.id));
     // 농업·상업이 [최소, 최대]면 지역 전체에 한 번만 굴려 모든 성에 똑같이 (2026-11-10, 그 전엔 성마다). 숫자면 비율(예전 방식)
     const roll = {};
     for (const k of ['agri', 'comm']) if (Array.isArray(e[k])) roll[k] = randInt(e[k][0], e[k][1]);
     const wallCut = e.wall && seasonNow() >= (e.wallFrom || 1) ? randInt(e.wall[0], e.wall[1]) : 0; // 방어 -n% (지진, 시즌 8부터, 2026-11-15)
     const fx = [], wallLost = []; // wallLost: 성마다 실제로 깎인 방어 (기록은 숫자로, 2026-11-15 기획자)
-    if (e.food) { foodRate[r] = e.food; fx.push(`이번 수확 ${e.food > 0 ? '+' : ''}${Math.round(e.food * 100)}%`); }
+    if (e.food) { setFood(e.food); fx.push(`이번 수확 ${e.food > 0 ? '+' : ''}${Math.round(e.food * 100)}%`); }
     for (const c of cities) {
       const cs = S.cities[c.id];
       for (const k of ['agri', 'comm']) if (e[k]) cs[k] = Math.max(0, Math.min(devMax(c.grade, k), k in roll ? cs[k] + roll[k] : Math.round(cs[k] * (1 + e[k]))));
@@ -692,7 +699,6 @@ function runRegionEvents(month) {
       if (e.gold) { const got = earnGold(g, e.gold); addLog(g, `${e.icon} ${e.name}! 내 금 +${fmt(got)}`); }
     }
   }
-  return foodRate;
 }
 
 // 모든 장수의 예약표 맨 앞 칸 명령을 예약한 순서대로 실행하고, 예약표를 한 칸씩 당긴다. 빈 칸이면 대기
@@ -700,9 +706,11 @@ function runRegionEvents(month) {
 let turnAttackers = {};
 let turnCaptured = {}; // 이번 턴에 싸워서 함락한 성 → 함락한 세력 (승전 기록, 2026-10-28)
 let turnTodo = [], turnIdx = 0; // 이번 턴 명령 목록과 지금 실행 중인 차례 (야전 상대 찾기, 2026-11-09)
+let turnCityFood = {}; // 요술 가뭄처럼 성 하나에만 걸린 이번 턴 수확 변화 (2026-12-07)
 let fieldDone = new Set(); // 야전에 휘말려 이번 턴 출진 명령이 이미 끝난 장수 id
 function runOrders(mark) {
   turnAttackers = {};
+  turnCityFood = {};
   turnCaptured = {};
   fieldDone = new Set();
   const todo = [], idle = [];
@@ -741,6 +749,13 @@ function levyBlocked(g, i) {
   if (!L) return '갈취는 "이게 일상이야" 특성이 있어야 해요.';
   if (g.levyTurn && g.levyTurn + L.cooldown > S.turn + 1 + i) return `갈취는 ${L.cooldown}턴에 한 번이라 이 칸에는 넣을 수 없어요. (${dateOf(g.levyTurn + L.cooldown).month}월 칸부터 가능)`;
   if (g.queue.some((o, j) => j !== i && o && o.cmd === 'levy' && Math.abs(i - j) < L.cooldown)) return `갈취는 ${L.cooldown}턴에 한 번이라, 앞뒤 ${L.cooldown - 1}칸 안에 갈취가 있으면 넣을 수 없어요.`;
+  return '';
+}
+// 요술을 i번 칸에 넣을 수 없는 이유 (2026-12-07): 쿨타임 RULES.sorcery.cooldown턴. 증여와 같은 방식
+function sorceryBlocked(g, i) {
+  const cd = RULES.sorcery.cooldown;
+  if (g.sorceryTurn && g.sorceryTurn + cd > S.turn + 1 + i) return `요술은 ${cd}턴에 한 번이라 이 칸에는 넣을 수 없어요. (${dateOf(g.sorceryTurn + cd).month}월 칸부터 가능)`;
+  if (g.queue.some((o, j) => j !== i && o && o.cmd === 'sorcery' && Math.abs(i - j) < cd)) return `요술은 ${cd}턴에 한 번이라, 앞뒤 ${cd - 1}칸 안에 요술이 있으면 넣을 수 없어요.`;
   return '';
 }
 // 증여를 i번 칸에 넣을 수 없는 이유 (2026-11-28): 주는 쪽 쿨타임 RULES.gift.cooldown턴. 갈취와 같은 방식
@@ -782,7 +797,8 @@ function setOrder(g, i, order) {
   if (order && order.cmd === 'farArrive') return '쓸 수 없는 명령이에요.'; // 행군 칸은 먼 길 출진이 스스로 만든다
   if (order && (!COMMANDS[order.cmd] || !cmdOn(order.cmd, g))) return '쓸 수 없는 명령이에요.'; // 2026-11-25: g를 넘겨야 재야 탐색(시즌 9)이 막히지 않는다
   if (order && order.cmd === 'levy') { const why = levyBlocked(g, i); if (why) return why; }
-  if (order && order.cmd === 'gift') { const why = giftBlocked(g, i); if (why) return why; } // 증여 쿨타임 (2026-11-28)
+  if (order && order.cmd === 'gift') { const why = giftBlocked(g, i); if (why) return why; }
+  if (order && order.cmd === 'sorcery') { if (!hasSorcery(g)) return '태평요술서가 있어야 요술을 쓸 수 있어요.'; const why = sorceryBlocked(g, i); if (why) return why; } // 요술 (2026-12-07) // 증여 쿨타임 (2026-11-28)
   if (order && order.cmd === 'attack') { const why = attackBlocked(g, i, order.to); if (why) return why; }
   if (order && order.cmd === 'attack') { const to = cityById(order.to), pt = to && riseProtected(to.faction), pm = riseProtected(g.faction); if (pm) return `우리 세력은 거병 보호 중이라 ${pm}턴 동안 출진할 수 없어요.`; if (pt) return `${factionById(to.faction).name} 세력은 거병 보호 중이라 ${pt}턴 동안 공격할 수 없어요.`; if (to && to.faction !== g.faction && openProtected(to.faction, S.turn + 1 + i)) return openProtectText(); } // 거병 보호 (2026-11-25) · 시즌 시작 보호 (2026-11-26, 이 칸이 실행되는 턴 기준)
   const far2 = !!(order && order.cmd === 'attack' && farTwoTurn(cityAtSlot(g, i), cityById(order.to))); // 먼 길 2턴 출진 (시즌 9, 2026-11-28)
@@ -800,7 +816,7 @@ function clearOrders(g, keepMarch) {
 }
 // 비어 있는 칸을 모두 같은 명령으로 채운다 (예: 12칸 모두 농업). 하야는 되풀이할 수 없다
 function fillOrders(g, order) {
-  if (!order || order.cmd === 'expand' || order.cmd === 'rise' || order.cmd === 'gift') return '채울 수 없는 명령이에요.'; // 증여도 (2026-11-28) // 증축은 한 번만 (2026-11-08) · 거병도 (2026-11-25)
+  if (!order || order.cmd === 'expand' || order.cmd === 'rise' || order.cmd === 'gift' || order.cmd === 'sorcery') return '채울 수 없는 명령이에요.'; // 요술도 (2026-12-07) // 증여도 (2026-11-28) // 증축은 한 번만 (2026-11-08) · 거병도 (2026-11-25)
   for (let i = 0; i < RULES.queueSize; i++) {
     if (g.queue[i]) continue;
     if (order.cmd === 'levy' && gTrait(g).levy && levyBlocked(g, i)) continue; // 갈취는 쿨타임이 끝난 칸에만 채운다
@@ -2036,6 +2052,39 @@ function runPlot(g, kind, o) {
   return '';
 }
 
+// ----- 요술 (2026-12-07 기획자, 보물 태평요술서, RULES.sorcery) -----
+// 이웃 적 성 하나에, 이번 달에 일어날 수 있는 해로운 지역 이벤트를 하나 골라 그 성에만 건다. 당한 쪽에는 지역 이벤트와 똑같이 보인다 (요술인지 모름)
+const hasSorcery = g => treasuresOf(g).some(n => TREASURES[n].sorcery);
+const sorceryRate = (g, c) => effStats(g).int / RULES.sorcery.div + (gTrait(g).plot || 0) - (capitalOn() && c && c.grade >= 4 ? RULES.capital.plotResist : 0); // 책사 +, 수도 -
+const sorceryEvents = month => RULES.regionEvents.filter(e => (!e.months || e.months.includes(month)) && !e.gold && !(e.food > 0) && !(Array.isArray(e.agri) && e.agri[0] > 0)); // 해로운 것만: 풍작·교역 호황 빼고
+function runSorcery(g, o) {
+  if (!hasSorcery(g)) return '태평요술서가 없음';
+  const c = cityById(o.to);
+  if (!c) return '없는 성';
+  if (!c.faction || c.faction === g.faction) return `${josa(c.name, '은는')} 이제 ${c.faction ? '아군 성' : '빈 땅'}`;
+  if (!neighborsOf(MAP, cityById(g.city)).includes(c)) return `${josa(c.name, '은는')} 이웃 성이 아님`;
+  if (allied(g.faction, c.faction)) return `${factionById(c.faction).name} 세력과 동맹 중이라 요술을 쓰지 않음`;
+  if (g.sorceryTurn && g.sorceryTurn + RULES.sorcery.cooldown > S.turn) return `요술은 ${g.sorceryTurn + RULES.sorcery.cooldown - S.turn}턴 뒤에 다시 쓸 수 있음`;
+  const why = pay(g, 'plot', RULES.sorcery.gold); // 실패해도 든다
+  if (why) return why;
+  g.sorceryTurn = S.turn;
+  addMerit(g, RULES.merit.plot);
+  addRecord(g, 'plotTry');
+  const list = sorceryEvents(dateOf(S.turn).month);
+  if (!list.length || Math.random() >= sorceryRate(g, c)) {
+    addLog(g, `🔮 요술 → ${c.name}: 실패… 주문이 하늘에 닿지 않았다.`);
+    if (PLOT.failExp) gainStatExp(g, 'int', PLOT.failExp);
+    return '';
+  }
+  const e = list[Math.floor(Math.random() * list.length)];
+  addRecord(g, 'plotOk');
+  addMerit(g, RULES.merit.plotOk);
+  addLog(g, `🔮 요술 성공! ${c.name}에 ${e.icon} ${e.name}이 닥쳤다.`);
+  applyRegionEvent(e, c.name, [c], rate => { turnCityFood[c.id] = rate; });
+  gainStatExp(g, 'int', PLOT.exp);
+  return '';
+}
+
 // ----- 수련 -----
 // 고른 능력치의 경험치를 집중해서 쌓는다. 명성은 붙지 않는다
 function runTrain(g, o) {
@@ -2532,6 +2581,7 @@ const COMMANDS = {
   move: { label: o => `이동 → ${cityName(o.to)}`, run: runMove },
   destroy: { label: o => `파괴 → ${cityName(o.to)}`, run: (g, o) => runPlot(g, 'destroy', o) },
   rumor: { label: o => `유언 → ${cityName(o.to)}`, run: (g, o) => runPlot(g, 'rumor', o) },
+  sorcery: { label: o => `요술 → ${cityName(o.to)}`, run: runSorcery }, // 보물 태평요술서 (2026-12-07)
   explore: { label: () => '탐색', run: runExplore },
   spy: { label: o => `첩보 → ${cityName(o.to)}`, run: runSpy },
   train: { label: o => `수련 (${(STATS.find(s => s.key === o.stat) || { name: '?' }).name})`, run: runTrain },

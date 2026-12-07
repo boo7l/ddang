@@ -195,6 +195,7 @@ const RULES = {
   // 세력 성에 지키는 쪽(방어 모드 장수 중 병력 최다, 없으면 수비대)이 있으면 fightChance 확률로 성벽 없이 rounds합. 전멸하면 실패
   // 성공: 금 = 상업 × gold, 군량 = 농업 × food (±spread, fullTroops가 0보다 크면 병력이 그보다 적을 때 비례해서 줄어듦 — 2026-11-25부터 0 = 보정 없음, 군량은 그 성 군량에서·개인 군량 최대치까지). 성 농업·상업 -dmg, 치안 -peace
   raid: { fromSeason: 9, minTroops: 1000, cityWait: 5, fightChance: 0.3 /* 2026-11-25 기획자: 40% → 30% */, rounds: 3, gold: 1.5, food: 1.5 /* 2026-11-25 기획자: 금 1.5·군량 1.0 → 둘 다 1.4, 병력 보정 없앰 · 2026-11-28 둘 다 1.5 */, spread: 0.2, fullTroops: 0, dmg: [0.03, 0.05], peace: [3, 5], merit: 15 },
+  sorcery: { div: 150, cooldown: 5, gold: 200 }, // 요술 (2026-12-07 기획자, 보물 태평요술서): 이웃 적 성에 그 달에 일어날 수 있는 해로운 지역 이벤트 하나를 그 성에만. 성공 = 지력 ÷ div (책사 +, 수도 -), 실패해도 금. 쿨타임 cooldown턴. 당한 쪽엔 지역 이벤트처럼 보인다
   gift: { fromSeason: 9, merit: 10 /* 2026-12-07 기획자: 증여하면 주는 장수만 명성 +10 (받는 쪽 없음) */, minMerit: 100, fee: 0.05 /* 2026-12-06 기획자: 10% → 5% (보물 수수료도 같이) */, goldMax: 3000 /* 2026-12-06 기획자: 2,000 → 3,000 */, cooldown: 6, treasureRegift: 12 /* 2026-11-28 기획자: 증여로 받은 보물은 받은 뒤 12턴 동안 다시 증여할 수 없다 (팔기는 됨) */ }, // 증여 (2026-11-28 기획자, 시즌 9부터): 명령으로 예약. 같은 성·같은 세력 장수에게 금(한 번에 goldMax까지, 수수료 fee만큼 사라짐) 또는 보물(받는 쪽에 보물이 없을 때만, 수수료 = 판매가 × fee를 주는 쪽 금에서). 둘 다 명성 minMerit 이상 + 받는 쪽 명성이 주는 쪽보다 낮아야 함. 쿨타임은 주는 쪽만 cooldown턴. 받는 쪽 동의 없음. 다중 계정 몰아주기 감시용으로 모두 gift_log 표에 남긴다
   // 거병 (2026-11-25 기획자, 시즌 9부터, 재야만): 공백지·도적군 성 안에서 새 세력을 세운다. 명성 minMerit 이상 · 병력 minTroops 이상 · 금 gold (시도할 때 냄, 지면 잃음)
   // 도적군 성은 도적군과 성벽 없이 싸워 이겨야 한다. 이름 1~nameMax글자 (겹치면 안 됨), 거병한 장수가 대도독 (명성·인원 조건 없음), lockTurns턴 동안 하야·반납·위임 불가
@@ -821,10 +822,11 @@ const TREASURES = {
   청룡언월도: { stat: 'war', bonus: 7 }, 방천화극: { stat: 'war', bonus: 6 }, 장팔사모: { stat: 'war', bonus: 5 }, 청공검: { stat: 'war', bonus: 4 }, 의천검: { stat: 'war', bonus: 3 },
   옥새: { stat: 'all', bonus: 3, exp: 0.30, weight: 5, sell: 5400, from: 7 }, // 2026-11-14 기획자 (시즌 7부터): 통솔·무력·지력 모두 +3 + 모든 능력 경험치 +30%. 무게 5 (가장 드묾), 팔면 5,400 (가점 9 × 600)
   적토마: { stat: 'move', bonus: 1, weight: 20, sell: 3000, from: 9 }, /* 판매 4,200 → 3,000 (무게 20 = +5 보물과 같은 급, 같은 날) */ // 2026-11-26 기획자 (시즌 9부터): 첫 특수 보물. 이동 명령 거리 +1칸 (재야 이동 포함, 뼈에게 닿기를과 겹침). 수송·보급·출진엔 없음. 무게 20 (같은 날 5 → 20, +5 보물과 같은 급)
+  태평요술서: { stat: 'int', bonus: 5, sorcery: true, weight: 5, sell: 5400, from: 9 }, // 2026-12-07 기획자 (docs/보물목록_시즌9.xlsx): 지력 +5 + 계략 '요술' (RULES.sorcery)
   // 이벤트 장비 (2026-12-05 기획자, docs/보물목록_시즌9.xlsx): 탐색·함락으로는 안 나옴 (무게 0). 얻는 길은 앞으로 추가할 특성. 보물 규칙(1개·실종·빼앗김·판매)은 그대로
   '안산타의 빠따': { stat: 'war', bonus: 5, chargeDmg: 0.30, weight: 0, sell: 3600, from: 9, event: true }, // 돌격 피해 +30%
   '안산타의 진압봉': { stat: 'lea', bonus: 3, dev: { peace: 0.20 }, weight: 0, sell: 2400, from: 9, event: true }, // 치안 내정 효과 +20%
-  둔갑천서: { stat: 'int', bonus: 7 }, 태평요술서: { stat: 'int', bonus: 6 }, 주역: { stat: 'int', bonus: 5 }, 도덕경: { stat: 'int', bonus: 4 }, 남화경: { stat: 'int', bonus: 3 }, // 2026-11-13 시즌 7: 노자 → 도덕경, 장자 → 남화경 (TREASURE_RENAME)
+  둔갑천서: { stat: 'int', bonus: 7 }, 서경: { stat: 'int', bonus: 6 } /* 2026-12-07 기획자: 태평요술서 → 서경 (태평요술서는 요술 보물로) */, 주역: { stat: 'int', bonus: 5 }, 도덕경: { stat: 'int', bonus: 4 }, 남화경: { stat: 'int', bonus: 3 }, // 2026-11-13 시즌 7: 노자 → 도덕경, 장자 → 남화경 (TREASURE_RENAME)
 };
 const TREASURE_RULES = { pickWeight: { 3: 30, 4: 25, 5: 20, 6: 15, 7: 10 }, loseRate: 0.02, takeRate: 0.03, sellPer: 600, foundTurns: 5,
   get captureRate() { return seasonNow() >= 7 ? 0.01 : 0; } }; // 적 성을 함락한 장수가 그 성 보물고에서 주인 없는 보물을 찾을 확률 (2026-11-14 기획자, 시즌 7부터 1%, 공백지는 없음) // foundTurns: 보물이 있는데 또 찾으면 고를 시간 (턴, 시즌 7부터, 2026-11-10) · // 2026-11-07 기획자: 5%·5% → 3%·3%, 2026-11-08 실종만 3% → 2%. sellPer: 팔기 = 가점 × 600금 (2026-11-08)
@@ -834,7 +836,7 @@ const treasuresOf = g => (g.treasures || []).map(n => TREASURE_RENAME[n] || n).f
 const trKeys = n => TREASURES[n].stat === 'all' ? STATS.map(x => x.key) : TREASURES[n].stat === 'move' ? [] : [TREASURES[n].stat]; // 적토마(move)는 능력치를 올리지 않는다
 const trMove = g => treasuresOf(g).reduce((a, n) => a + (TREASURES[n].stat === 'move' ? TREASURES[n].bonus : 0), 0); // 보물로 늘어난 이동 칸 수 (적토마, 2026-11-26)
 // 효과 글: '통솔 +7' · '모든 능력 +3 · 경험치 +30%'. short면 '통+7' · '모두+3'
-const trLabel = (n, short) => { const t = TREASURES[n]; if (t.stat === 'move') return short ? `이동+${t.bonus}` : `이동 +${t.bonus}칸`; if (t.stat === 'all') return short ? `모두+${t.bonus}` : `모든 능력 +${t.bonus}${t.exp ? ` · 경험치 +${Math.round(t.exp * 100)}%` : ''}`; const nm = STATS.find(x => x.key === t.stat).name, ex = [t.chargeDmg ? `돌격 +${Math.round(t.chargeDmg * 100)}%` : '', t.dev && t.dev.peace ? `치안 +${Math.round(t.dev.peace * 100)}%` : ''].filter(Boolean).join(' · '); return short ? `${nm[0]}+${t.bonus}` : `${nm} +${t.bonus}${ex ? ' · ' + ex : ''}`; }; // 이벤트 장비 추가 효과 (설명은 '돌격 +30%'·'치안 +20%'로만, 2026-12-05 기획자)
+const trLabel = (n, short) => { const t = TREASURES[n]; if (t.stat === 'move') return short ? `이동+${t.bonus}` : `이동 +${t.bonus}칸`; if (t.stat === 'all') return short ? `모두+${t.bonus}` : `모든 능력 +${t.bonus}${t.exp ? ` · 경험치 +${Math.round(t.exp * 100)}%` : ''}`; const nm = STATS.find(x => x.key === t.stat).name, ex = [t.chargeDmg ? `돌격 +${Math.round(t.chargeDmg * 100)}%` : '', t.dev && t.dev.peace ? `치안 +${Math.round(t.dev.peace * 100)}%` : '', t.sorcery ? '계략 요술' : ''].filter(Boolean).join(' · '); return short ? `${nm[0]}+${t.bonus}` : `${nm} +${t.bonus}${ex ? ' · ' + ex : ''}`; }; // 이벤트 장비 추가 효과 (설명은 '돌격 +30%'·'치안 +20%'로만, 2026-12-05 기획자)
 const trFx = (u, key) => treasuresOf(u.ref || u).reduce((a, n) => a + (TREASURES[n][key] || 0), 0); // 보물 추가 효과 합 (돌격 피해 등)
 // 지금 능력치 글: '지금 95' · '지금 통솔 80 · 무력 90 · 지력 70'
 const trNow = (g, n) => { const s = effStats(g), k = trKeys(n); if (!k.length) return typeof moveRangeOf === 'function' ? `지금 이동 ${isRonin(g) ? roninMoveOf(g) : moveRangeOf(g)}칸` : ''; return k.length > 1 ? `지금 ${k.map(x => `${STATS.find(y => y.key === x).name} ${s[x]}`).join(' · ')}` : `지금 ${s[k[0]]}`; };

@@ -72,7 +72,7 @@ function helpTopics() {
         '등급이 높다고 무조건 좋은 성능은 아니에요. 대신 더 재밌는 플레이를 할 수 있어요.'])}`, related: [] },
       { id: 'gear', title: '장비와 보물', keys: ['상점', '장비', '명마', '명검', '서적', '보물'], body: table(['', '장비', '보물'], [
         ['얻는 곳', '장수 창의 <b>상점</b>에서 금으로 (턴을 쓰지 않음), 탐색 이벤트', '탐색 이벤트, 적 성 함락에서 아주 드물게' + (cmdOn('gift') ? `, 우리 세력 장수의 ${link('economy.gift', '증여')}` : '')],
-        ['효과', `명마(통솔)·명검(무력)·서적(지력) 하나에 +${SHOP.명검.bonus}, 최대치(${R.statMax})까지`, '능력치 +3~+7, 최대치를 넘길 수 있음' + (TREASURES.적토마 && trOpen('적토마') ? '<br>적토마는 능력치 대신 이동 +1칸' : '')],
+        ['효과', `명마(통솔)·명검(무력)·서적(지력) 하나에 +${SHOP.명검.bonus}, 최대치(${R.statMax})까지`, '능력치 +3~+7, 최대치를 넘길 수 있음' + (TREASURES.적토마 && trOpen('적토마') ? '<br>적토마는 능력치 대신 이동 +1칸' : '') + (TREASURES.태평요술서 && trOpen('태평요술서') ? `<br>태평요술서는 지력 +${TREASURES.태평요술서.bonus}에 ${link('plot.sorcery', '요술')}을 쓸 수 있음` : '')],
         ['개수', '여러 개 (살 때마다 비싸짐)', '세상에 하나씩, 장수 한 명당 1개'],
         ['잃는 경우', '—', `내 부대가 전멸하면 사라지거나(${pct(TREASURE_RULES.loseRate)}%) 적에게 빼앗김(${pct(TREASURE_RULES.takeRate)}%)`]]), related: [] },
     ] },
@@ -220,6 +220,11 @@ function helpTopics() {
         ['<b>파괴</b>', '이웃 적 성', `방어 -(지력 × ${PLOT.destroy.wallPerInt[0]}~${PLOT.destroy.wallPerInt[1]})`]])
         + ul([`금 ${R.myGoldCost.plot}. 지력에 따른 성공률`, `가끔 <b>대성공</b>: 효과 ×${PLOT.critMul}.`, '동맹 세력에는 쓸 수 없어요.']),
         detail: `<p>성공률 = ${pct(PLOT.successRate(0))}% + 지력 ÷ ${Math.round(1 / (PLOT.successRate(1) - PLOT.successRate(0)))} (최대 90%). 성공했을 때 대성공 확률 = 지력 ÷ ${Math.round(1 / PLOT.critRate(1))}. 수도는 적 계략 성공률 -${pct(CP.plotResist)}%p.</p>`, related: [] },
+      ...(TREASURES.태평요술서 && trOpen('태평요술서') ? [{ id: 'sorcery', title: '요술', keys: ['요술', '태평요술서', '재해'], body: ul([ // 2026-12-07 기획자
+        '보물 <b>태평요술서</b>를 가진 장수만 쓸 수 있어요.',
+        `이웃 적 성 하나에, 그 달에 일어날 수 있는 해로운 ${link('city.region', '지역 이벤트')} 하나를 그 성에만 일으켜요.`,
+        `금 ${R.sorcery.gold}. 성공 확률 = 지력 ÷ ${R.sorcery.div}. 한 번 쓰면 ${R.sorcery.cooldown}턴 동안 다시 쓸 수 없어요.`,
+        '당한 쪽에는 요술인지 모르게 그냥 재해로 보여요. 동맹 세력에는 쓸 수 없어요.']), related: ['city.region'] }] : []),
       ...(cmdOn('spy') ? [{ id: 'spy', title: '첩보', keys: ['첩보', '정보', '첩자 색출', '색출'], body: ul([
         `${spyRange()}칸 안의 다른 세력 성에 첩자를 보내 농업·상업·방어·치안·군량·수비대·장수를 알아내요.`,
         `금 ${R.myGoldCost.plot}. 지력에 따른 성공률`,
