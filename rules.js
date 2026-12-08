@@ -440,7 +440,7 @@ const GENERAL_TRAITS = {
   taunt: { tier: 'SSR', name: '55도발', get desc() { return seasonNow() >= 9 ? `공격 시 ${Math.round(this.taunt * 100)}% 확률로 수비 부대 성벽 효과 무시, 도발 시 주는 피해 +${Math.round(this.tauntDmg[0] * 100)}~${Math.round(this.tauntDmg[1] * 100)}%` : '공격 시 55% 확률로 수비 부대 성벽 효과 무시'; }, taunt: 0.55, get tauntDmg() { return seasonNow() >= 9 ? [0.10, 0.15] : null; } /* 2026-12-06 기획자 (시즌 9부터): 도발에 성공한 맞대결에서 내가 주는 모든 병력 피해 +10~15% (도발마다 무작위, 같은 날 +10% → +15% → +10~15%) (보통 합·단기접전·책략·돌격·벽력거 사격) */ }, // 2026-11-07 시즌 6 추가: 수비 부대와 맞붙을 때마다 판정. 성공하면 그 상대는 방어도 피해 감소(wallCut)를 못 받는다 (철벽은 그대로, 성벽 공격 단계는 그대로). 뽑힐 비율은 침착과 같은 SSR 0.8
 };
 // 장수(또는 전투 부대)의 개인 특성. 없으면 빈 것
-const seasonNow = () => (typeof S !== 'undefined' && S ? S.season || 1 : 1); // 시즌별로 달라지는 특성 값 (전투 시뮬레이터처럼 S가 없으면 1)
+const seasonNow = () => (typeof S !== 'undefined' && S ? S.season || 1 : (typeof globalThis !== 'undefined' && globalThis.PUBLIC_SEASON) || 1); // 로그인 전(세계 없음)엔 첫 화면 status가 준 시즌 (2026-12-08: 로그인 없이 도움말을 열면 시즌 9 내용이 빠짐) // 시즌별로 달라지는 특성 값 (전투 시뮬레이터처럼 S가 없으면 1)
 const gTrait = x => (x && GENERAL_TRAITS[x.trait]) || {};
 // 특성 하나가 뽑힐 비율 (합이 100이라 그대로 %): 2026-10-29 SSR 1 → 0.8, R 5 → 4.5, 줄인 3.2를 N 9개에 나눔 (7 → 약 7.36). SR 2는 그대로
 const TRAIT_TIER_WEIGHT = { get SSR() { return seasonNow() >= 8 ? 0.4 : 0.5; }, SR: 1, get R() { return seasonNow() >= 8 ? 3.5 : 4; }, // 2026-11-19 기획자: 유대(SR) 추가 + 설득민수 SR → R, R 8종이 28%를 나눔 (3.5)
