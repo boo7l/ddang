@@ -621,7 +621,8 @@ function runSantaGifts() {
       }
     }
     if (!text) { // 금 (또는 줄 수 없는 보상 대신)
-      const n = randInt(T.goldMin, T.goldMax), got = earnGold(g, n);
+      const bands = T.goldBands; let rb = Math.random() * bands.reduce((a, b) => a + b.w, 0), band = bands[bands.length - 1]; for (const b of bands) { rb -= b.w; if (rb < 0) { band = b; break; } } // 금 구간 (2026-12-08)
+      const n = randInt(band.min, band.max), got = earnGold(g, n);
       text = `금 +${fmt(got)} (${fmt(g.gold)})${got < n ? ` · 금 최대치 ${fmt(RULES.playerGoldMax)}라 ${fmt(n - got)}은 받지 못했다` : ''}`;
     }
     addLog(g, `🎁 ${dateText(S.turn)} 안산타의 선물! ${text}`);
