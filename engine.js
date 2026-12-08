@@ -2240,7 +2240,7 @@ function runGift(g, o) {
     if (g.gold < amt) return `금이 모자람 (가진 금 ${fmt(g.gold)})`;
     const room = RULES.playerGoldMax - t.gold;
     if (room <= 0) return `${t.name}의 금이 최대치(${fmt(RULES.playerGoldMax)})라 받을 수 없음`;
-    let net = Math.floor(amt * (1 - R.fee));
+    let net = Math.round(amt * (1 - R.fee)); // 2026-12-08 기획자: 버림 → 반올림 (금 1을 보내도 1은 받게, 10 이하는 수수료 0)
     if (net > room) { net = room; amt = Math.min(amt, Math.ceil(room / (1 - R.fee))); } // 받는 쪽에 들어가는 만큼만 보낸다
     const fee = amt - net;
     g.gold -= amt;
