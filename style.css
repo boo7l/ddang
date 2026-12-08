@@ -480,7 +480,7 @@ button.pick.on .grade, button.pick:hover .grade { color: #8a1e0a; text-shadow: n
 .queue .t { color: var(--label); width: 46px; flex: none; }
 .queue li.sel .t { color: var(--title); }
 .queue .what { flex: 1; min-width: 0; white-space: normal; word-break: keep-all; line-height: 1.25; } /* 길면 잘리지 않고 다음 줄로 */
-.queue .x { padding: 0 5px; }
+.queue .x { padding: 0 5px; height: 20px; line-height: 1; } /* 2026-12-08: ✕ 단추가 줄을 키워서 대기 줄과 높이가 달랐음 */
 .cmds.two { margin-top: 8px; }
 .queue .clock { color: var(--dim); font-size: 13px; flex: none; order: 3; }
 .queue .t { width: 76px; white-space: nowrap; } /* 10월💰🌾 까지 한 줄 */
