@@ -2386,7 +2386,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261209193605&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261209200736&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2396,7 +2396,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261209193605&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261209200736&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2406,7 +2406,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261209193605&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261209200736&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -4063,7 +4063,14 @@ $('#aiBtn').onclick = () => {
     <div class="modalBtns"><span id="aiLeft" class="dim small btnLeft" style="align-self:center"></span><button data-close>닫기</button></div>`, box => {
     box.classList.add('aiBox');
     const log = box.querySelector('#aiLog'), q = box.querySelector('#aiQ'), go = box.querySelector('#aiGo'), left = box.querySelector('#aiLeft');
-    const bubble = (who, text) => { const d = document.createElement('div'); d.className = 'aiMsg ' + who; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }; // 제갈량 이름표는 CSS(.aiMsg.bot::before)
+    // 제갈량 말풍선 왼쪽에 얼굴 (2026-12-09 기획자: img/ai/zhuge_face.png, 도트 그림에서 얼굴만 자름). 이름표는 CSS(.aiMsg.bot::before)
+    const bubble = (who, text) => {
+      const d = document.createElement('div'); d.className = 'aiMsg ' + who; d.textContent = text;
+      if (who.startsWith('bot')) { const row = document.createElement('div'); row.className = 'aiRow'; row.innerHTML = '<img class="aiFace" src="img/ai/zhuge_face.png" alt="제갈량">'; row.appendChild(d); log.appendChild(row); }
+      else log.appendChild(d);
+      log.scrollTop = log.scrollHeight; return d;
+    };
+    const toSys = (d, text) => { const row = d.parentNode; if (row && row.classList.contains('aiRow')) row.replaceWith(d); d.className = 'aiMsg sys'; d.textContent = text; }; // 오류 문구는 얼굴 없이 가운데
     const setLeft = n => { if (typeof n === 'number') left.textContent = n < 0 ? '관리자 · 횟수 제한 없음' : `오늘 남은 질문 ${n}번`; }; // -1 = 관리자
     bubble('bot', '어서 오시오. 누추한 초려까지 걸음하였구려.\n규칙이든 셈이든, 궁금한 것이 있으면 물어보시오.');
     for (const m of AI_CHAT) { bubble('me', m.q); bubble('bot', m.a); }
@@ -4077,9 +4084,9 @@ $('#aiBtn').onclick = () => {
       try {
         const d = await api('aiAsk', { q: text, history: AI_CHAT.slice(-3) });
         if (d && !d.error) { wait.className = 'aiMsg bot'; wait.textContent = d.a; AI_CHAT.push({ q: text, a: d.a }); }
-        else { wait.className = 'aiMsg sys'; wait.textContent = (d && d.error) || '대답을 받지 못했어요.'; }
+        else toSys(wait, (d && d.error) || '대답을 받지 못했어요.');
         if (d) setLeft(d.left);
-      } catch (e) { wait.className = 'aiMsg sys'; wait.textContent = '서버에 연결하지 못했어요.'; }
+      } catch (e) { toSys(wait, '서버에 연결하지 못했어요.'); }
       log.scrollTop = log.scrollHeight;
       go.disabled = false; q.focus();
     };
