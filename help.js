@@ -153,7 +153,8 @@ function helpTopics() {
       { id: 'draft', title: '징병', keys: ['징병', '병종 변경', '해산'], body: ul([
         `금 ${R.myGoldCost.draft}으로 병사를 모아요. 모이는 수는 ${link('general.troops', '징병량')}을 봐요.`,
         '<b>다른 병종을 모으면 지금 병력은 모두 해산해요.</b>',
-        `치안 ${R.peaceLow} 아래인 성에서는 징병할 수 없어요.`]), related: ['city.guard'] },
+        `치안 ${R.peaceLow} 아래인 성에서는 징병할 수 없어요.`]),
+        detail: `<p><b>징병 1번</b> = ${fmt(R.statV1.draftBase)} + 통솔 × ${R.statV1.draftPer.min}~${R.statV1.draftPer.max} + 명성 × ${R.draftPerMerit}</p>`, related: ['city.guard'] }, // 자세히 (2026-12-09 기획자): 징병 식 (숫자는 RULES에서)
       { id: 'units', title: '병종', keys: ['보병', '기병', '궁병', '중보병', '중기병', '노병', '정예', '상성'], body: `<p><b>기병 → 보병 → 궁병 → 기병</b> 순으로 상대에게 강해요 (상성 전투력 +${pct(R.matchupS7)}%). 정예 병종도 같은 계열의 상성을 그대로 받아요.</p>`
         + table(['능력치', '기본 병종', '정예 병종', '정예 효과'], base.map(b => { const e = elite.find(t => UNIT_TYPES[t].base === b); return [sn(UNIT_TYPES[b].stat), b, e || '—', e ? UNIT_TYPES[e].desc : '—']; }))
         + table(['', '기본 병종', '정예 병종'], [['징병 금', fmt(R.myGoldCost.draft), fmt(T2.gold)], ['모으는 곳', '어디서나', `${gName[T2.gradeMin]} 이상 성`]])
