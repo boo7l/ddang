@@ -1412,6 +1412,7 @@ svg.tbLines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 
 .aiRow { align-self: flex-start; display: flex; align-items: flex-start; gap: 6px; max-width: 92%; } /* 제갈량 얼굴 + 말풍선 */
 .aiRow .aiMsg { max-width: none; min-width: 0; }
 .aiFace { width: 84px; height: 112px; flex: none; border: 1px solid var(--gold-dark); }
+@media (max-width: 700px) { .aiFace { display: none; } .aiRow { max-width: 85%; } } /* 휴대폰: 얼굴 없이 원래 말풍선 (2026-12-09 기획자) */
 .aiMsg.wait::before { content: none; }
 .aiMsg.wait { color: var(--dim); }
 .aiMsg.sys { align-self: center; max-width: 100%; border: none; background: none; color: var(--bad); font-size: 14px; }
