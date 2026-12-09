@@ -2386,7 +2386,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261209201730&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261209201929&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2396,7 +2396,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261209201730&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261209201929&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2406,7 +2406,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261209201730&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261209201929&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -4063,10 +4063,10 @@ $('#aiBtn').onclick = () => {
     <div class="modalBtns"><span id="aiLeft" class="dim small btnLeft" style="align-self:center"></span><button data-close>닫기</button></div>`, box => {
     box.classList.add('aiBox');
     const log = box.querySelector('#aiLog'), q = box.querySelector('#aiQ'), go = box.querySelector('#aiGo'), left = box.querySelector('#aiLeft');
-    // 제갈량 말풍선 왼쪽에 얼굴 (2026-12-09 기획자: img/ai/zhuge_bust.png, 도트 그림에서 얼굴만 자름). 이름표는 CSS(.aiMsg.bot::before)
+    // 제갈량 말풍선 왼쪽에 얼굴 (2026-12-09 기획자: img/ai/zhuge_bust2.png, 도트 그림에서 얼굴만 자름). 이름표는 CSS(.aiMsg.bot::before)
     const bubble = (who, text) => {
       const d = document.createElement('div'); d.className = 'aiMsg ' + who; d.textContent = text;
-      if (who.startsWith('bot')) { const row = document.createElement('div'); row.className = 'aiRow'; row.innerHTML = '<img class="aiFace" src="img/ai/zhuge_bust.png" alt="제갈량">'; row.appendChild(d); log.appendChild(row); }
+      if (who.startsWith('bot')) { const row = document.createElement('div'); row.className = 'aiRow'; row.innerHTML = '<img class="aiFace" src="img/ai/zhuge_bust2.png" alt="제갈량">'; row.appendChild(d); log.appendChild(row); }
       else log.appendChild(d);
       log.scrollTop = log.scrollHeight; return d;
     };
