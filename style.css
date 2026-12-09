@@ -1276,6 +1276,8 @@ td.nowrap { white-space: nowrap; }
 .notePaper.popPaper { padding: 10px 14px; line-height: 1.6; } /* 알림 창 글: 게시판·패치노트처럼 종이 위에 (2026-11-16 기획자, 올린 시각은 안 보임) */
 #modalBox .modalBtns.popBtns { justify-content: center; gap: 28px; } /* 알림 창 단추 두 개를 가운데로 모은다 (2026-11-16) */
 .notePaper.devPaper .devNote { margin: 0; }
+.notePaper .devFold summary { cursor: pointer; color: #8c2a10; font-weight: bold; } /* 접힌 개발자 노트 (2026-12-09) */
+.notePaper .devFold[open] summary { margin-bottom: 4px; }
 
 /* 관리 페이지 무술대회 (2026-11-14) */
 .tourStat th { white-space: nowrap; width: 1%; padding-right: 14px; }
