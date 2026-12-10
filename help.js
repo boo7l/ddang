@@ -81,7 +81,7 @@ function helpTopics() {
       { id: 'spend', title: '금 쓰는 곳', keys: ['지출', '비용'], body: table(['쓰는 곳', '금'], [
         ['징병', `${R.myGoldCost.draft} (정예 병종 ${fmt(T2.gold)})`], ['승급', `1,000명당 ${T2.upPer1000}`],
         ['출진', `병력 1,000명당 ${R.attackGold.per1000}`], ['병기', sieges.map(t => `${t} ${siegePriceText(t)}`).join('·')],
-        ['계략 (파괴·유언·첩보)', `${R.myGoldCost.plot}`], ['증축', grades.slice(0, 3).map(k => `${gName[k]} ${fmt(R.expand.cost[k])}`).join('·')],
+        ['계략 (파괴·유언·첩보)', `${R.myGoldCost.plot}`], ...(cmdOn('train') ? [['수련', `${R.myGoldCost.train}`]] : []), ['증축', grades.slice(0, 3).map(k => `${gName[k]} ${fmt(R.expand.cost[k])}`).join('·')],
         ['군량 구매·상점', '고른 만큼'], ['재야: 탐색·모병·거병', `${R.myGoldCost.explore}·${R.myGoldCost.draft}·${fmt(RI.gold)}`]]), related: [] },
       { id: 'food', title: '군량 수확과 소비', keys: ['수확', '군량', '굶주림', '기아'], body: ul([
         `${R.harvestMonths.join('·')}월에 그 성 <b>농업</b>에 따라 수확해요 (치안이 낮으면 줄어요). 성 크기마다 쌓을 수 있는 양이 있어요.`,
