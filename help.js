@@ -355,9 +355,9 @@ function helpLibrary(back) {
   openModal(`
     <h2>📋 자료실</h2>
     <div class="helpIndex helpLib">
-      <button data-lib="trait"><span class="hiIc">🎲</span><span class="hiT">특성 확률표<small class="hiB">등급·성능·나올 확률</small></span></button>
-      <button data-lib="merit"><span class="hiIc">🏅</span><span class="hiT">명성표<small class="hiB">행동마다 얻는 명성</small></span></button>
-      <button data-lib="explore"><span class="hiIc">🔍</span><span class="hiT">탐색 확률표<small class="hiB">탐색 이벤트·재야 탐색</small></span></button>
+      <button data-lib="trait"><span class="hiIc">🎲</span><span class="hiT">특성 확률표</span></button>
+      <button data-lib="merit"><span class="hiIc">🏅</span><span class="hiT">명성표</span></button>
+      <button data-lib="explore"><span class="hiIc">🔍</span><span class="hiT">탐색 확률표</span></button>
     </div>
     <div class="modalBtns"><button id="libBack" class="main">◀ 도움말로</button></div>`, box => {
     box.querySelector('#libBack').onclick = back;
