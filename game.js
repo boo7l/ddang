@@ -2386,7 +2386,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261210203718&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261210204033&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2396,7 +2396,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261210203718&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261210204033&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2406,7 +2406,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261210203718&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261210204033&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -2855,6 +2855,50 @@ function meritTableDialog(back = null, backName = '도움말') {
     </table></div>
     <div class="modalBtns">${back ? `<button id="meritBack" class="main">◀ ${backName}로</button>` : '<button data-close class="main">닫기</button>'}</div>`, box => {
     if (back) box.querySelector('#meritBack').onclick = back;
+  });
+  $('#modalBox').classList.add('wideBox');
+}
+// 경험치표 (2026-12-10 기획자): 행동마다 얻는 경험치 + 능력치를 1 올리는 데 필요한 경험치. 숫자는 rules.js에서 읽는다
+function expTableDialog(back = null, backName = '도움말') {
+  const R = RULES, X = R.statExp, row = (what, n, note = '') => `<tr><th>${what}</th><td class="num">${n}</td><td class="dim">${note}</td></tr>`;
+  const sec = t => `<tr><td colspan="3" class="mtSec">${t}</td></tr>`;
+  const s9 = seasonNow() >= R.s9cmd.fromSeason, H = R.destroyMerit.heads, F = R.fullDev;
+  const sage = EXPLORE.find(e => e.key === 'sage'), ex = R.expand.exp, gName = { 1: '소성 → 중성', 2: '중성 → 대도시', 3: '대도시 → 수도' };
+  const exKeys = Object.keys(ex).filter(k => k < 3 || capitalOn());
+  const gain = [
+    sec('🏘 내정 · 군사'),
+    row('내정', '+' + X.domestic, `농업·상업 → 지력 · 축성 → 무력 · 치안 → 통솔${F && seasonNow() >= F.fromSeason && F.exp !== X.domestic ? ` · 최대치에서 하면 +${F.exp}` : ''}`),
+    row('징병 · 모병', '+' + X.draft, '통솔'),
+    seasonNow() >= 9 ? row('승급 (정예 병종)', '+' + R.tier2.upExp, '병종의 능력치') : '',
+    row('증축', exKeys.map(k => '+' + ex[k]).join(' / '), `세 능력치 모두 · ${exKeys.map(k => gName[k]).join(' / ')}`),
+    sec('⚔ 전투'),
+    row('싸움 (출진 · 수비 · 약탈)', '+' + X.battle, '병종의 능력치'),
+    row('적 장수 부대를 물리침', '+' + X.win, '하나마다 · 병종의 능력치'),
+    row('성 점령 · 거병', '+' + X.capture, '통솔 · 함께 공격한 우리 장수도'),
+    row('단기접전 승리', '+' + R.duel.exp, '무력'),
+    row('돌격', '+' + R.charge.statExp, '무력'),
+    row('책략', '+' + R.scheme.statExp, '지력'),
+    seasonNow() >= R.destroyS9.fromSeason
+      ? row('정복 (적 세력 멸망)', `+${H.base.exp}~${H.base.exp + H.per.exp * (R.destroyS9.maxN - 1)}`, '세 능력치 모두 · 세력 장수 모두')
+      : row('정복 (적 세력 멸망)', `+${H.base.exp}~${H.base.exp + H.per.exp * H.max}`, '세 능력치 모두 · 세력 장수 모두'),
+    sec('🕵️ 계략 · 탐색'),
+    row('계략 성공 (파괴 · 유언)', '+' + PLOT.exp, '지력 · 대성공 +' + PLOT.critExp),
+    cmdOn('spy') ? row('첩보 성공', '+' + PLOT.spyExp, '지력') : '',
+    row('계략 실패', '+' + PLOT.failExp, '지력'),
+    sage ? row(s9 ? '탐색 이벤트: 현인의 가르침' : '탐색: 현인의 가르침', `+${sage.min}~${sage.max}`, '무작위 능력치 하나') : '',
+  ];
+  const need = [];
+  for (let v = 30; v < R.statMax; v += 10) need.push(`<tr><th>${v}</th><td class="num">${fmt(expNeed(v))}</td><th>${v + 5}</th><td class="num">${v + 5 < R.statMax ? fmt(expNeed(v + 5)) : '-'}</td></tr>`);
+  openModal(`<h2>📋 경험치표</h2>
+    <p class="dim">세력·개인 특성, 성장 보너스가 있으면 더 받아요.</p>
+    <div class="oddsScroll"><table class="oddsTable meritTable">
+      <tr><th>얻는 경우</th><th class="num">경험치</th><th>참고</th></tr>${gain.join('')}
+    </table>
+    <h3>능력치 1 올리는 데 필요한 경험치</h3>
+    <p class="dim">${R.expNeedBase} + 지금 능력치 × ${R.expNeedPer} · 최대 ${R.statMax}</p>
+    <table class="oddsTable meritTable"><tr><th>능력치</th><th class="num">필요</th><th>능력치</th><th class="num">필요</th></tr>${need.join('')}</table></div>
+    <div class="modalBtns">${back ? `<button id="expBack" class="main">◀ ${backName}로</button>` : '<button data-close class="main">닫기</button>'}</div>`, box => {
+    if (back) box.querySelector('#expBack').onclick = back;
   });
   $('#modalBox').classList.add('wideBox');
 }

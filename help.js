@@ -52,15 +52,8 @@ function helpTopics() {
       { id: 'troops', title: '병력 상한과 징병량', keys: ['최대 병력', '병력 상한', '징병량'], body: `${ul([
         `<b>최대 병력</b> = 세 능력치 평균 × ${R.statV1.troopsPerAvg} - ${fmt(-R.statV1.troopsBase)}${R.statV1.meritTroops ? ` + 명성 × ${R.statV1.meritTroops} (명성으로 느는 몫은 최대 ${fmt(R.statV1.meritTroopsMax)})` : ''}.`,
         `<b>징병 1번</b>에 ${fmt(R.statV1.draftBase)} + 통솔 × ${R.statV1.draftPer.min}~${R.statV1.draftPer.max}명이 모이고 (무력·지력은 상관없어요), 명성 ${fmt(Math.round(1 / R.draftPerMerit))}마다 1명이 더 와요.`])}`, related: ['army.draft'] },
-      { id: 'exp', title: '경험치와 성장', keys: ['경험치', '성장', '레벨업', '수련'], body: `<p>행동하면 관련 능력치의 <b>경험치</b>가 쌓이고, 다 차면 그 능력치가 1 올라요. 필요한 경험치는 ${R.expNeedBase} + 지금 능력치 × ${R.expNeedPer}예요.</p>`
-        + table(['행동', '경험치'], [
-          ['내정', `그 내정의 능력치 +${R.statExp.domestic} (최대치에서 하면 +${R.fullDev.exp})`],
-          ['징병·모병', `통솔 +${R.statExp.draft}`],
-          ['싸움 (출진·수비·약탈)', `병종의 능력치 +${R.statExp.battle}, 적 장수 부대를 물리치면 하나마다 +${R.statExp.win}`],
-          ['성 점령·거병', `통솔 +${R.statExp.capture}`],
-          ['계략 (파괴·유언·첩보)', `지력 +${PLOT.exp} (실패해도 +${PLOT.failExp})`],
-          ['단기접전 승리·돌격·책략', `무력 +${R.duel.exp}·무력 +${R.charge.statExp}·지력 +${R.scheme.statExp}`],
-          ['승급·증축', `병종 능력치 +${T2.upExp}·세 능력치 모두 +${R.expand.exp[1]}~${R.expand.exp[3]}`]]),
+      { id: 'exp', title: '경험치와 성장', keys: ['경험치', '성장', '레벨업', '수련', '경험치표'], body: `<p>행동하면 관련 능력치의 <b>경험치</b>가 쌓이고, 다 차면 그 능력치가 1 올라요. 필요한 경험치는 ${R.expNeedBase} + 지금 능력치 × ${R.expNeedPer}예요.</p>`
+        + `<p>행동마다 얻는 경험치와 능력치별 필요 경험치는 ${tbl('exp', '경험치표')}에서 볼 수 있어요.</p>`,
         detail: `<p><b>성장 보너스</b>: 시즌 ${CU.afterTurn}턴이 지나면, 명성 ${CU.minMerit} 이상 장수끼리 능력치 합(장비·보물 제외)을 비교해서 낮은 쪽이 경험치를 더 받아요.</p>`
           + table(['능력치 합 순위', '경험치'], CU.tiers.map(([p, m], i) => [`하위 ${i ? pct(CU.tiers[i - 1][0]) + '~' : ''}${pct(p)}%`, `×${m}`])), related: [] },
       { id: 'fame', title: '명성', keys: ['명성', '공적', '명성표'], body: `<p>장수의 활동과 업적을 나타내는 점수예요. 명령을 하거나 싸우면 쌓이고, 하야·약탈 같은 일로 줄어요. ${tbl('merit', '명성표')}</p>`
@@ -346,6 +339,7 @@ function helpBindLinks(box) {
   box.querySelectorAll('[data-table]').forEach(b => { b.onclick = () => {
     const at = helpNow ? helpNow() : { target: -1 }, ret = () => helpShow(at.target, at), k = b.dataset.table;
     if (k === 'merit') meritTableDialog(ret, '도움말');
+    else if (k === 'exp') expTableDialog(ret, '도움말');
     else if (k === 'trait') traitOddsDialog(ret, '도움말');
     else exploreOddsDialog(ret, '도움말로', k === 'explore-ronin' ? 'ronin' : 'normal');
   }; });
@@ -358,6 +352,7 @@ function helpLibrary(back) {
     <div class="helpIndex helpLib">
       <button data-lib="trait"><span class="hiIc">🎲</span><span class="hiT">특성 확률표</span></button>
       <button data-lib="merit"><span class="hiIc">🏅</span><span class="hiT">명성표</span></button>
+      <button data-lib="exp"><span class="hiIc">📈</span><span class="hiT">경험치표</span></button>
       <button data-lib="explore"><span class="hiIc">🔍</span><span class="hiT">탐색 확률표</span></button>
     </div>
     <div class="modalBtns"><button id="libBack" class="main">◀ 도움말로</button></div>`, box => {
@@ -366,6 +361,7 @@ function helpLibrary(back) {
       const k = b.dataset.lib;
       if (k === 'trait') traitOddsDialog(again, '자료실');
       else if (k === 'merit') meritTableDialog(again, '자료실');
+      else if (k === 'exp') expTableDialog(again, '자료실');
       else exploreOddsDialog(again, '자료실로');
     }; });
   });
