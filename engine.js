@@ -831,7 +831,8 @@ function fillOrders(g, order) {
     if (g.queue[i]) continue;
     if (order.cmd === 'levy' && gTrait(g).levy && levyBlocked(g, i)) continue;
     if (order.cmd === 'train' && trainBlocked(g, i)) continue; // 수련도 쿨타임이 끝난 칸에만 (2026-12-10) // 갈취는 쿨타임이 끝난 칸에만 채운다
-    if (order.cmd === 'attack' && attackBlocked(g, i, order.to)) continue; // 출진도 쿨타임이 끝난 칸에만 채운다    const why = setOrder(g, i, order);
+    if (order.cmd === 'attack' && attackBlocked(g, i, order.to)) continue; // 출진도 쿨타임이 끝난 칸에만 채운다
+    const why = setOrder(g, i, order); // 2026-12-10: 주석 뒤에 붙어 실행이 안 되던 줄 (2026-11-28부터) 고침
     if (why) return why;
   }
   return '';
