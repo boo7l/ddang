@@ -2388,7 +2388,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261210215559&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261210223323&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2398,7 +2398,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261210215559&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261210223323&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2408,7 +2408,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261210215559&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261210223323&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -4177,7 +4177,7 @@ const KEY_ACTIONS = [ // [이름, 기본 키, 그룹]
   ['draft', '징병', 'KeyA', '군사'], ['attack', '출진', 'KeyS', '군사'], ['move', '이동', 'KeyD', '군사'], ['siege', '병기', 'KeyF', '군사'],
   ['destroy', '파괴', 'KeyT', '계략'], ['rumor', '유언', 'KeyY', '계략'], ['spy', '첩보', 'KeyU', '계략'], ['plotExtra', '추가 명령', 'KeyI', '계략'], // 2026-12-07 기획자: 계략 추가 명령 = 요술 (보물)
   ['train', '수련', 'KeyG', '기타'], ['gift', '증여', 'KeyH', '기타'], ['buyFood', '군량 구매', 'KeyK', '기타'], ['transport', '군량 수송', 'KeyJ', '기타'], ['expand', '증축', 'KeyB', '기타'], ['extra', '추가 명령', 'KeyN', '기타'], /* 2026-12-10 기획자: 수련 G·증여 H·군량 구매 K·수송 J·증축 B·추가 N (단추 순서, 음악은 M 그대로) */ /* 2026-11-28 기획자: 기타 GHJKL = 단추 순서 (군량 구매·수송·증여·증축·추가 명령) */ // 2026-11-28 기획자: 기타 GHJK (시즌 9에 없어진 탐색·수련은 단축키 항목에서 뺌) // 특성으로 생기는 명령 (지금은 갈취). 새로 생기면 EXTRA_CMDS에 넣는다
-  ['r_move', '이동', 'KeyQ', '재야'], ['r_draft', '모병', 'KeyW', '재야'], ['r_explore', '탐색', 'KeyE', '재야'], ['r_quest', '의뢰', 'KeyR', '재야'], // 재야 전용 (2026-11-25 기획자: QWERASDF, 2026-11-28 단추 순서 바꿈)
+  ['r_move', '이동', 'KeyQ', '재야'], ['r_draft', '모병', 'KeyW', '재야'], ['r_explore', '탐색', 'KeyE', '재야'], ['r_train', '수련', 'KeyR', '재야'], ['r_quest', '의뢰', 'KeyT', '재야'], // 재야 전용 (2026-11-25 기획자: QWERASDF, 2026-11-28 단추 순서 바꿈, 2026-12-10 수련 R 껴넣고 의뢰 T)
   ['r_raid', '약탈', 'KeyA', '재야'], ['r_buyFood', '군량 구매', 'KeyS', '재야'], ['r_enlist', '임관', 'KeyD', '재야'], ['r_rise', '거병', 'KeyF', '재야'],
   ['home', '내 성 보기', 'Space', '기타 화면'], ['chat', '채팅 입력', 'Slash', '기타 화면'], ['letter', '외교 서신', 'Quote', '기타 화면'], ['music', '음악 켜기·끄기', 'KeyM', '기타 화면'], // 2026-11-22 기획자
 ];
@@ -4192,7 +4192,7 @@ function loadKeys() {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEYS_KEY) || '{}') || {}; } catch (e) { /* 기본값 */ }
   // 2026-11-28 기타 키 GHJK로 바꿈: 저장된 값이 옛 기본값 그대로면 새 기본값을 쓴다 (직접 바꾼 키는 그대로)
-  const OLD_ETC = { buyFood: ['KeyG', 'KeyJ'], transport: ['KeyV', 'KeyH', 'KeyB'], expand: ['KeyJ', 'KeyK', 'KeyN'], extra: ['KeyK', 'KeyL', 'KeyM'], gift: ['KeyL', 'KeyJ'], music: ['KeyK'] }; // 2026-12-10 한 번 더 바꿈 (수련 G·증여 H·구매 K·수송 J·증축 B·추가 N, 음악 M): 옛 기본값 그대로면 새 기본값으로 // 2026-11-28 GHJKL로 한 번 더 바꿈 (증축 J→K, 추가 명령 K→L, 증여 L→J)
+  const OLD_ETC = { buyFood: ['KeyG', 'KeyJ'], transport: ['KeyV', 'KeyH', 'KeyB'], expand: ['KeyJ', 'KeyK', 'KeyN'], extra: ['KeyK', 'KeyL', 'KeyM'], gift: ['KeyL', 'KeyJ'], music: ['KeyK'], r_quest: ['KeyR'] }; // 2026-12-10 재야 수련 R 껴넣음 → 의뢰가 옛 기본값 R이면 T로 // 2026-12-10 한 번 더 바꿈 (수련 G·증여 H·구매 K·수송 J·증축 B·추가 N, 음악 M): 옛 기본값 그대로면 새 기본값으로 // 2026-11-28 GHJKL로 한 번 더 바꿈 (증축 J→K, 추가 명령 K→L, 증여 L→J)
   for (const [id, olds] of Object.entries(OLD_ETC)) if (olds.includes(saved[id])) delete saved[id];
   KEYMAP = Object.fromEntries(KEY_ACTIONS.map(([id, , def]) => [id, id in saved ? saved[id] : def]));
 }
