@@ -1694,7 +1694,7 @@ function siegeAttack(g, att, from, to, mark, f) {
   const base = captured ? RULES.merit.win : RULES.merit.lose;
   const eventMerit = (att.duelWins || 0) * RULES.merit.duel + (att.schemes || 0) * RULES.merit.scheme + (att.charges || 0) * RULES.merit.charge; // 단기접전 승리·책략·돌격 명성 (2026-10-28, 돌격 2026-11-03)
   const meritText = `명성 +${addMerit(g, base + hitMerit + wallMerit + eventMerit)}`; // 합계만 적는다 (한 턴 최대 100)
-  if (captured) { const rc = recaptured(to, g.faction), got = earnGold(g, Math.floor(RULES.battleReward * (rc ? RULES.recaptureGold.rate : 1))); lines.push({ a: `${g.name} 보상: 금 +${got}${rc ? ' (주고받은 성이라 절반)' : ''} · ${meritText}` }); captureTreasure(g, to, lines); } // 함락 보물 1% (2026-11-14, 시즌 7)
+  if (captured) { const rc = recaptured(to, g.faction), got = earnGold(g, Math.floor(RULES.battleReward * (rc ? RULES.recaptureGold.rate : 1))); lines.push({ a: `${g.name} 보상: 금 +${got}${rc ? ' (주고받은 성이라 절반)' : ''} · ${meritText}` }); captureTreasure(g, to, lines); capturePouch(g, to, lines); } // 함락 보물 1% (2026-11-14, 시즌 7)
   else lines.push({ a: `${g.name} ${meritText}` });
   for (const [x, dealt] of dealtBy) {
     const m = Math.floor(dealt / RULES.meritPerKill) + (eventBy.get(x) || 0);
@@ -1766,6 +1766,13 @@ function pickTreasure(free) {
 }
 // 함락 보물 (2026-11-14, 시즌 7): 적 성을 함락한 장수가 captureRate(1%)로 그 성 보물고에서 주인 없는 보물을 찾는다.
 // 탐색 보물과 같은 규칙: 보물이 없으면 바로 갖고 전체 알림, 이미 있으면 바꿀지 팔지 고른다, 고르는 중이거나 남은 보물이 없으면 아무 일 없음
+// 함락 특성 주머니 (2026-12-10 기획자, 시즌 9부터 2%): 탐색 주머니와 같다. 아직 열지 않은 주머니가 있으면 나오지 않는다
+function capturePouch(g, city, lines) {
+  if (!RULES.capturePouch || g.traitFound || Math.random() >= RULES.capturePouch) return;
+  g.traitFound = drawTraits(g.trait ? [g.trait] : [], null);
+  g.traitFoundRerolls = TRAIT_REROLLS;
+  lines.push({ a: `👝 ${city.name} 관아에서 비단 주머니를 찾았다! 특성 3장 중 하나로 바꿀 수 있다. (장수 창에서 열어 보세요)` });
+}
 function captureTreasure(g, city, lines) {
   if (!TREASURE_RULES.captureRate || Math.random() >= TREASURE_RULES.captureRate || g.treasureFound) return;
   const free = freeTreasureNames();
