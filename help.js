@@ -219,7 +219,7 @@ function helpTopics() {
     ] },
     { id: 'plot', icon: '🎭', title: '계략', blurb: '유언·파괴·첩보', subs: [ // 2026-12-06 기획자: 섹션 이름 '계략', 유언·파괴 → 첩보 (첩자 색출은 첩보 안으로)
       { id: 'plots', title: '유언·파괴', keys: ['계략', '파괴', '유언', '대성공'], body: table(['계략', '대상', '효과'], [
-        ['<b>유언</b>', '이웃 적 성', `치안·농업·상업 각각 -(지력 × ${PLOT.rumor.peacePerInt[0]}~${PLOT.rumor.peacePerInt[1]})`],
+        ['<b>유언</b>', '이웃 적 성', (PLOT.rumor.peacePerInt[0] === PLOT.rumor.devPerInt[0] && PLOT.rumor.peacePerInt[1] === PLOT.rumor.devPerInt[1] ? `치안·농업·상업 각각 -(지력 × ${PLOT.rumor.peacePerInt[0]}~${PLOT.rumor.peacePerInt[1]})` : `치안 -(지력 × ${PLOT.rumor.peacePerInt[0]}~${PLOT.rumor.peacePerInt[1]}), 농업·상업 각각 -(지력 × ${PLOT.rumor.devPerInt[0]}~${PLOT.rumor.devPerInt[1]})`)],
         ['<b>파괴</b>', '이웃 적 성', `방어 -(지력 × ${PLOT.destroy.wallPerInt[0]}~${PLOT.destroy.wallPerInt[1]})`]])
         + ul([`금 ${R.myGoldCost.plot}. 지력에 따른 성공률`, `가끔 <b>대성공</b>: 효과 ×${PLOT.critMul}.`, '동맹 세력에는 쓸 수 없어요.']),
         detail: `<p>성공률 = ${pct(PLOT.successRate(0))}% + 지력 ÷ ${Math.round(1 / (PLOT.successRate(1) - PLOT.successRate(0)))} (최대 90%). 성공했을 때 대성공 확률 = 지력 ÷ ${Math.round(1 / PLOT.critRate(1))}. 수도는 적 계략 성공률 -${pct(CP.plotResist)}%p.</p>`, related: [] },
