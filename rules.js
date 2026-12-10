@@ -860,7 +860,7 @@ const RONIN_EXPLORE = [
   { key: 'bandit', get weight() { return seasonNow() >= 9 ? 10 : 8; }, goldMinRate: 0.10, goldMaxRate: 0.15 },
   { key: 'pouch', weight: 6 }, // 2026-11-19 기획자: 7 → 6 (SSR이 너무 많음)
   { key: 'treasure', get weight() { return seasonNow() >= 9 ? 4 : 3; } },
-  { key: 'troops', get weight() { return seasonNow() >= 9 ? 10 /* 2026-11-29 5 → 10 */ : 0; }, min: 1500, max: 3000, ronin: true }, // 재야 의병 합류 (시즌 9, 재야 모병이 생겨서): 1티어로, 넘치면 돌려보냄 (수비대 없음)
+  { key: 'troops', get weight() { return seasonNow() >= 9 ? 10 /* 2026-11-29 5 → 10 */ : 0; }, get min() { return seasonNow() >= 9 ? 1000 : 1500; } /* 2026-12-10 기획자: 1,000~3,000 */, max: 3000, ronin: true }, // 재야 의병 합류 (시즌 9, 재야 모병이 생겨서): 1티어로, 넘치면 돌려보냄 (수비대 없음)
 ];
 function rollExplore(list = EXPLORE) {
   let r = Math.random() * list.reduce((s, e) => s + e.weight, 0);
