@@ -1269,6 +1269,8 @@ function trainLockStat(p, i) {
 }
 function trainDialog() {
   const p = me(), xp = k => (p.statExp && p.statExp[k]) || 0;
+  const cool = trainBlocked(p, slot); // 수련 쿨타임 (2026-12-10, 시즌 9)
+  if (cool) { alert(cool); return; }
   const lockStat = trainLockStat(p, slot);
   if (trainLock && lockStat) { reserve({ cmd: 'train', stat: lockStat }); return; }
   const opts = STATS.map(st => `<label class="opt"><input type="radio" name="tgt" value="${st.key}"${p.stats[st.key] >= RULES.statMax ? ' disabled' : ''}>
@@ -1276,8 +1278,8 @@ function trainDialog() {
       <span class="r">${bar(xp(st.key), expNeed(p.stats[st.key]))} <span class="dim">${xp(st.key)}/${expNeed(p.stats[st.key])}</span></span></label>`).join('');
   const trainFoot = traitOf(p.faction).freeTrain ? `<span class="costLine">금 들지 않음 <span class="dim">(${esc(traitOf(p.faction).name)})</span></span>` : costLine('금', RULES.myGoldCost.train, p.gold);
   const nth = ((p.record || {}).n_train || 0) + p.queue.slice(0, slot).filter(o => o && o.cmd === 'train').length + 1; // 이 칸의 수련이 이번 시즌 몇 번째인지 (앞에 예약한 수련까지 센다)
-  const effLine = seasonNow() >= RULES.trainDecay.fromSeason ? `<p class="trainEff">이번 시즌 <b>${nth}번째</b> 수련 · 효율 <b>${Math.round(trainEff(nth) * 100)}%</b> <span class="dim">(50번째까지 100%, 그 뒤 10번마다 10%씩 줄어 40%까지)</span></p>` : ''; // 수련 효율 (시즌 8부터, 2026-11-16 기획자)
-  pickDialog('수련', `<p>능력치 하나를 골라 경험치를 집중해서 쌓습니다 (한 번에 ${RULES.statExp.train.min}~${RULES.statExp.train.max}). 경험치가 다 차면 그 능력치가 1 올라요.</p>${effLine}`, opts, '예약', v => {
+  const effLine = RULES.trainCool ? `<p class="trainEff">${RULES.trainCool}턴에 한 번 · 명성은 없어요</p>` : seasonNow() >= RULES.trainDecay.fromSeason ? `<p class="trainEff">이번 시즌 <b>${nth}번째</b> 수련 · 효율 <b>${Math.round(trainEff(nth) * 100)}%</b> <span class="dim">(50번째까지 100%, 그 뒤 10번마다 10%씩 줄어 40%까지)</span></p>` : ''; // 수련 효율 (시즌 8부터, 2026-11-16 기획자)
+  pickDialog('수련', `<p>능력치 하나를 골라 경험치를 집중해서 쌓습니다 (한 번에 ${(isRonin(p) ? RULES.ronin.train : RULES.statExp.train).min}~${(isRonin(p) ? RULES.ronin.train : RULES.statExp.train).max}). 경험치가 다 차면 그 능력치가 1 올라요.</p>${effLine}`, opts, '예약', v => {
       trainLock = true; // 수련을 한 번 하면 능력 고정을 자동으로 켠다 (2026-11-14 기획자, 징병과 같이)
       try { localStorage.setItem(TRAIN_STAT_KEY, v); localStorage.setItem(TRAIN_LOCK_KEY, '1'); } catch (e) { /* 이번만 */ }
       reserve({ cmd: 'train', stat: v });
@@ -2386,7 +2388,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261210204033&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261210205723&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2396,7 +2398,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261210204033&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261210205723&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2406,7 +2408,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261210204033&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261210205723&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -2869,6 +2871,7 @@ function expTableDialog(back = null, backName = '도움말') {
     sec('🏘 내정 · 군사'),
     row('내정', '+' + X.domestic, `농업·상업 → 지력 · 축성 → 무력 · 치안 → 통솔${F && seasonNow() >= F.fromSeason && F.exp !== X.domestic ? ` · 최대치에서 하면 +${F.exp}` : ''}`),
     row('징병 · 모병', '+' + X.draft, '통솔'),
+    cmdOn('train') ? row('수련', `+${X.train.min}~${X.train.max}`, `고른 능력치 · 금 ${RULES.myGoldCost.train}${RULES.trainCool ? ` · ${RULES.trainCool}턴에 한 번` : ''}`) : '',
     seasonNow() >= 9 ? row('승급 (정예 병종)', '+' + R.tier2.upExp, '병종의 능력치') : '',
     row('증축', exKeys.map(k => '+' + ex[k]).join(' / '), `세 능력치 모두 · ${exKeys.map(k => gName[k]).join(' / ')}`),
     sec('⚔ 전투'),
@@ -3560,7 +3563,7 @@ function renderCommands() {
   const plot = [btn('destroy', '파괴', '방어 낮추기'), btn('rumor', '유언', '치안 낮추기'), btn('spy', '첩보', '적 성 엿보기'),
     hasSorcery(p) ? btn('sorcery', '요술', sorceryBlocked(p, slot) ? COOL : `금 ${RULES.sorcery.gold}`) : ''].join(''); // 보물 태평요술서 (2026-12-07)
   const etc = [btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`),
-    btn('train', '수련', trainLock && lockStat ? `${statName(lockStat)} 고정` : '능력치 경험'), btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`), btn('transport', '군량 수송', '가져오기·보내기'), btn('gift', '증여', giftBlocked(p, slot) ? COOL : '금·보물'), // 증여 (2026-11-28, 시즌 9부터)
+    btn('train', '수련', trainBlocked(p, slot) ? COOL : trainLock && lockStat ? `${statName(lockStat)} 고정` : '능력치 경험'), btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`), btn('transport', '군량 수송', '가져오기·보내기'), btn('gift', '증여', giftBlocked(p, slot) ? COOL : '금·보물'), // 증여 (2026-11-28, 시즌 9부터)
     // 증축 (2026-11-08): 늘 보인다 (눌러서 조건·비용·보상을 언제든 볼 수 있게). 조건이 안 되면 흐리게, 예약은 확인 창에서 막는다
     (() => { const ok = at.faction === p.faction && expandReady(at), can = at.faction === p.faction && at.grade < expandTop(at); return btn('expand', '증축', ok ? `금 ${fmt(RULES.expand.cost[at.grade])}` : at.grade >= 4 ? '수도' : at.grade >= expandTop(at) ? '대도시' : '조건 부족', !can); })(), // 2026-11-16: 시즌 8부터 대도시 → 수도 (세력당 하나) // 2026-11-15 기획자: 조건이 모자라도 예약은 된다 (실행하는 턴에 확인)
     gTrait(p).levy ? btn('levy', '갈취', levyBlocked(p, slot) ? COOL : `금 ${levyRange(p).map(fmt).join('~')}`) : '', // 개인 특성 이게 일상이야
@@ -3583,7 +3586,7 @@ function renderCommands() {
     <p class="sub">${dateText(S.turn + 1 + slot)} (${fmtClock(slotTime(slot))}) 에 넣을 명령 <span class="dim atCity">(${esc(at.name)}에서)</span></p>
     <p class="dim small">임관하려면 들어갈 세력의 성으로 가서 [임관]을 쓰세요.</p>
     <div class="cmds cg-etc">
-      ${btn('move', '이동', '')}${roninArmyOn() ? btn('draft', '모병', `금 ${RULES.myGoldCost.draft}`) : ''}${btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`)}${btn('train', '수련', `경험 ${RULES.ronin.train.min}~${RULES.ronin.train.max}`)}${btn('quest', '의뢰', `금 +${RULES.ronin.quest[0]}~${RULES.ronin.quest[1]}`)}${btn('raid', '약탈', `명성 -${RULES.raid.merit}`)}${roninArmyOn() ? btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`) : ''}${(() => { const here = cityById(p.city); return btn('enlist', '임관', here && here.faction ? esc(factionById(here.faction).name) : '빈 땅'); })()}${btn('rise', '거병', `금 ${fmt(RULES.rise.gold)}`)}
+      ${btn('move', '이동', '')}${roninArmyOn() ? btn('draft', '모병', `금 ${RULES.myGoldCost.draft}`) : ''}${btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`)}${btn('train', '수련', trainBlocked(p, slot) ? COOL : `경험 ${RULES.ronin.train.min}~${RULES.ronin.train.max}`)}${btn('quest', '의뢰', `금 +${RULES.ronin.quest[0]}~${RULES.ronin.quest[1]}`)}${btn('raid', '약탈', `명성 -${RULES.raid.merit}`)}${roninArmyOn() ? btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`) : ''}${(() => { const here = cityById(p.city); return btn('enlist', '임관', here && here.faction ? esc(factionById(here.faction).name) : '빈 땅'); })()}${btn('rise', '거병', `금 ${fmt(RULES.rise.gold)}`)}
     </div>
     <div class="qBtnsM">${qBtns}</div>
 ` : `

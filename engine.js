@@ -452,7 +452,7 @@ const meritRanking = () => allGenerals()
 // 기능 스위치가 꺼진 명령인지
 const FEATURE_OF = { tech: 'tech', siege: 'siege', spy: 'spy', explore: 'explore', shop: 'shop', buy: 'shop' };
 // 시즌 9부터 없어진 명령 (2026-11-23): 수련은 모두, 탐색은 재야만 남김. g가 없으면 일반 장수로 본다
-const cmdGone = (cmd, g) => (cmd === 'raid' && seasonNow() < RULES.raid.fromSeason) || (cmd === 'rise' && seasonNow() < RULES.rise.fromSeason) || (cmd === 'gift' && seasonNow() < RULES.gift.fromSeason) || (seasonNow() >= RULES.s9cmd.fromSeason && (cmd === 'train' || (cmd === 'explore' && !isRonin(g)))); // 약탈·거병은 시즌 9부터 (2026-11-25)
+const cmdGone = (cmd, g) => (cmd === 'raid' && seasonNow() < RULES.raid.fromSeason) || (cmd === 'rise' && seasonNow() < RULES.rise.fromSeason) || (cmd === 'gift' && seasonNow() < RULES.gift.fromSeason) || (seasonNow() >= RULES.s9cmd.fromSeason && cmd === 'explore' && !isRonin(g)) /* 2026-12-10: 수련은 시즌 9에 다시 */; // 약탈·거병은 시즌 9부터 (2026-11-25)
 const cmdOn = (cmd, g) => (!FEATURE_OF[cmd] || RULES.features[FEATURE_OF[cmd]]) && !cmdGone(cmd, g);
 // 뽑을 수 있는 특성 (시즌마다 off로 빠지는 것 제외, 2026-11-23)
 const traitIds = () => Object.keys(GENERAL_TRAITS).filter(k => !GENERAL_TRAITS[k].off);
@@ -759,6 +759,14 @@ function sorceryBlocked(g, i) {
   if (g.queue.some((o, j) => j !== i && o && o.cmd === 'sorcery' && Math.abs(i - j) < cd)) return `요술은 ${cd}턴에 한 번이라, 앞뒤 ${cd - 1}칸 안에 요술이 있으면 넣을 수 없어요.`;
   return '';
 }
+// 수련을 i번 칸에 넣을 수 없는 이유 (2026-12-10 기획자, 시즌 9): 쿨타임 RULES.trainCool턴. 요술과 같은 방식
+function trainBlocked(g, i) {
+  const cd = RULES.trainCool;
+  if (!cd) return '';
+  if (g.trainTurn && g.trainTurn + cd > S.turn + 1 + i) return `수련은 ${cd}턴에 한 번이라 이 칸에는 넣을 수 없어요. (${dateOf(g.trainTurn + cd).month}월 칸부터 가능)`;
+  if (g.queue.some((o, j) => j !== i && o && o.cmd === 'train' && Math.abs(i - j) < cd)) return `수련은 ${cd}턴에 한 번이라, 앞뒤 ${cd - 1}칸 안에 수련이 있으면 넣을 수 없어요.`;
+  return '';
+}
 // 증여를 i번 칸에 넣을 수 없는 이유 (2026-11-28): 주는 쪽 쿨타임 RULES.gift.cooldown턴. 갈취와 같은 방식
 function giftBlocked(g, i) {
   const cd = RULES.gift.cooldown;
@@ -799,6 +807,7 @@ function setOrder(g, i, order) {
   if (order && (!COMMANDS[order.cmd] || !cmdOn(order.cmd, g))) return '쓸 수 없는 명령이에요.'; // 2026-11-25: g를 넘겨야 재야 탐색(시즌 9)이 막히지 않는다
   if (order && order.cmd === 'levy') { const why = levyBlocked(g, i); if (why) return why; }
   if (order && order.cmd === 'gift') { const why = giftBlocked(g, i); if (why) return why; }
+  if (order && order.cmd === 'train') { const why = trainBlocked(g, i); if (why) return why; } // 수련 쿨타임 (2026-12-10)
   if (order && order.cmd === 'sorcery') { if (!hasSorcery(g)) return '태평요술서가 있어야 요술을 쓸 수 있어요.'; const why = sorceryBlocked(g, i); if (why) return why; } // 요술 (2026-12-07) // 증여 쿨타임 (2026-11-28)
   if (order && order.cmd === 'attack') { const why = attackBlocked(g, i, order.to); if (why) return why; }
   if (order && order.cmd === 'attack') { const to = cityById(order.to), pt = to && riseProtected(to.faction), pm = riseProtected(g.faction); if (pm) return `우리 세력은 거병 보호 중이라 ${pm}턴 동안 출진할 수 없어요.`; if (pt) return `${factionById(to.faction).name} 세력은 거병 보호 중이라 ${pt}턴 동안 공격할 수 없어요.`; if (to && to.faction !== g.faction && openProtected(to.faction, S.turn + 1 + i)) return openProtectText(); } // 거병 보호 (2026-11-25) · 시즌 시작 보호 (2026-11-26, 이 칸이 실행되는 턴 기준)
@@ -820,7 +829,8 @@ function fillOrders(g, order) {
   if (!order || order.cmd === 'expand' || order.cmd === 'rise' || order.cmd === 'gift' || order.cmd === 'sorcery') return '채울 수 없는 명령이에요.'; // 요술도 (2026-12-07) // 증여도 (2026-11-28) // 증축은 한 번만 (2026-11-08) · 거병도 (2026-11-25)
   for (let i = 0; i < RULES.queueSize; i++) {
     if (g.queue[i]) continue;
-    if (order.cmd === 'levy' && gTrait(g).levy && levyBlocked(g, i)) continue; // 갈취는 쿨타임이 끝난 칸에만 채운다
+    if (order.cmd === 'levy' && gTrait(g).levy && levyBlocked(g, i)) continue;
+    if (order.cmd === 'train' && trainBlocked(g, i)) continue; // 수련도 쿨타임이 끝난 칸에만 (2026-12-10) // 갈취는 쿨타임이 끝난 칸에만 채운다
     if (order.cmd === 'attack' && attackBlocked(g, i, order.to)) continue; // 출진도 쿨타임이 끝난 칸에만 채운다    const why = setOrder(g, i, order);
     if (why) return why;
   }
@@ -2099,6 +2109,7 @@ function runTrain(g, o) {
   const st = STATS.find(s => s.key === o.stat);
   if (!st) return '없는 능력치';
   if (g.stats[o.stat] >= RULES.statMax) return `${josa(st.name, '이가')} 이미 최대`;
+  if (RULES.trainCool && g.trainTurn && g.trainTurn + RULES.trainCool > S.turn) return `수련은 ${g.trainTurn + RULES.trainCool - S.turn}턴 뒤에 다시 할 수 있음`; // 2026-12-10
   const free = traitOf(g.faction).freeTrain; // 왕랑: 수련에 금이 들지 않는다
   const why = free ? '' : pay(g, 'train');
   if (why) return why;
@@ -2106,7 +2117,8 @@ function runTrain(g, o) {
   const TR = isRonin(g) ? RULES.ronin.train : RULES.statExp.train; // 재야는 50~70 (2026-11-16)
   const gain = traitExp(g, o.stat, Math.round(randInt(TR.min, TR.max) * (1 + (traitOf(g.faction).trainExp || 0) + (gTrait(g).trainExp || 0)) * eff)); // 왕랑: 수련 경험치 +20%, 학구열 +10%
   const up = addStatExp(g, o.stat, gain);
-  addLog(g, `${st.name} 수련: 경험 +${gain}` + (seasonNow() >= RULES.trainDecay.fromSeason ? `(${nth}번째 · 효율 ${Math.round(eff * 100)}%)` : '') + (free ? '' : ` · 내 금 -${RULES.myGoldCost.train}`) +
+  if (RULES.trainCool) g.trainTurn = S.turn; // 쿨타임 (2026-12-10)
+  addLog(g, `${st.name} 수련: 경험 +${gain}` + (seasonNow() >= RULES.trainDecay.fromSeason && seasonNow() <= RULES.trainDecay.until ? `(${nth}번째 · 효율 ${Math.round(eff * 100)}%)` : '') + (free ? '' : ` · 내 금 -${RULES.myGoldCost.train}`) +
     (up ? ` · ★ ${josa(st.name, '이가')} 올랐다! (${g.stats[o.stat]})` : ` (${g.statExp[o.stat]}/${expNeed(g.stats[o.stat])})`));
   return '';
 }

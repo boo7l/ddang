@@ -53,6 +53,7 @@ function helpTopics() {
         `<b>최대 병력</b> = 세 능력치 평균 × ${R.statV1.troopsPerAvg} - ${fmt(-R.statV1.troopsBase)}${R.statV1.meritTroops ? ` + 명성 × ${R.statV1.meritTroops} (명성으로 느는 몫은 최대 ${fmt(R.statV1.meritTroopsMax)})` : ''}.`,
         `<b>징병 1번</b>에 ${fmt(R.statV1.draftBase)} + 통솔 × ${R.statV1.draftPer.min}~${R.statV1.draftPer.max}명이 모이고 (무력·지력은 상관없어요), 명성 ${fmt(Math.round(1 / R.draftPerMerit))}마다 1명이 더 와요.`])}`, related: ['army.draft'] },
       { id: 'exp', title: '경험치와 성장', keys: ['경험치', '성장', '레벨업', '수련', '경험치표'], body: `<p>행동하면 관련 능력치의 <b>경험치</b>가 쌓이고, 다 차면 그 능력치가 1 올라요. 필요한 경험치는 ${R.expNeedBase} + 지금 능력치 × ${R.expNeedPer}예요.</p>`
+        + (cmdOn('train') ? `<p><b>수련</b>은 능력치 하나를 골라 경험치 ${R.statExp.train.min}~${R.statExp.train.max}을 쌓아요. 금 ${R.myGoldCost.train}${R.trainCool ? `, ${R.trainCool}턴에 한 번` : ''}이고 명성은 없어요.</p>` : '')
         + `<p>행동마다 얻는 경험치와 능력치별 필요 경험치는 ${tbl('exp', '경험치표')}에서 볼 수 있어요.</p>`,
         detail: `<p><b>성장 보너스</b>: 시즌 ${CU.afterTurn}턴이 지나면, 명성 ${CU.minMerit} 이상 장수끼리 능력치 합(장비·보물 제외)을 비교해서 낮은 쪽이 경험치를 더 받아요.</p>`
           + table(['능력치 합 순위', '경험치'], CU.tiers.map(([p, m], i) => [`하위 ${i ? pct(CU.tiers[i - 1][0]) + '~' : ''}${pct(p)}%`, `×${m}`])), related: [] },
