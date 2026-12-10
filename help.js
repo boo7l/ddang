@@ -203,9 +203,10 @@ function helpTopics() {
         '같은 턴에 두 성이 <b>서로를 향해 출진</b>하면 들판에서 먼저 1:1로 맞붙어요 (예약 순서대로).',
         `성벽이 없어 양쪽 모두 공격하는 쪽으로 싸워요. 야전을 다 이기면 남은 합으로 상대 성을 공격해요 (합쳐 ${R.roundsMax}합).`,
         '55도발·병기·설득민수·관통맨은 야전에서 통하지 않아요.']), related: [] },
-      { id: 'capture', title: '공성과 점령', keys: ['공성', '성벽', '점령', '함락'], body: ul([
+      { id: 'capture', title: '공성과 점령', keys: ['공성', '성벽', '점령', '함락', '함락 보상'], body: ul([
         `수비 부대를 다 쓰러뜨리면 성벽을 공격해요. 남은 병력의 ${pct(R.siegeRate.min)}~${pct(R.siegeRate.max)}%만큼 방어를 깎고, 그 ${R.siegeLossMax > R.siegeLoss ? `${R.siegeLoss}~${R.siegeLossMax}` : R.siegeLoss}배의 병력을 잃어요.`,
-        `<b>방어가 0이 되면 점령</b>. 점령한 장수는 금 ${fmt(R.battleReward)}을 받아요 (${R.recaptureGold.turns}턴 안에 주인이 바뀐 성이면 절반).`]),
+        `<b>방어가 0이 되면 점령</b>. 점령한 장수는 금 ${fmt(R.battleReward)}을 받아요 (${R.recaptureGold.turns}턴 안에 주인이 바뀐 성이면 절반).`,
+        `적 성을 점령하면 낮은 확률로 <b>보물</b>이나 <b>특성 주머니</b>를 얻어요.`]),
         detail: ul([`점령한 성은 군량이 ${pct(R.captureKeep.min)}~${pct(R.captureKeep.max)}%만 남고(최소 ${fmt(R.captureFoodMin)}), 농업·상업·치안이 깎이고, 방어는 ${grades.slice(0, 3).map(k => `${gName[k]} ${R.captureWall[k]}`).join('·')}로 다시 세워져요.`, `${R.captureRepeatTurns}턴 안에 다시 함락된 성은 농업·상업이 덜 깎여요.`]), related: [] },
       { id: 'skill', title: '전투 기술', keys: ['단기접전', '책략', '돌격', '일기토'], body: ul([
         `<b>단기접전</b>: 양쪽 무력 ${R.duel.minWar} 이상이면 합마다 가끔. 이긴 쪽은 피해가 없고 진 쪽만 크게 잃어요.`,
