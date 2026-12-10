@@ -909,7 +909,7 @@ function runDomestic(g, key) {
   const fullTurn = (full || peaceEv) && gain === 0; // // 이미 최대치였던 턴: 명성·경험치 절반 (시즌 9부터는 보통과 같게, 2026-11-23)
   addLog(g, fullTurn ? `${city.name}: ${VERB[key]}. ${josa(d.label, '은는')} 이미 최대치 (${max})${extra}` : `${city.name}: ${VERB[key]}. ${d.label} +${gain}${rec > 1 ? ` (복구 ×${rec})` : ''}${bes < 1 ? ` (포위 ×${bes})` : ''} (${c[key]}/${max})${extra}`);
   addMerit(g, fullTurn ? F.merit : RULES.merit.domestic);
-  gainStatExp(g, d.stat, fullTurn ? F.exp : RULES.statExp.domestic);
+  gainStatExp(g, d.stat, (fullTurn ? F.exp : RULES.statExp.domestic) + (gTrait(g).domExp || 0)); // 전문정치팀 내정 경험치 +3 (2026-12-10, 시즌 9)
   if (peaceEv && raw > 0 && gain < raw) counterSpy(g, city, (raw - gain) / raw); // 최대치 치안: 첩자 색출
   if (s9 && Math.random() < RULES.s9cmd.domExplore + (gTrait(g).exploreUp || 0)) runExplore(g, d.name); // 모든 내정 15% 탐색 이벤트 (견문 exploreUp, 2026-11-28)
   return '';
