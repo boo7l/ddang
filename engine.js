@@ -99,6 +99,31 @@ const policyFxOn = () => commanderOn() && seasonNow() >= RULES.commander.policyF
 const polNote = (u, key) => (u[key] ? ` · ${key === 'polAtk' ? `🗡 ${u.name} 방침 공격력 +` : `🛡 ${u.name} 방침 받는 피해 -`}${Math.round(u[key] * 100)}%` : ''); // 전투 기록 (2026-11-27)
 const policyFx = (fid, key, cityId) => { const P = RULES.commander.policyFx, pol = fid && S.policy && S.policy[fid]; return policyFxOn() && pol && pol[key] === cityId && S.turn >= (pol[key + 'On'] || 0) && commanderOf(fid) ? P[key] : 0; };
 const isCommander = g => !!(g && g.faction && commanderOf(g.faction) === g);
+// 직위 (2026-12-11 기획자, 시즌 9부터, RULES.rankTitle): 장수 id → 직위 이름. 재야·시즌 8 이전은 없음
+const faceStyle = g => ((FACES.find(f => f.id === g.face) || {}).style === '문관' ? '문관' : '무관');
+function rankTitles() {
+  const R = RULES.rankTitle, out = {};
+  if (!R || seasonNow() < R.fromSeason) return out;
+  const groups = {};
+  for (const g of allGenerals()) if (g.faction) (groups[g.faction + '|' + faceStyle(g)] = groups[g.faction + '|' + faceStyle(g)] || []).push(g);
+  for (const [key, list] of Object.entries(groups)) {
+    const [fid, style] = key.split('|'), cmd = commanderOf(fid);
+    // 명성 순, 같으면 이 세력에 먼저 들어온 장수 (joinedAt이 없으면 첫 임관 시각, 그다음 이 세력에 있던 턴 수가 많은 쪽)
+    const joined = g => g.joinedAt || g.firstJoin || Infinity;
+    list.sort((a, b) => (b.merit || 0) - (a.merit || 0) || joined(a) - joined(b) || ((b.factionTurns || {})[fid] || 0) - ((a.factionTurns || {})[fid] || 0));
+    const used = R.tiers.map(() => 0); // 구간마다 채운 자리 수
+    const common = R.common[style];
+    for (const g of list) {
+      if (g === cmd) { out[g.id] = '대도독'; continue; }
+      const m = g.merit || 0;
+      let t = R.tiers.findIndex(x => m >= x.min);
+      while (t >= 0 && t < R.tiers.length && used[t] >= R.tiers[t][style].length) t++; // 자리가 없으면 아래 구간으로
+      if (t >= 0 && t < R.tiers.length) out[g.id] = R.tiers[t][style][used[t]++];
+      else out[g.id] = common[Math.min(common.length - 1, Math.floor(m / R.step))];
+    }
+  }
+  return out;
+}
 const membersOf = fid => allGenerals().filter(g => g.faction === fid);
 // ===== 거병 (2026-11-25 기획자, 시즌 9부터, RULES.rise) =====
 // S.extraFactions = [{ id, name, color, by(거병한 장수 id), at(턴), protectUntil, lockUntil }]: 시즌 도중 생긴 세력. 지도 세력 목록(MAP.factions)에 extra로 덧붙인다
@@ -379,7 +404,7 @@ function joinFaction(g, fid, cityId) {
   if (cap) return `${f.name} 세력은 장수가 많아서(${cap.n}/${cap.total}명) ${dateText(RULES.joinCap.turns)}까지는 임관할 수 없어요.`;
   const picked = cityById(cityId);
   const home = picked && picked.faction === f.id ? picked : startCity(f.id);
-  g.faction = f.id;
+  g.faction = f.id; g.joinedAt = Date.now(); // joinedAt: 이 세력에 들어온 시각 (직위 동점 순서, 2026-12-11)
   g.joins = (g.joins || 0) + 1; // 세력에 들어간 횟수 (개국공신은 한 번만 들어간 장수)
   if (g.joins === 1) g.firstJoin = Date.now(); // 첫 임관 시각: 명성 1위가 동점일 때 먼저 임관한 장수가 받는다 (2026-11-02)
   delete g.fallen; // 멸망 알림은 새 세력에 들어가면 끝
@@ -1149,7 +1174,7 @@ function soleFaction() {
 function absorbInto(g, fid, near) {
   const list = near ? (near.faction === fid ? [near] : nearestOwnCities(near, fid)) : [];
   const home = list.length ? list[randInt(0, list.length - 1)] : startCity(fid);
-  g.faction = fid;
+  g.faction = fid; g.joinedAt = Date.now();
   // 저절로 들어간 것은 세력 변경으로 치지 않는다 (2026-11-22 기획자): joins를 올리지 않는다 (천통·남은 세력 하나일 때 재야 흡수, 멸망 뒤 남은 세력으로)
   delete g.fallen;
   g.city = home.id;
@@ -2487,7 +2512,7 @@ function runRise(g, o, mark) {
   S.riseCount = (S.riseCount || 0) + 1;
   applyExtraFactions();
   // 장수부터 새 세력에 넣고 (setOwner의 통일 판정 등이 장수를 보므로) 성을 차지한다
-  g.faction = fid;
+  g.faction = fid; g.joinedAt = Date.now();
   g.joins = (g.joins || 0) + 1;
   if (g.joins === 1) g.firstJoin = Date.now();
   delete g.fallen; delete g.food; delete g.leftFaction;
