@@ -101,6 +101,16 @@ const policyFx = (fid, key, cityId) => { const P = RULES.commander.policyFx, pol
 const isCommander = g => !!(g && g.faction && commanderOf(g.faction) === g);
 // 직위 (2026-12-11 기획자, 시즌 9부터, RULES.rankTitle): 장수 id → 직위 이름. 재야·시즌 8 이전은 없음
 const faceStyle = g => ((FACES.find(f => f.id === g.face) || {}).style === '문관' ? '문관' : '무관');
+// 고유 자리 목록 (2026-12-11 기획자): 구간의 가장 낮은 자리 = 구간 시작 명성, 한 자리 오를 때마다 (다음 구간 시작 - 이 구간 시작) ÷ 자리 수 (반올림).
+// 맨 위 구간(상한 없음)은 한 자리마다 topStep. 예) 고유 하 무관 10자리: 안국장군 1,000 · 진군장군 1,100 … 정로장군 1,900
+function rankSlots(style) {
+  const R = RULES.rankTitle, out = [];
+  R.tiers.forEach((t, i) => {
+    const names = t[style], n = names.length, span = i === 0 ? null : R.tiers[i - 1].min - t.min;
+    names.forEach((name, j) => { const k = n - 1 - j; out.push({ name, min: t.min + (span == null ? k * R.topStep : Math.round(k * span / n)) }); });
+  });
+  return out;
+}
 function rankTitles() {
   const R = RULES.rankTitle, out = {};
   if (!R || seasonNow() < R.fromSeason) return out;
@@ -111,14 +121,13 @@ function rankTitles() {
     // 명성 순, 같으면 이 세력에 먼저 들어온 장수 (joinedAt이 없으면 첫 임관 시각, 그다음 이 세력에 있던 턴 수가 많은 쪽)
     const joined = g => g.joinedAt || g.firstJoin || Infinity;
     list.sort((a, b) => (b.merit || 0) - (a.merit || 0) || joined(a) - joined(b) || ((b.factionTurns || {})[fid] || 0) - ((a.factionTurns || {})[fid] || 0));
-    const used = R.tiers.map(() => 0); // 구간마다 채운 자리 수
+    const slots = rankSlots(style), taken = new Set(); // 높은 자리부터, 자리마다 최소 명성
     const common = R.common[style];
     for (const g of list) {
       if (g === cmd) { out[g.id] = '대도독'; continue; }
       const m = g.merit || 0;
-      let t = R.tiers.findIndex(x => m >= x.min);
-      while (t >= 0 && t < R.tiers.length && used[t] >= R.tiers[t][style].length) t++; // 자리가 없으면 아래 구간으로
-      if (t >= 0 && t < R.tiers.length) out[g.id] = R.tiers[t][style][used[t]++];
+      const s = slots.find(x => !taken.has(x.name) && m >= x.min); // 내 명성으로 앉을 수 있는 빈자리 중 가장 높은 곳 (구간이 차면 아래 구간으로)
+      if (s) { taken.add(s.name); out[g.id] = s.name; }
       else out[g.id] = common[Math.min(common.length - 1, Math.floor(m / R.step))];
     }
   }
