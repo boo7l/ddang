@@ -584,6 +584,7 @@ function advance() {
         addLog(g, `💰 ${dateText(S.turn)} 금 수입 +${fmt(got)} (${c.name} 상업 ${cs.comm}${floorText}${capG ? ` · 수도 +${Math.round(capG * 100)}%` : ''}${cmdG ? ` · 대도독 +${Math.round(cmdG * 100)}%` : ''}${crowdPct ? ` · 정원초과로 -${crowdPct}%` : ''}${g.merit * RULES.meritIncome >= 0.01 ? ` · 명성 +${Math.floor(g.merit * RULES.meritIncome * 100)}%` : ''}${peaceIncome(cs.peace) < 1 ? ` · 낮은 치안으로 -${Math.round((1 - peaceIncome(cs.peace)) * 100)}%` : ''})`);
       }
     }
+    for (const g of allGenerals()) if (g.treasureFound && g.treasureFound.until != null && S.turn >= g.treasureFound.until) chooseFoundTreasure(g, 'sell', true); // 또 찾은 보물: 기한(TREASURE_RULES.foundTurns) 지나면 새 보물 자동 판매 (2026-12-13 기획자, 다시 켬)
     if (month === 12) runSantaGifts(); // 개인 특성 안산타의 선물 (2026-12-05, 시즌 9부터)
     // 군량 시세: 매달 RULES.foodBuy.steps 확률로 -2~+2 (4~8, 2026-11-10)
     const steps = Object.entries(RULES.foodBuy.steps); let roll = Math.random() * steps.reduce((s, [, w]) => s + w, 0), step = 0;
