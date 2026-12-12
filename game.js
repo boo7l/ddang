@@ -1406,7 +1406,8 @@ function giftDialog() {
   const p = me(), R = RULES.gift, at = cityAtSlot(p, slot);
   const cool = giftBlocked(p, slot);
   if (cool) { alert(cool); return; }
-  const mine = treasuresOf(p)[0], regift = mine ? giftRegiftLeft(p, mine, S.turn + 1 + slot) : 0, fee = mine ? giftTreasureFee(mine) : 0, poor = mine && p.gold < fee; // poor: 수수료를 낼 금이 없다 (2026-11-28)
+  const pend = p.treasureFound && TREASURES[p.treasureFound.name] ? p.treasureFound.name : null; // 고르는 중인 새 보물도 줄 수 있다 (2026-12-13 기획자)
+  const trs = [...treasuresOf(p), ...(pend ? [pend] : [])].map(n => { const fee = giftTreasureFee(n); return { n, isNew: n === pend, regift: n === pend ? 0 : giftRegiftLeft(p, n, S.turn + 1 + slot), fee, poor: p.gold < fee }; }); // poor: 수수료를 낼 금이 없다 (2026-11-28)
   const shortWhy = x => ((x.merit || 0) < R.minMerit ? `명성 ${R.minMerit} 미만` : (x.merit || 0) >= (p.merit || 0) ? '나보다 명성 높음' : giftTargetWhy(p, x, at.id)); // 목록 칸에 들어가게 짧게 (2026-11-28) // 증여로 받은 보물은 12턴 동안 다시 못 줌
   const opts = allGenerals().filter(x => x.id !== p.id && x.faction === p.faction && x.city === at.id).sort((a, b) => (b.merit || 0) - (a.merit || 0)).map(x => {
     const no = giftTargetWhy(p, x, at.id) ? shortWhy(x) : '';
@@ -1415,7 +1416,7 @@ function giftDialog() {
   const extra = `
     <p class="sub">줄 것</p>
     <p class="picks"><label class="opt"><input type="radio" name="gk" value="gold" checked> 금</label>
-      <label class="opt"><input type="radio" name="gk" value="treasure"${mine && !regift ? '' : ' disabled'}> 보물 ${mine ? `「${esc(mine)}」 <span class="dim">(${regift ? `${regift}턴 뒤 가능` : `수수료 금 ${fmt(fee)}${poor ? ' · 금 부족' : ''}`})</span>` : '<span class="dim">(가진 보물 없음)</span>'}</label></p>
+      ${trs.length ? trs.map((t, i) => `<label class="opt"><input type="radio" name="gk" value="tr${i}"${t.regift ? ' disabled' : ''}> 보물 「${esc(t.n)}」${t.isNew ? ' <span class="dim">(새로 찾은 보물)</span>' : ''} <span class="dim">(${t.regift ? `${t.regift}턴 뒤 가능` : `수수료 금 ${fmt(t.fee)}${t.poor ? ' · 금 부족' : ''}`})</span></label>`).join('\n      ') : '<label class="opt"><input type="radio" name="gk" disabled> 보물 <span class="dim">(가진 보물 없음)</span></label>'}</p>
     <p class="sub">금 <span class="dim">(1~${fmt(R.goldMax)} · 받는 장수는 ${Math.round((1 - R.fee) * 100)}%를 받아요)</span></p>
     <p><input type="number" id="gAmount" min="1" max="${R.goldMax}" step="1" value="${Math.max(1, Math.min(R.goldMax, 1000, p.gold))}" style="width:110px">
       ${[500, 1000, R.goldMax].map(n => `<button type="button" class="mini" data-gamt="${n}">${fmt(n)}</button>`).join(' ')} <span id="gEst" class="dim"></span></p>`;
@@ -1424,7 +1425,7 @@ function giftDialog() {
     <p class="dim">내 명성 ${fmt(p.merit || 0)} · 내 금 ${fmt(p.gold)}</p>`,
   opts, '예약', (v, box) => {
     const kind = box.querySelector('input[name=gk]:checked').value;
-    if (kind === 'treasure') { if (poor) alert(`지금 금(${fmt(p.gold)})이 수수료(${fmt(fee)})보다 적어요. 실행할 때도 모자라면 실패해요.`); reserve({ cmd: 'gift', target: v, type: 'treasure', item: mine }); return; }
+    if (/^tr\d+$/.test(kind)) { const t = trs[+kind.slice(2)]; if (t.poor) alert(`지금 금(${fmt(p.gold)})이 수수료(${fmt(t.fee)})보다 적어요. 실행할 때도 모자라면 실패해요.`); reserve({ cmd: 'gift', target: v, type: 'treasure', item: t.n }); return; }
     const n = Math.floor(+box.querySelector('#gAmount').value);
     if (!(n >= 1 && n <= R.goldMax)) { alert(`금은 1~${fmt(R.goldMax)} 사이로 적어 주세요.`); return false; }
     if (n > p.gold) alert(`지금 금(${fmt(p.gold)})보다 많아요. 실행할 때도 모자라면 실패해요.`); // 2026-11-28 기획자: 경고만, 예약은 한다 (수입을 기다리는 예약일 수 있음)
@@ -2388,7 +2389,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261213000854&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261213001113&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2398,7 +2399,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261213000854&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261213001113&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2408,7 +2409,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261213000854&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261213001113&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }

@@ -2279,13 +2279,14 @@ function runGift(g, o) {
   const city = cityById(g.city), base = { season: S.season || 1, turn: S.turn, from_uid: g.id, from_name: g.name, to_uid: t.id, to_name: t.name, faction: g.faction, city: city ? city.name : null, from_merit: g.merit || 0, to_merit: t.merit || 0 };
   if (o.type === 'treasure') {
     const name = o.item;
-    if (!TREASURES[name] || !treasuresOf(g).includes(name)) return '가지고 있지 않은 보물';
+    const pendNew = !!(g.treasureFound && g.treasureFound.name === name); // 고르는 중인 새 보물도 줄 수 있다 (2026-12-13 기획자)
+    if (!TREASURES[name] || !(treasuresOf(g).includes(name) || pendNew)) return '가지고 있지 않은 보물';
     if (giftRegiftLeft(g, name)) return `증여로 받은 보물은 ${RULES.gift.treasureRegift}턴 동안 다시 줄 수 없음 (${giftRegiftLeft(g, name)}턴 남음)`;
     if (treasuresOf(t).length || t.treasureFound) return `${josa(t.name, '은는')} 이미 보물이 있음`;
     const fee = giftTreasureFee(name);
     if (g.gold < fee) return `수수료 금 ${fmt(fee)}이 모자람`;
     g.gold -= fee;
-    g.treasures = treasuresOf(g).filter(n => n !== name);
+    if (pendNew) delete g.treasureFound; else g.treasures = treasuresOf(g).filter(n => n !== name);
     t.treasures = [name];
     t.giftGot = { name, turn: S.turn }; // 다시 증여 제한 (treasureRegift)
     if (g.giftGot && g.giftGot.name === name) delete g.giftGot;
