@@ -51,14 +51,14 @@ function helpTopics() {
         + `<p>장비·보물로 오른 값도 능력치에 들어가요. 능력치 최대는 ${R.statMax}이에요 (보물은 넘길 수 있어요).</p>`, related: ['army.units'] },
       { id: 'troops', title: '병력 상한과 징병량', keys: ['최대 병력', '병력 상한', '징병량'], body: `${ul([
         `<b>최대 병력</b> = 세 능력치 평균 × ${R.statV1.troopsPerAvg} ${R.statV1.troopsBase < 0 ? "- " + fmt(-R.statV1.troopsBase) : "+ " + fmt(R.statV1.troopsBase)}${R.statV1.meritTroops ? ` + 명성 × ${R.statV1.meritTroops} (명성으로 느는 몫은 최대 ${fmt(R.statV1.meritTroopsMax)})` : ''}.`,
-        `<b>징병 1번</b>에 ${fmt(R.statV1.draftBase)} + 통솔 × ${R.statV1.draftPer.min}~${R.statV1.draftPer.max}명이 모이고 (무력·지력은 상관없어요), 명성 ${fmt(Math.round(1 / R.draftPerMerit))}마다 1명이 더 와요.`])}`, related: ['army.draft'] },
+        `<b>징병 1번</b>에 ${fmt(R.statV1.draftBase)} + 통솔 × ${R.statV1.draftPer.min}~${R.statV1.draftPer.max}명이 모이고 (무력·지력은 상관없어요), 명성 ${fmt(Math.round(1 / R.draftPerMerit))}마다 1명이 더 와요${isFinite(R.draftMeritMax) ? ` (최대 ${fmt(R.draftMeritMax)}명)` : ""}.`])}`, related: ['army.draft'] },
       { id: 'exp', title: '경험치와 성장', keys: ['경험치', '성장', '레벨업', '수련', '경험치표'], body: `<p>행동하면 관련 능력치의 <b>경험치</b>가 쌓이고, 다 차면 그 능력치가 1 올라요. 필요한 경험치는 ${R.expNeedBase} + 지금 능력치 × ${R.expNeedPer}예요.</p>`
         + (cmdOn('train') ? `<p><b>수련</b>은 능력치 하나를 골라 경험치 ${R.statExp.train.min}~${R.statExp.train.max}을 쌓아요. 금 ${R.myGoldCost.train}${R.trainCool ? `, ${R.trainCool}턴에 한 번` : ''}이고 명성은 없어요.</p>` : '')
         + `<p>행동마다 얻는 경험치와 능력치별 필요 경험치는 ${tbl('exp', '경험치표')}에서 볼 수 있어요.</p>`,
         detail: `<p><b>성장 보너스</b>: 시즌 ${CU.afterTurn}턴이 지나면, 명성 ${CU.minMerit} 이상 장수끼리 능력치 합(장비·보물 제외)을 비교해서 낮은 쪽이 경험치를 더 받아요.</p>`
           + table(['능력치 합 순위', '경험치'], CU.tiers.map(([p, m], i) => [`하위 ${i ? pct(CU.tiers[i - 1][0]) + '~' : ''}${pct(p)}%`, `×${m}`])), related: [] },
       { id: 'fame', title: '명성', keys: ['명성', '공적', '명성표'], body: `<p>장수의 활동과 업적을 나타내는 점수예요. 명령을 하거나 싸우면 쌓이고, 하야·약탈 같은 일로 줄어요. ${tbl('merit', '명성표')}</p>`
-        + ul([`금 수입이 늘어요 (명성 ${fmt(Math.round(0.01 / R.meritIncome))}마다 +1%).`, `징병량이 늘어요 (명성 ${fmt(Math.round(1 / R.draftPerMerit))}마다 +1명).`, `대도독은 명성 ${fmt(C.minMerit)}, 거병은 명성 ${fmt(RI.minMerit)} 이상이어야 해요.`, `한 턴에 얻는 명성은 최대 ${R.meritTurnMax}이에요 (정복 보상은 예외).`]), related: ['general.medal'] },
+        + ul([`금 수입이 늘어요 (명성 ${fmt(Math.round(0.01 / R.meritIncome))}마다 +1%).`, `징병량이 늘어요 (명성 ${fmt(Math.round(1 / R.draftPerMerit))}마다 +1명${isFinite(R.draftMeritMax) ? `, 최대 ${fmt(R.draftMeritMax)}명` : ""}).`, `대도독은 명성 ${fmt(C.minMerit)}, 거병은 명성 ${fmt(RI.minMerit)} 이상이어야 해요.`, `한 턴에 얻는 명성은 최대 ${R.meritTurnMax}이에요 (정복 보상은 예외).`]), related: ['general.medal'] },
       { id: 'medal', title: '훈장', keys: ['훈장', '시즌 보상'], body: `<p>시즌이 끝날 때 세력과 상관없이 명성 상위 ${R.heroCount}명(<b>오호대장</b>)이 받아요.${seasonNow() >= R.underdogMedalFrom ? ` ${R.heroCount}명이 모두 통일 세력 소속이면, 다른 세력 소속 중 명성 1위 1명(<b>호적수</b>)도 받아요. 소속은 그 시즌에 가장 오래 몸담은 세력이에요.` : ''} 하나마다 다음 시즌부터 통솔·무력·지력 +${R.medalBonus}로 시작해요 (최대 +${R.medalBonusMax}).</p>`, related: ['extras.hall'] },
       { id: 'trait', title: '특성', keys: ['특성', '세력 특성', '특성 주머니', 'SSR'], body: `${ul([
         `<b>장수 특성</b>: 장수를 만들 때 3장 중 하나를 골라요. 탐색 이벤트의 <b>특성 주머니</b>로 바꿀 기회를 얻어요. ${tbl('trait', '특성 확률표')}`,
@@ -149,7 +149,7 @@ function helpTopics() {
         '<b>다른 병종을 모으면 지금 병력은 모두 해산해요.</b>',
         `치안 ${R.peaceOk} 아래인 성에서는 ${pct(1 - peaceDraft(R.peaceLow))}% 덜 모여요.`, // 2026-12-09 기획자
         `치안 ${R.peaceLow} 아래인 성에서는 징병할 수 없어요.`]),
-        detail: `<p><b>징병 1번</b> = ${fmt(R.statV1.draftBase)} + 통솔 × ${R.statV1.draftPer.min}~${R.statV1.draftPer.max} + 명성 × ${R.draftPerMerit}</p>`, related: ['city.guard'] }, // 자세히 (2026-12-09 기획자): 징병 식 (숫자는 RULES에서)
+        detail: `<p><b>징병 1번</b> = ${fmt(R.statV1.draftBase)} + 통솔 × ${R.statV1.draftPer.min}~${R.statV1.draftPer.max} + 명성 × ${R.draftPerMerit}${isFinite(R.draftMeritMax) ? ` (최대 ${fmt(R.draftMeritMax)}명)` : ""}</p>`, related: ['city.guard'] }, // 자세히 (2026-12-09 기획자): 징병 식 (숫자는 RULES에서)
       { id: 'units', title: '병종', keys: ['보병', '기병', '궁병', '중보병', '중기병', '노병', '정예', '상성'], body: `<p><b>기병 → 보병 → 궁병 → 기병</b> 순으로 상대에게 강해요 (상성 전투력 +${pct(R.matchupS7)}%). 정예 병종도 같은 계열의 상성을 그대로 받아요.</p>`
         + table(['능력치', '기본 병종', '정예 병종', '정예 효과'], base.map(b => { const e = elite.find(t => UNIT_TYPES[t].base === b); return [sn(UNIT_TYPES[b].stat), b, e || '—', e ? UNIT_TYPES[e].desc : '—']; }))
         + table(['', '기본 병종', '정예 병종'], [['징병 금', fmt(R.myGoldCost.draft), fmt(T2.gold)], ['모으는 곳', '어디서나', `${gName[T2.gradeMin]} 이상 성`]])

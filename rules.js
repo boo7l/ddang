@@ -101,7 +101,7 @@ const RULES = {
   // 치안 구간 (기획서 9장): 50 이상은 그대로, 20~49는 수입·징병 15% 줄고, 20 미만은 수입 75%에 징병 불가
   peaceOk: 50, peaceLow: 20,
   get draftPerLea() { return seasonNow() >= 7 ? { min: 22, max: 27 } : { min: 20, max: 25 }; }, // 2026-11-13 시즌 7부터 22~27 (기획자, 11-10 잠정 → 확정). 징병 1회 = 통솔 × 20~25명 (무작위. 2026-11-04 시즌 5 15~25에서 최솟값 올림. 2026-10-25 15~20에서 올림)
-  draftPerMerit: 0.1,       // 징병에 명성 × 0.1명이 더 모인다 (2026-10-25)
+  draftPerMerit: 0.1,       get draftMeritMax() { return seasonNow() >= 9 ? 500 : Infinity; } /* 2026-12-12 기획자: 시즌 9부터 명성 보너스 최대 +500명 (명성 5,000까지) */, // 징병에 명성 × 0.1명이 더 모인다 (2026-10-25)
   draftPeacePer: 350,       // 징병하면 그 성의 치안이 모은 병사 350명당 1 떨어진다 (2026-10-25 200 → 250, 2026-10-26 "치안이 너무 잘 깎인다" 의견으로 300, 2026-11-11 시즌 6 도중 350: 기획자가 공지)
   draftPeacePerS7: 350,     // 시즌 7부터 350명당 1 (2026-11-09 기획자, 징병 치안 감소 완화. 시즌 7 패치노트에 넣음). draftPeaceOf()
   statV1: { fromSeason: 9, troopsPerAvg: 100, troopsBase: 300 /* 2026-12-12 기획자: 평균 × 120 - 800 → 평균 × 100 + 300 (시작 6,000 같음, 성장 상한 덜 오름). 2026-11-27 기획자: 평균 × 120 - 800 (합 170 시작 = 6,000). 평균 × 100 → × 110 - 200 → 지금 */, meritTroops: 0 /* 2026-11-27 기획자: 명성 몫 뺌 (1이었음, 켜려면 1) */, meritTroopsMax: 3000 /* 2026-11-27 기획자: 최대 병력 + 명성 × 1 (최대 +3,000), 수련 폐지로 느려진 병력 성장 보완 */, draftBase: 200, draftPer: { min: 20, max: 22 } /* 2026-12-12 기획자 (엑셀 docs/징병계산기_시즌9.xlsx): 200 + 20~22 (같은 날 잠깐 22~26). 그 전 300 + 21~25. 2026-12-09 기획자: 150 + 23~27 → 300 + 21~25 (저점 살짝 올리고 고점 살짝 내림, 통솔 75에서 같음). 2026-11-27 기획자: 24~26 → 23~27 */, leaDmgCut: 0.001 /* 2026-12-05 기획자: 통솔 1마다 전투에서 받는 모든 병력 피해 -0.1% (같은 날 보통 합만 → 모든 상황) (10마다 -1%, 100이면 -10%). 다른 감소(방어·철벽·중보병)와 따로 곱한다. 무력 보너스는 10마다 +1.5% 그대로 */, leaMarchFood: 0 /* 2026-12-05 기획자: 롤백 0 (통솔 할인 없음). 2026-11-27엔 0.002 = 통솔 10마다 -2% */ /* 2026-11-27 기획자: 800 + 통솔 × 14~16 → 150 + 통솔 × 24~26 (균형형 상한까지 약 4번, 통솔 위주 3번 초중반) */ }, // 능력치 개편 V1 (2026-11-23 적용): 시즌 9부터 상한 평균 × 100. 징병 2026-11-26 기획자: (평균 + 통솔) × 12~14 → 800 + 통솔 × 14~16 (저점 보장 + 통솔 영향 조금 더)
@@ -308,7 +308,8 @@ const draftBase = st => {
   if (statV1()) { const V = RULES.statV1, P = V.draftPer; return [Math.round(V.draftBase + st.lea * P.min), Math.round(V.draftBase + st.lea * P.max)]; } // 무력·지력은 징병량에 들어가지 않는다
   return [st.lea * RULES.draftPerLea.min, st.lea * RULES.draftPerLea.max];
 };
-const draftGain = (st, merit = 0) => { const [lo, hi] = draftBase(st); return randInt(lo, hi) + Math.floor(merit * RULES.draftPerMerit); };
+const draftMeritBonus = merit => Math.min(RULES.draftMeritMax, Math.floor((merit || 0) * RULES.draftPerMerit)); // 명성 징병 보너스 (시즌 9부터 최대 500)
+const draftGain = (st, merit = 0) => { const [lo, hi] = draftBase(st); return randInt(lo, hi) + draftMeritBonus(merit); };
 // 출진에 필요한 군량
 // 출진 군량 (2026-11-06: 세력 특성 군량 소비도 적용. fid = 출진하는 세력)
 const riseFoodOf = troops => Math.ceil((troops || 0) * RULES.rise.foodRate); // 거병 군량 (2026-11-27 기획자): 병력 × foodRate(0.1), 재야 개인 군량에서

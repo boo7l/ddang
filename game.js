@@ -1172,7 +1172,7 @@ const draftReserve = unit => { draftLock = true; try { localStorage.setItem(DRAF
 function draftDialog() {
   const p = me(), from = cityAtSlot(me(), slot), cur = unitAtSlot(p, slot);
   if (isRonin(p)) { // 재야 모병 (2026-11-24, 시즌 9부터): 1티어만, 징병의 60% (2026-11-25, 75%에서), 치안 안 깎음
-    const R = RULES.roninArmy, [b0, b1] = draftBase(effStats(p)), bonus = Math.floor(p.merit * RULES.draftPerMerit);
+    const R = RULES.roninArmy, [b0, b1] = draftBase(effStats(p)), bonus = draftMeritBonus(p.merit);
     const lo = Math.floor((b0 + bonus) * R.draftRate), hi = Math.floor((b1 + bonus) * R.draftRate), sn = k => STATS.find(s => s.key === k).name;
     const ropts = unitTypesNow().filter(t => !unitTier2(t)).map(t => { const u = UNIT_TYPES[t]; return `<label class="opt"><input type="radio" name="tgt" value="${t}"${t === cur ? ' checked' : ''}>
       <b>${t}</b> <span class="dim">${sn(u.stat)} ${effStats(p)[u.stat]}</span><span class="r dim">${u.beats}에 강함</span></label>`; }).join('');
@@ -1184,7 +1184,7 @@ function draftDialog() {
   }
   const lockUnit = draftLockUnit(p, slot);
   if (draftLock && lockUnit && !(unitTier2(lockUnit) && from.grade < RULES.tier2.gradeMin)) { draftReserve(lockUnit); return; } // 2티어는 대도시가 아니면 창을 띄운다
-  const bonus = Math.floor(p.merit * RULES.draftPerMerit), [b0, b1] = draftBase(effStats(p));
+  const bonus = draftMeritBonus(p.merit), [b0, b1] = draftBase(effStats(p));
   const lo = b0 + bonus, hi = b1 + bonus;  const statName = k => STATS.find(s => s.key === k).name;
   const gcs = S.cities[from.id] || {}, gNow = gcs.guard || 0, gMax = RULES.guardMax[from.grade], gFull = false; // 이 성 수비대장. 2026-11-11부터 방어 모드 장수가 꽉 차도 수비대 징병이 된다
   // 2티어 병종 (2026-11-24, 시즌 9부터): 대도시 이상 성에서만 (아니면 흐리게), 금 500. 승급: 지금 병력을 같은 계통 2티어로 (1,000명당 250)
@@ -2388,7 +2388,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261212193512&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261212194114&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2398,7 +2398,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261212193512&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261212194114&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2408,7 +2408,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261212193512&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261212194114&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
