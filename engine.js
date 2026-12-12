@@ -630,13 +630,16 @@ function runSantaGifts() {
       }
     } else if (kind === 'bless') { // 안산타의 축복: 최대가 아닌 능력치마다 경험치 +blessExp. 모두 최대면 금
       const open = STATS.filter(s => g.stats[s.key] < RULES.statMax);
-      if (open.length) { const ups = open.filter(s => addStatExp(g, s.key, T.blessExp)).map(s => `${s.name} ${g.stats[s.key]}`); text = `축복을 받았다! 모든 능력 경험치 +${T.blessExp}${ups.length ? ` · ★ ${ups.join(' · ')}` : ''}`; } // 문구 2026-12-05 기획자
+      if (open.length) { const be = [].concat(T.blessExp), exp = be[randInt(0, be.length - 1)]; const ups = open.filter(s => addStatExp(g, s.key, exp)).map(s => `${s.name} ${g.stats[s.key]}`); text = `축복을 받았다! 모든 능력 경험치 +${exp}${ups.length ? ` · ★ ${ups.join(' · ')}` : ''}`; } // 문구 2026-12-05 기획자
     } else if (kind === 'siege') {
       const have = Object.keys(SIEGE).some(t => g.siege && g.siege[t]), types = siegeTypes();
       if (!have && RULES.features.siege && types.length) {
         const type = types[randInt(0, types.length - 1)];
         g.siege = { [type]: true }; g.siegeDur = siegeDurMax(g); delete g.siegeFix; siegeModeReset(g);
         text = `병기 ${josa(type, '을를')} 받아 부대에 갖췄다!`;
+      } else if (have && siegeDurOn() && (g.siegeDur || 0) < siegeDurMax(g)) { // 이미 병기가 있으면 내구도를 최대치로 (2026-12-12 기획자). 내구도도 가득이면 금
+        const type = Object.keys(g.siege).find(t => g.siege[t]); g.siegeDur = siegeDurMax(g);
+        text = `병기 ${josa(type, '을를')} 손봐 주었다! 내구도 ${g.siegeDur}/${siegeDurMax(g)}`;
       }
     } else if ((kind === 'treasure' || kind === 'event') && !g.treasureFound) {
       const owned = n => allGenerals().some(x => treasuresOf(x).includes(n) || (x.treasureFound && x.treasureFound.name === n));
