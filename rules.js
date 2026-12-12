@@ -844,7 +844,7 @@ const TREASURES = {
   '안산타의 진압봉': { stat: 'lea', bonus: 3, dev: { peace: 0.20 }, weight: 0, sell: 2400, from: 9, event: true }, // 치안 내정 효과 +20%
   둔갑천서: { stat: 'int', bonus: 7 }, 서경: { stat: 'int', bonus: 6 } /* 2026-12-07 기획자: 태평요술서 → 서경 (태평요술서는 요술 보물로) */, 주역: { stat: 'int', bonus: 5 }, 도덕경: { stat: 'int', bonus: 4 }, 남화경: { stat: 'int', bonus: 3 }, // 2026-11-13 시즌 7: 노자 → 도덕경, 장자 → 남화경 (TREASURE_RENAME)
 };
-const TREASURE_RULES = { pickWeight: { 3: 30, 4: 25, 5: 20, 6: 15, 7: 10 }, loseRate: 0.02, takeRate: 0.03, sellPer: 600, foundTurns: 12 /* 2026-12-13 기획자: 12턴(1년) 안에 안 고르면 새 보물 자동 판매 (일부러 묶어 두기 방지). 2026-12-07 10 */,
+const TREASURE_RULES = { pickWeight: { 3: 30, 4: 25, 5: 20, 6: 15, 7: 10 }, loseRate: 0.02, takeRate: 0.03, sellPer: 600, foundTurns: 24 /* 2026-12-13 기획자: 24턴(2년) 안에 (같은 날 12턴에서) 안 고르면 새 보물 자동 판매 (일부러 묶어 두기 방지). 2026-12-07 10 */,
   get captureRate() { return seasonNow() >= 7 ? 0.01 : 0; } }; // 적 성을 함락한 장수가 그 성 보물고에서 주인 없는 보물을 찾을 확률 (2026-11-14 기획자, 시즌 7부터 1%, 공백지는 없음) // foundTurns: 보물이 있는데 또 찾으면 고를 시간 (턴, 시즌 7부터, 2026-11-10) · // 2026-11-07 기획자: 5%·5% → 3%·3%, 2026-11-08 실종만 3% → 2%. sellPer: 팔기 = 가점 × 600금 (2026-11-08)
 const TREASURE_RENAME = { 노자: '도덕경', 장자: '남화경' }; // 옛 이름으로 가진 보물은 새 이름으로 읽는다
 const treasuresOf = g => (g.treasures || []).map(n => TREASURE_RENAME[n] || n).filter(n => TREASURES[n]);
