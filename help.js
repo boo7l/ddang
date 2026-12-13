@@ -206,7 +206,7 @@ function helpTopics() {
         `<b>단기접전</b>: 양쪽 무력 ${R.duel.minWar} 이상이면 합마다 가끔. 이긴 쪽은 피해가 없고 진 쪽만 크게 잃어요.`,
         `<b>책략</b>(지력)·<b>돌격</b>(무력): ${R.scheme.minInt} 이상이면 상대보다 낮아도 합마다 가끔 일방적으로 쳐요. 능력치가 높을수록 자주, 차이가 클수록 아파요.`,
         '셋 다 출진 한 번에 한 번까지예요.']),
-        detail: `<p>합마다 발동 확률은 능력치 ÷ ${Math.round(1 / R.scheme.chancePerInt)}이에요 (90이면 ${Math.round(90 * R.scheme.chancePerInt * 1000) / 10}%). 양쪽 다 쓸 수 있으면 능력치가 높은 쪽이 먼저 기회를 잡아요. 특성·정예 병종이 확률이나 피해를 바꿀 수 있어요.</p>`, related: ['army.units'] },
+        detail: `<p>합마다 발동 확률은 능력치 ÷ ${Math.round(1 / R.scheme.chancePerInt)}이에요 (90이면 ${Math.round(90 * R.scheme.chancePerInt * 1000) / 10}%). 양쪽 다 쓸 수 있으면 능력치가 높은 쪽이 먼저 기회를 잡아요. 특성·보물이 확률이나 피해를 바꿀 수 있어요.</p>`, related: ['army.units'] },
       { id: 'loss', title: '전멸과 잃는 것', keys: ['전멸', '패배', '손실'], body: ul([
         '내 부대가 전멸하면 그 싸움은 끝이에요.',
         `갖고 있던 병기는 ${pct(SIEGE_EFFECT.breakChance)}% 확률로 부서지고, 보물은 ${pct(TREASURE_RULES.loseRate)}% 사라지거나 ${pct(TREASURE_RULES.takeRate)}% 빼앗겨요.`]), related: [] },
