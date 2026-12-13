@@ -377,6 +377,7 @@ function joinCapInfo(fid) {
   const R = RULES.joinCap;
   const st = R && joinCapStep(S.turn || 0); // 2026-12-13: 단계마다 비율이 다르다
   if (!st) return null;
+  if (S.joinCapOff) return null; // 한번 꺼지면 끝 (2026-12-13 기획자)
   if (playable().length <= (R.offAt || 2)) return null; // 2026-11-26: 30%라 3개 이하에서 끔 (34·33·33이면 모두 막힘). 4개 이상이면 한 곳은 25% 이하라 늘 열린다. // 2026-11-20 기획자: 성 있는 세력이 2개 이하면 제한 끔 (둘 다 40%를 넘어 갈 곳이 없어지는 일 막기). 3개 이상이면 40%짜리는 많아야 2개라 늘 한 곳은 열린다
   const list = allGenerals().filter(x => x.faction && !x.test);
   if (list.length < R.minTotal) return null;
@@ -536,6 +537,7 @@ function advance() {
     S.turn++; // 게임 속 한 달이 흐른다
     if (seasonNow() >= RULES.destroyMerit.heads.fromSeason) recordHeads(); // 멸망 보상용 장수 수 (명령 실행 전, 2026-11-19)
     runOrders(mark);
+    if (!S.joinCapOff && playable().length <= (RULES.joinCap.offAt || 2)) S.joinCapOff = true; // 임관 제한이 한번 꺼지면 이번 시즌엔 다시 안 켜진다 (2026-12-13 기획자, 거병으로 세력이 늘어도)
     trimDefense();
     // 개인 특성 기강 잡기 (2026-10-28): 기강 잡기 장수가 머무는 성은 매턴 치안 +2 (여럿이 있어도 성마다 한 번)
     const drilled = new Set();
