@@ -114,6 +114,7 @@ h1 { margin: 0; font-size: 32px; font-weight: normal; color: var(--title); lette
 h1 small { font-size: 16px; color: var(--text); letter-spacing: 1px; margin-left: 12px; text-shadow: none; }
 .era { color: var(--label); }
 .era .eraShort { display: none; }
+@media (max-width: 700px) { .turnNo { display: none; } } /* 상단 (N턴)은 PC만 (2026-12-13 기획자) */
 @media (max-width: 700px) { .era .eraLong { display: none; } .era .eraShort { display: inline; } } /* 모바일: 기원전 203년 → -203년 (상단 바가 잘리지 않게, 2026-11-07) */
 .season { color: var(--title); border: 1px solid var(--gold-dark); padding: 0 6px; }
 .season:empty { display: none; }
