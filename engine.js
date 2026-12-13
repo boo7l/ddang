@@ -20,7 +20,7 @@ const allGenerals = () => Object.values(S.generals);
 const buyFoodGold = o => Math.max(1, Math.min(RULES.foodBuy.goldMax, Math.floor(+(o && o.item)) || RULES.foodBuy.choices[0]));
 // 이번 달 군량 시세 (금 1당 군량). 세계에 없으면 처음 값
 const foodPrice = () => (S && S.foodPrice) || RULES.foodBuy.start;
-const foodPriceOf = g => foodPrice() + (gTrait(g).foodPrice || 0); // 특성 보급관: 시세 +1 (2026-11-19)
+const foodPriceOf = g => foodPrice() + (gTrait(g).foodPrice || 0); // 특성 시세 보너스 (보급관 시세 +1은 2026-12-13 없앰)
 const transportMaxOf = g => (gTrait(g).transportNoCap ? Infinity : RULES.transportMax); // 특성 보급관: 양 제한 없음 (창고가 허락하는 만큼)
 // 세력 특성 (rules.js의 FACTION_TRAITS). 세력이 없거나 특성이 없으면 빈 것
 // 세력 특성: 지도 파일에 적힌 것(trait)이 먼저, 없으면 rules.js FACTION_TRAITS에서 이름으로 (2026-11-06)
