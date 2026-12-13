@@ -2389,7 +2389,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261213001321&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261213094309&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2399,7 +2399,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261213001321&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261213094309&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2409,7 +2409,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261213001321&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261213094309&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3244,7 +3244,7 @@ function supplyDialog() {
   const food = c => { const cs = S.cities[c.id] || {}; return `군량 ${fmt(cs.food || 0)} / ${fmt(foodMax(c.grade))}`; };
   const opt = c => `<option value="${esc(c.id)}">${esc(c.name)} · ${food(c)}</option>`;
   openModal(`<h2>🚚 보급</h2>
-    <p class="dim small">대도독은 어디에 있든 우리 성끼리 군량을 옮길 수 있어요. 받는 성은 보내는 성에서 우리 땅으로 ${gTrait(p).transportRange ? `${gTrait(p).transportRange}칸 (보급관)` : `${RULES.moveRange}칸`} 안이어야 해요${capitalOn() && !gTrait(p).transportRange ? ` (수도가 끼면 ${RULES.capital.transportRange}칸)` : ''}. 예약표의 ${slot + 1}번째 칸에 들어가고 한 턴을 써요.</p>
+    <p class="dim small">${commanderOf(p.faction) === p ? '대도독' : '보급관'}은 어디에 있든 우리 성끼리 군량을 옮길 수 있어요. 받는 성은 보내는 성에서 우리 땅으로 ${gTrait(p).transportRange ? `${gTrait(p).transportRange}칸 (보급관)` : `${RULES.moveRange}칸`} 안이어야 해요${capitalOn() && !gTrait(p).transportRange ? ` (수도가 끼면 ${RULES.capital.transportRange}칸)` : ''}. 예약표의 ${slot + 1}번째 칸에 들어가고 한 턴을 써요.</p>
     <div class="pickHead"><span class="dim small">지도에서 보내는 성 → 받는 성 순서로 골라요</span><button type="button" id="sMapBtn">지도</button></div>
     <p class="sub">보내는 성</p><p><select id="sFrom" style="width:100%"><option value="">(지도에서 누르거나 고르기)</option>${mine.map(opt).join('')}</select></p>
     <p class="sub">받는 성</p><p><select id="sTo" style="width:100%"></select></p>
@@ -3539,7 +3539,7 @@ const CMD_TIPS = {
   draft: '병사를 모아요', attack: '이웃 성을 공격해요', move: '다른 성으로 옮겨요', siege: '병기를 만들어 부대에 갖춰요',
   destroy: '적 성 방어를 깎아요', rumor: '적 성 치안을 깎아요', spy: '적 성 사정을 엿봐요', sorcery: '적 성에 재해를 일으켜요',
   explore: '주변을 둘러보며 금·보물 등을 찾아요', train: '능력치 경험을 쌓아요', buyFood: '금으로 군량을 사요', transport: '다른 우리 성과 군량을 주고받아요',
-  gift: '우리 세력 장수에게 금·보물을 줘요', expand: '성을 한 단계 키워요', levy: '백성에게서 금을 거둬요 (치안 하락)', adminPouch: '관리자 · 특성을 바로 뽑아요',
+  gift: '우리 세력 장수에게 금·보물을 줘요', expand: '성을 한 단계 키워요', levy: '백성에게서 금을 거둬요 (치안 하락)', supply: '어디에 있든 우리 성끼리 군량을 옮겨요', adminPouch: '관리자 · 특성을 바로 뽑아요',
   r_draft: '재야 병사를 모아요', quest: '의뢰를 맡아 금을 벌어요', raid: '성을 약탈해 금·군량을 빼앗아요', enlist: '이 성 세력에 들어가요', rise: '빈 땅이나 도적 성에서 새 세력을 세워요',
 };
 function renderCommands() {
@@ -3568,6 +3568,7 @@ function renderCommands() {
     // 증축 (2026-11-08): 늘 보인다 (눌러서 조건·비용·보상을 언제든 볼 수 있게). 조건이 안 되면 흐리게, 예약은 확인 창에서 막는다
     (() => { const ok = at.faction === p.faction && expandReady(at), can = at.faction === p.faction && at.grade < expandTop(at); return btn('expand', '증축', ok ? `금 ${fmt(RULES.expand.cost[at.grade])}` : at.grade >= 4 ? '수도' : at.grade >= expandTop(at) ? '대도시' : '조건 부족', !can); })(), // 2026-11-16: 시즌 8부터 대도시 → 수도 (세력당 하나) // 2026-11-15 기획자: 조건이 모자라도 예약은 된다 (실행하는 턴에 확인)
     gTrait(p).levy ? btn('levy', '갈취', levyBlocked(p, slot) ? COOL : `금 ${levyRange(p).map(fmt).join('~')}`) : '', // 개인 특성 이게 일상이야
+    gTrait(p).supplyCmd && seasonNow() >= RULES.commander.supplyFromSeason ? btn('supply', '보급', '어디서든 성끼리') : '', // 보급관 (2026-12-13 기획자): 대도독 보급과 같음
     IS_ADMIN ? btn('adminPouch', '특성 뽑기', '관리자 · 바로') : ''].join('');
   const oldQ = $('#queueBox .queue'), qTop = oldQ ? oldQ.scrollTop : 0; // 다시 그려도 예약표 스크롤 위치는 그대로
   // 칸 비우기·채우기 단추: PC는 예약표 아래, 휴대폰은 명령 단추 아래 (휴대폰은 예약표를 위에 붙여 두므로, 2026-11-07)
@@ -3608,7 +3609,7 @@ function renderCommands() {
     <div class="cmds cg-etc">${etc}</div>` : ''}
     <div class="qBtnsM">${qBtns}</div>
 `;
-  const dialogs = { raid: raidDialog, rise: riseDialog, enlist: enlistDialog, expand: expandConfirm, adminPouch: async () => { if (await call('adminPouch')) pouchDialog(); }, buyFood: buyFoodDialog, transport: transportDialog, gift: giftDialog, sorcery: sorceryDialog, siege: siegeDialog, shop: shopDialog, draft: draftDialog, attack: attackDialog, move: moveDialog, spy: spyDialog, train: trainDialog, destroy: () => plotDialog('destroy'), rumor: () => plotDialog('rumor') };
+  const dialogs = { raid: raidDialog, rise: riseDialog, enlist: enlistDialog, expand: expandConfirm, adminPouch: async () => { if (await call('adminPouch')) pouchDialog(); }, buyFood: buyFoodDialog, transport: transportDialog, supply: supplyDialog, gift: giftDialog, sorcery: sorceryDialog, siege: siegeDialog, shop: shopDialog, draft: draftDialog, attack: attackDialog, move: moveDialog, spy: spyDialog, train: trainDialog, destroy: () => plotDialog('destroy'), rumor: () => plotDialog('rumor') };
   if ($('#draftLock')) $('#draftLock').onchange = e => {
     draftLock = e.target.checked;
     try { localStorage.setItem(DRAFT_LOCK_KEY, draftLock ? '1' : '0'); } catch (err) { /* 이번만 */ }
@@ -4188,7 +4189,7 @@ const KEY_GROUP = Object.fromEntries(KEY_ACTIONS.map(a => [a[0], a[3]]));
 const KEY_SHARED = ['예약표', '기타 화면'];
 const keySide = id => (KEY_SHARED.includes(KEY_GROUP[id]) ? 'both' : KEY_GROUP[id] === '재야' ? 'ronin' : 'faction'); // 2026-11-25
 const keysClash = (a, b) => { const x = keySide(a), y = keySide(b); return x === 'both' || y === 'both' || x === y; };
-const EXTRA_CMDS = ['levy'];
+const EXTRA_CMDS = ['levy', 'supply']; // 보급관 보급 (2026-12-13)
 const PLOT_EXTRA = ['sorcery']; // '계략 - 추가 명령' 키가 누르는 명령 (보물 태평요술서 → 요술, 2026-12-07) // '추가 명령' 키가 누르는 특성 명령 (이게 일상이야 → 갈취)
 let KEYMAP = {}; // 동작 → 키
 function loadKeys() {

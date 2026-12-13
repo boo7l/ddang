@@ -2372,7 +2372,7 @@ function runTransport(g, o) {
 // ----- 보급 (2026-11-16 기획자, 시즌 8부터): 대도독만. 지금 있는 성과 상관없이 우리 성 A에서 B로 군량을 옮긴다 (A·B는 우리 땅으로 moveRange칸 안). 양·명성은 수송과 같다
 function runSupply(g, o) {
   if (seasonNow() < RULES.commander.supplyFromSeason) return '아직 쓸 수 없는 명령';
-  if (commanderOf(g.faction) !== g) return '대도독만 보급할 수 있음';
+  if (commanderOf(g.faction) !== g && !gTrait(g).supplyCmd) return '대도독·보급관만 보급할 수 있음'; // 2026-12-13 기획자: 보급관 특성도 보급 (기타 → 추가 명령)
   const from = cityById(o.from), to = cityById(o.to);
   if (!from || !to) return '없는 성';
   if (from.id === to.id) return '같은 성끼리는 옮길 수 없음';

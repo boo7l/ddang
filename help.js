@@ -92,7 +92,7 @@ function helpTopics() {
       { id: 'buy', title: '군량 구매와 수송', keys: ['군량 구매', '시세', '수송', '보급'], body: ul([
         `<b>군량 구매</b>: 금으로 머무는 성의 군량을 사요. 시세(금 1당 군량 ${R.foodBuy.min}~${R.foodBuy.max})는 매달 바뀌어요. 한 번에 금 ${fmt(R.foodBuy.goldMax)}까지.`,
         `<b>군량 수송</b>: 우리 땅으로 ${R.moveRange}칸 안의 우리 성과 군량을 주고받아요 (한 번에 최대 ${fmt(R.transportMax)}). 수도가 끼면 ${CP.transportRange}칸.`,
-        `대도독은 어디에 있든 우리 성끼리 군량을 옮기는 <b>보급</b>을 할 수 있어요. ${link('faction.commander', '대도독')}`]), related: [] },
+        `대도독과 보급관 특성 장수는 어디에 있든 우리 성끼리 군량을 옮기는 <b>보급</b>을 할 수 있어요 (보급관은 기타 → 보급). ${link('faction.commander', '대도독')}`]), related: [] },
       ...(cmdOn('gift') ? [{ id: 'gift', title: '증여', keys: ['증여', '선물', '금 주기', '보물 주기'], body: `<p>같은 성에 있는 우리 세력 장수에게 <b>금</b>이나 <b>보물</b>을 줘요. 🎒 기타의 <b>증여</b> 명령으로 예약하고, 받는 장수가 따로 수락하지 않아도 돼요.</p>` + ul([
         `주는 장수와 받는 장수 모두 명성 ${G.minMerit} 이상이어야 하고, <b>받는 장수의 명성이 나보다 낮아야</b> 해요.`,
         `<b>금</b>: 한 번에 ${fmt(G.goldMax)}까지. 수수료 ${pct(G.fee)}%를 뺀 만큼 받아요 (예: ${fmt(G.goldMax)} → ${fmt(Math.round(G.goldMax * (1 - G.fee)))}).`,
