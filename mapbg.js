@@ -172,6 +172,13 @@ const KOR4 = { ...KOR3,
   ],
   mountains: [KOR3.mountains[0], KOR3.mountains[1], [3, 4.95, 8.05, 9.95, 0.75]], // 태백·소백산맥 그대로, 가운데 빈 네 칸 = 덕유산·가야산·지리산
 };
+// 8칸 13줄판 (2026-12-13, data/map_kor(3)_alt.json: 군산·서귀포 없앰, 제주가 (0,12)로, 세로 13줄).
+// 제주도를 왼쪽 아래 한 칸에 맞추고, 군산이 빠진 자리(0,8)는 바다가 조금 들어오게 (서쪽 해안선 0.9 → 0.7로 이어짐)
+const KOR5 = { ...KOR4,
+  west: [[0, 0.55], [0.85, 0.5], [1.05, 0.1], [3.95, 0.1], [4.1, 0.75], [4.9, 0.75], [5.05, 0.1], [5.95, 0.1], [6.1, 0.75], [6.9, 0.75], [7.1, 0.9], [8.95, 0.7], [9.9, 0.7], [10.05, 0.1], [14, 0.1]],
+  islands: [[0.85, 12.5, 0.8, 0.38], ...KOR3.islands.slice(1)], // 제주(제주 한 칸)·나머지 섬은 그대로
+  halla: [0.85, 12.5],
+};
 let KOR_NOW = KOR; // 지금 그리는 한국 지도 모양 (paintKorBg가 정한다)
 const lerpLine = (line, t) => {
   for (let i = 1; i < line.length; i++) if (t <= line[i][0]) {
@@ -200,7 +207,7 @@ function korMountain(u, v) {
   return 0;
 }
 function paintKorBg(kind, w, h) {
-  KOR_NOW = !MAP.cities.some(c => c.name === '울릉') ? KOR : MAP.cols <= 8 ? (MAP.cities.some(c => c.name === '남원') ? KOR4 : KOR3) : KOR2; // 울릉이 있는 새 지도면 새 모양 (8칸판은 KOR3, 9칸판은 KOR2)
+  KOR_NOW = !MAP.cities.some(c => c.name === '울릉') ? KOR : MAP.cols <= 8 ? (MAP.cities.some(c => c.name === '남원') ? (MAP.cities.some(c => c.name === '서귀포') ? KOR4 : KOR5) : KOR3) : KOR2; // 울릉이 있는 새 지도면 새 모양 (8칸판은 KOR3, 9칸판은 KOR2)
   const pal = PALETTES[kind];
   const cv = document.createElement('canvas');
   cv.width = w; cv.height = h;
