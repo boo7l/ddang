@@ -27,7 +27,7 @@ function helpTopics() {
         <p>세력에 들어가 통일을 돕는 길도 있고, 세력 밖의 <b>재야</b>로 독립해서 살아가는 길도 있어요.</p>`, related: ['faction.unify', 'ronin.basic'] },
       { id: 'create', title: '장수 만들기', keys: ['능력치', '주사위', '생성', '금낭'], body: `<p>이름·얼굴을 정하고 <b>통솔·무력·지력</b>을 굴려요 (한 항목 ${ROLL.min}~${ROLL.max}, 합 ${ROLL.total}). 그다음 장수 <b>특성</b>을 3장 중에서 하나 골라요.</p>
         ${ul(['<b>세 능력치 모두 전투에 쓰여요.</b> 통솔은 보병, 무력은 기병, 지력은 궁병 계열의 힘이에요. 주력 능력치에 맞는 병종을 고르세요.', '전투 밖에서는 통솔은 징병·치안, 무력은 축성, 지력은 농업·상업·계략에 쓰여요.', '셋의 평균이 높을수록 거느릴 수 있는 병력이 많아요.'])}`, related: ['general.stats', 'general.trait'] },
-      { id: 'join', title: '세력 고르기와 재야', keys: ['임관', '세력 선택', '재야'], body: `<p>장수를 만들면 들어갈 <b>세력</b>을 골라 임관해요. 처음 ${R.joinCap.turns}턴 동안은 장수가 너무 많이 모인 세력은 고를 수 없어요.</p>
+      { id: 'join', title: '세력 고르기와 재야', keys: ['임관', '세력 선택', '재야'], body: `<p>장수를 만들면 들어갈 <b>세력</b>을 골라 임관해요. 처음 ${R.joinCap.steps[R.joinCap.steps.length - 1].turns}턴 동안은 장수가 너무 많이 모인 세력은 고를 수 없어요.</p>
         <p>세력을 떠나면(하야) <b>재야</b>가 돼요. 재야는 세력 없이 의뢰·약탈·거병으로 살아가는 독립된 길이에요.</p>`, related: ['faction.join', 'ronin.basic'] },
       { id: 'turn', title: '턴과 명령 예약', keys: ['턴', '예약', '예약표', '시간', '밤'], body: `${ul([
         `<b>1턴은 게임 속 1달</b>이에요.`,
@@ -231,7 +231,7 @@ function helpTopics() {
     ] },
     { id: 'faction', icon: '🚩', title: '세력과 외교', blurb: '임관·대도독·동맹·통일', subs: [
       { id: 'join', title: '임관·하야·해고', keys: ['임관', '하야', '해고', '임관 제한'], body: ul([
-        `<b>임관 제한</b>: 처음 ${R.joinCap.turns}턴 동안은 전체 장수의 ${pct(R.joinCap.rate)}% 이상이 모인 세력에 새로 들어갈 수 없어요.`,
+        `<b>임관 제한</b>: 한 세력에 장수가 너무 몰리면 새로 들어갈 수 없어요. ${R.joinCap.steps.map((s, i) => `${i ? `${R.joinCap.steps[i - 1].turns + 1}~` : '처음 '}${s.turns}턴은 전체 장수의 ${pct(s.rate)}% 이상`).join(', ')}이 모인 세력이 막혀요.`,
         `<b>하야</b>: 세력을 떠나 그 성에 재야로 남아요. <b>명성 -${pct(R.resignMeritCut)}%, 병력은 해산하고</b>, ${R.rejoinWait}턴 동안 어느 세력에도 임관할 수 없어요.`,
         `<b>해고</b>: 대도독이 ${C.fireOffline / HOUR}시간 넘게 접속하지 않은 장수를 재야로 보내요. 명성은 그대로, 다시 들어가는 대기는 없어요.`]),
         detail: `<p>임관 제한은 세력에 든 장수가 모두 ${R.joinCap.minTotal}명 이상일 때부터 적용되고, 성이 남은 세력이 ${R.joinCap.offAt}개 이하가 되면 없어요.</p>`, related: ['ronin.basic'] },

@@ -375,12 +375,13 @@ function drawTraits(prev = [], sure = null) {
 // 임관 상한 (2026-11-15, RULES.joinCap): 지금 그 세력이 막혔는지. 관리자 장수도 플레이 장수라 센다 (기획자), 테스트 장수만 뺀다
 function joinCapInfo(fid) {
   const R = RULES.joinCap;
-  if (!R || S.turn > R.turns) return null;
+  const st = R && joinCapStep(S.turn || 0); // 2026-12-13: 단계마다 비율이 다르다
+  if (!st) return null;
   if (playable().length <= (R.offAt || 2)) return null; // 2026-11-26: 30%라 3개 이하에서 끔 (34·33·33이면 모두 막힘). 4개 이상이면 한 곳은 25% 이하라 늘 열린다. // 2026-11-20 기획자: 성 있는 세력이 2개 이하면 제한 끔 (둘 다 40%를 넘어 갈 곳이 없어지는 일 막기). 3개 이상이면 40%짜리는 많아야 2개라 늘 한 곳은 열린다
   const list = allGenerals().filter(x => x.faction && !x.test);
   if (list.length < R.minTotal) return null;
   const n = list.filter(x => x.faction === fid).length;
-  return n >= list.length * R.rate ? { n, total: list.length } : null;
+  return n >= list.length * st.rate ? { n, total: list.length, rate: st.rate, until: st.turns } : null;
 }
 // 재야 (2026-11-16, 시즌 8부터): 세력은 없지만 성에 머무는 장수
 const roninOn = () => seasonNow() >= RULES.ronin.fromSeason;
@@ -408,7 +409,7 @@ function joinFaction(g, fid, cityId) {
   const wait = rejoinLeft(g, f.id);
   if (wait) return g.leftFaction.all ? `하야한 지 얼마 안 돼서 ${wait}턴 뒤(${dateText(g.leftFaction.until)})부터 임관할 수 있어요.` : `${f.name} 세력은 떠난 지 얼마 안 돼서 ${wait}턴 뒤(${dateText(g.leftFaction.until)})부터 다시 들어갈 수 있어요.`;
   const cap = joinCapInfo(f.id); // 관리자도 똑같이 막힌다
-  if (cap) return `${f.name} 세력은 장수가 많아서(${cap.n}/${cap.total}명) ${dateText(RULES.joinCap.turns)}까지는 임관할 수 없어요.`;
+  if (cap) return `${f.name} 세력은 장수가 많아서(${cap.n}/${cap.total}명, ${Math.round(cap.rate * 100)}% 이상) ${dateText(cap.until)}까지는 임관할 수 없어요.`;
   const picked = cityById(cityId);
   const home = picked && picked.faction === f.id ? picked : startCity(f.id);
   g.faction = f.id; g.joinedAt = Date.now(); // joinedAt: 이 세력에 들어온 시각 (직위 동점 순서, 2026-12-11)

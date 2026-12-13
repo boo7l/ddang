@@ -104,7 +104,7 @@ function renderLegend() {
   box.innerHTML = !f ? '세력을 누르면 정보가 보여요.'
     : `<b>${f.name} (${members}명)</b><br><b>특성</b> : ${t ? `<span class="tNameW">${t.name}</span>` : '없음'}${t ? `<br>${t.desc}` : ''}`
       + (typeof factionAllyText === 'function' && seasonNow() >= RULES.commander.fromSeason ? `<br><b>동맹</b> : ${factionAllyText(f.id).replace(/<br>/g, ', ')}` : '') // 동맹 (2026-11-14, 특성 아래)
-      + (full(f.id) ? `<br><b>임관</b> : <span class="joinFull">불가</span> (장수가 많아서 ${dateText(RULES.joinCap.turns)}까지, 비율이 내려가면 다시 열려요)` : '');
+      + (full(f.id) ? `<br><b>임관</b> : <span class="joinFull">불가</span> (장수가 많아서 ${dateText((joinCapStep(S.turn || 0) || {}).turns || 0)}까지, 비율이 내려가면 다시 열려요)` : '');
 }
 
 function renderCheck() {
