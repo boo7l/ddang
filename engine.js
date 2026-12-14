@@ -2453,7 +2453,7 @@ function runRaid(g, o, mark) {
   if (c.faction) { const defs = defendersOf(c), gens = defs.filter(x => x.ref); d = gens.length ? gens[0] : defs.find(x => x.guard) || null; } // defendersOf는 병력 많은 순
   const owner = c.faction && c.faction !== BANDIT.id ? factionById(c.faction) : null;
   let fought = false, wiped = false;
-  if (d && Math.random() < R.fightChance) {
+  if (d && Math.random() < R.fightChance) { // 지키는 부대가 있어도 fightChance 확률로만 싸운다. 못 싸우면 알림은 '미처 막지 못했다' (2026-12-14, 그 전엔 '막는 부대가 없었다'로 잘못 나옴)
     fought = true;
     if (d.guard && c.faction === BANDIT.id) d.name = '도적군';
     lines.push(`${josa(d.name, '이가')} 막아섰다!`);
@@ -2482,7 +2482,7 @@ function runRaid(g, o, mark) {
   lines.push(`금 +${fmt(gold)} · 개인 군량 +${fmt(food)} (${fmt(g.food)}/${fmt(RULES.roninArmy.foodMax)})${scale < 1 ? ` · 병력이 ${fmt(R.fullTroops)}명보다 적어 ${Math.round(scale * 100)}%만` : ''}`);
   lines.push(`${c.name} 농업 -${da} · 상업 -${dc} · 치안 -${dp}`);
   addLog(g, lines.join('\n'));
-  if (owner) for (const x of membersOf(owner.id)) addLog(x, `🏴 재야 ${josa(g.name, '이가')} 우리 ${josa(c.name, '을를')} 약탈했다!${fought ? '' : ' (막는 부대가 없었다)'} 군량 -${fmt(food)} · 농업 -${da} · 상업 -${dc} · 치안 -${dp}`);
+  if (owner) for (const x of membersOf(owner.id)) addLog(x, `🏴 재야 ${josa(g.name, '이가')} 우리 ${josa(c.name, '을를')} 약탈했다!${fought ? '' : d ? ' (지키는 부대가 미처 막지 못했다)' : ' (막는 부대가 없었다)'} 군량 -${fmt(food)} · 농업 -${da} · 상업 -${dc} · 치안 -${dp}`);
   return '';
 }
 // ===== 토벌 (2026-12-14 기획자, RULES.raid.suppress) =====
