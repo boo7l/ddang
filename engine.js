@@ -2700,7 +2700,7 @@ const COMMANDS = {
   destroy: { label: o => `파괴 → ${cityName(o.to)}`, run: (g, o) => runPlot(g, 'destroy', o) },
   rumor: { label: o => `유언 → ${cityName(o.to)}`, run: (g, o) => runPlot(g, 'rumor', o) },
   sorcery: { label: o => `요술 → ${cityName(o.to)}`, run: runSorcery }, // 보물 태평요술서 (2026-12-07)
-  explore: { label: () => '탐색', run: runExplore },
+  explore: { label: () => '탐색', run: g => runExplore(g) }, // 2026-12-14: 명령 정보(order)가 viaPeace 자리에 들어가 "[object Object]에 힘쓰던 중"으로 나오고 금·명성이 빠지던 버그
   spy: { label: o => `첩보 → ${cityName(o.to)}`, run: runSpy },
   train: { label: o => `수련 (${(STATS.find(s => s.key === o.stat) || { name: '?' }).name})`, run: runTrain },
   siege: { label: o => `병기 제작 (${o.type})`, run: runSiege },
