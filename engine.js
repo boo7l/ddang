@@ -766,11 +766,11 @@ function runOrders(mark) {
   for (turnIdx = 0; turnIdx < todo.length; turnIdx++) {
     const { g, order } = todo[turnIdx];
     if (S.unified || !(g.faction || isRonin(g))) continue; // 통일됐거나, 이번 턴에 앞서 세력을 잃었다 (재야는 재야 명령만, 아래)
-    if (isRonin(g) && !RULES.ronin.cmds.includes(order.cmd)) { addLog(g, `[${fmtClock(mark)}] ${orderLabel(order)} 실패: 재야는 쓸 수 없는 명령 → 대기`); continue; }
-    if (g.faction && ['quest', 'enlist', 'raid', 'rise'].includes(order.cmd)) { addLog(g, `[${fmtClock(mark)}] ${orderLabel(order)} 실패: 재야만 쓰는 명령 → 대기`); continue; }
+    if (isRonin(g) && !RULES.ronin.cmds.includes(order.cmd)) { addLog(g, `[${fmtClock(mark)}] ${orderLabel(order, g)} 실패: 재야는 쓸 수 없는 명령 → 대기`); continue; }
+    if (g.faction && ['quest', 'enlist', 'raid', 'rise'].includes(order.cmd)) { addLog(g, `[${fmtClock(mark)}] ${orderLabel(order, g)} 실패: 재야만 쓰는 명령 → 대기`); continue; }
     if (fieldDone.has(g.id)) continue; // 야전에서 이미 싸워 이번 턴 출진이 끝났다
     const fail = COMMANDS[order.cmd] && cmdOn(order.cmd, g) ? COMMANDS[order.cmd].run(g, order, mark) : '지금은 쓸 수 없는 명령';
-    if (fail) addLog(g, `[${fmtClock(mark)}] ${orderLabel(order)} 실패: ${fail} → 대기`);
+    if (fail) addLog(g, `[${fmtClock(mark)}] ${orderLabel(order, g)} 실패: ${fail} → 대기`);
     else addRecord(g, 'n_' + order.cmd); // 명령별 성공 횟수 (2026-11-08, 시즌 기록용: n_explore · n_move · n_transport …)
   }
   // 장군뒹굴 (2026-10-31): 세력 소속이면 모든 능력치 경험치가 idleExp만큼 오른다. 다른 경험치 보너스는 붙지 않고, 능력치가 오를 때만 기록에 남긴다
@@ -2693,7 +2693,7 @@ const COMMANDS = {
   tech: { label: () => '기술', run: g => runDomestic(g, 'tech') },
   wall: { label: () => '축성', run: g => runDomestic(g, 'wall') },
   peace: { label: () => '치안', run: g => runDomestic(g, 'peace') },
-  draft: { label: o => (o.who === 'guard' ? '징병 (수비)' : o.upgrade ? `승급 (${o.unit})` : `징병 (${o.unit})`), run: runDraft },
+  draft: { label: (o, g) => (o.who === 'guard' ? '징병 (수비)' : o.upgrade ? `승급 (${o.unit})` : `${g && isRonin(g) ? '모병' : '징병'} (${o.unit})`), run: runDraft }, // 재야는 모병 (2026-12-14)
   attack: { label: o => o.sup ? `토벌 → ${cityName(o.to)}${o.tname ? ` (${o.tname})` : ''}` : `출진 → ${cityName(o.to)}${o.far2 ? ' (먼 길 출발)' : ''}`, run: (g, o, mark) => { const r = runAttack(g, o, mark); if (!onMarch(g) && g.queue[0] && g.queue[0].cmd === 'farArrive') g.queue[0] = null; return r; } }, // 먼 길 출발을 못 했으면 행군 칸을 비운다 (2026-11-28)
   farArrive: { label: o => `먼 길 행군 → ${cityName(o.to)} 도착`, run: runFarArrive }, // 먼 길 2턴 출진의 둘째 칸 (시즌 9, 2026-11-28). 장수가 직접 넣거나 바꿀 수 없다
   move: { label: o => `이동 → ${cityName(o.to)}`, run: runMove },
@@ -2715,7 +2715,7 @@ const COMMANDS = {
   supply: { label: o => `보급 ${cityName(o.from)} → ${cityName(o.to)} (${fmt(transportAmount(o))})`, run: runSupply }, // 대도독 (2026-11-16, 시즌 8부터)
   expand: { label: () => '증축', run: runExpand }, // 2026-11-08
 };
-const orderLabel = o => (COMMANDS[o.cmd] ? COMMANDS[o.cmd].label(o) : '없어진 명령');
+const orderLabel = (o, g) => (COMMANDS[o.cmd] ? COMMANDS[o.cmd].label(o, g) : '없어진 명령'); // g: 장수 (있으면 재야 모병처럼 이름이 바뀐다)
 // 같은 세력 장수 정보 창의 짧은 예약 (2026-11-10 유저 의견, 시즌 7부터): 앞 5칸을 '치안, 징병(기병), 출진→영안, 대기' 처럼
 const ALLY_QUEUE_SHOW = 5;
 const shortOrder = o => (o ? orderLabel(o).replace(' (', '(').replace(' → ', '→').replace(' ← ', '←') : '대기');

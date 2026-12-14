@@ -1174,11 +1174,15 @@ const draftLockUnit = (p, at) => {
   if (last === 'guard') return GUARD_UNIT;
   return p.troops > 0 ? p.unitType : null;
 };
+// 재야 모병의 고정 병종 (2026-12-14): 수비대·2티어는 빼고
+const roninLockUnit = (p, at) => { const u = draftLockUnit(p, at); return u && u !== GUARD_UNIT && !unitTier2(u) ? u : null; };
 // 징병을 한 번 하면 병과 고정을 자동으로 켠다 (2026-11-14 기획자)
 const draftReserve = unit => { draftLock = true; try { localStorage.setItem(DRAFT_LAST_KEY, unit === GUARD_UNIT ? 'guard' : 'own'); localStorage.setItem(DRAFT_LOCK_KEY, '1'); } catch (e) { /* 이번만 */ } reserve(unit === GUARD_UNIT ? { cmd: 'draft', unit: GUARD_UNIT, who: 'guard' } : { cmd: 'draft', unit }); };
 function draftDialog() {
   const p = me(), from = cityAtSlot(me(), slot), cur = unitAtSlot(p, slot);
   if (isRonin(p)) { // 재야 모병 (2026-11-24, 시즌 9부터): 1티어만, 징병의 60% (2026-11-25, 75%에서), 치안 안 깎음
+    const rLock = roninLockUnit(p, slot);
+    if (draftLock && rLock && !suppressBanLeft(p, null)) { draftReserve(rLock); return; } // 병과 고정 (2026-12-14 기획자: 모병도)
     const R = RULES.roninArmy, [b0, b1] = draftBase(effStats(p)), bonus = draftMeritBonus(p.merit);
     const lo = Math.floor((b0 + bonus) * R.draftRate), hi = Math.floor((b1 + bonus) * R.draftRate), sn = k => STATS.find(s => s.key === k).name;
     const ropts = unitTypesNow().filter(t => !unitTier2(t)).map(t => { const u = UNIT_TYPES[t]; return `<label class="opt"><input type="radio" name="tgt" value="${t}"${t === cur ? ' checked' : ''}>
@@ -1186,7 +1190,7 @@ function draftDialog() {
     pickDialog('모병', `<p>${esc(from.name)}에서 의병 <b class="hi">${fmt(lo)}~${fmt(hi)}</b>명을 모읍니다. (징병의 ${Math.round(R.draftRate * 100)}% · 성 치안은 깎지 않아요)</p>
       ${p.troops > 0 ? `<p>현재 <b class="hi">${p.unitType} ${fmt(p.troops)}</b>/${fmt(troopsMax(p))} · 다른 병종을 모으면 지금 병력은 해산해요.</p>` : ''}
       <p class="dim">병사는 개인 군량을 먹어요 (지금 ${fmt(p.food || 0)}/${fmt(R.foodMax)}). 임관하면 병력은 그대로, 개인 군량은 사라져요.</p>${suppressBanLeft(p, null) ? `<p class="bad">토벌당한 뒤라 ${suppressBanLeft(p, null)}턴 동안 모병할 수 없어요.</p>` : ''}`,
-      ropts, '예약', t => { if (p.troops > 0 && cur && t !== cur && !confirm(`${t}을 모으면 그때 있는 ${cur} 병력은 모두 해산해요. 예약할까요?`)) return false; reserve({ cmd: 'draft', unit: t }); }, '', '', costLine('금', RULES.myGoldCost.draft, p.gold));
+      ropts, '예약', t => { if (p.troops > 0 && cur && t !== cur && !confirm(`${t}을 모으면 그때 있는 ${cur} 병력은 모두 해산해요. 예약할까요?`)) return false; draftReserve(t); }, '', '', costLine('금', RULES.myGoldCost.draft, p.gold));
     return;
   }
   const lockUnit = draftLockUnit(p, slot);
@@ -2397,7 +2401,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214221827&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214222259&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2407,7 +2411,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261214221827&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261214222259&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2417,7 +2421,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214221827&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214222259&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3562,7 +3566,7 @@ function renderCommands() {
   const rows = p.queue.map((o, i) => `<li data-i="${i}" class="${i === slot ? 'sel' : ''}${o ? '' : ' idle'}${isNightTurn(slotTime(i)) ? ' night' : ''}${slowTurn(S.turn + 1 + i) ? ' slow' : ''}">
       <span class="t">${dateOf(S.turn + 1 + i).month}월${RULES.goldMonths.includes(dateOf(S.turn + 1 + i).month) ? '💰' : ''}${RULES.harvestMonths.includes(dateOf(S.turn + 1 + i).month) ? '🌾' : ''}</span>
       <span class="clock">${fmtClock(slotTime(i))}</span>
-      <span class="what">${o ? esc(orderLabel(o)) : '대기'}</span>
+      <span class="what">${o ? esc(orderLabel(o, p)) : '대기'}</span>
       ${o ? `<button class="mini x" data-x="${i}" title="이 칸 비우기">✕</button>` : ''}</li>`).join('');
   const at = cityAtSlot(me(), slot);
   // 이 칸 때 가지고 있을 병종: 앞 칸에 징병 예약이 있으면 그 병종, 없으면 지금 병사가 있을 때만 지금 병종 ('병과 고정'은 이때만 보인다)
@@ -3581,7 +3585,7 @@ function renderCommands() {
   const oldQ = $('#queueBox .queue'), qTop = oldQ ? oldQ.scrollTop : 0; // 다시 그려도 예약표 스크롤 위치는 그대로
   // 칸 비우기·채우기 단추: PC는 예약표 아래, 휴대폰은 명령 단추 아래 (휴대폰은 예약표를 위에 붙여 두므로, 2026-11-07)
   const qBtns = `<p class="cmds two"><button class="qClear">칸 비우기</button><button class="qClearAll danger">모두 비우기</button></p>
-    <p class="cmds one"><button class="qFill"${lastOrder ? '' : ' disabled'}>빈 칸 모두 채우기<small>${lastOrder ? `마지막 명령: ${esc(orderLabel(lastOrder))}` : '명령을 하나 넣으면 쓸 수 있어요'}</small></button></p>`;
+    <p class="cmds one"><button class="qFill"${lastOrder ? '' : ' disabled'}>빈 칸 모두 채우기<small>${lastOrder ? `마지막 명령: ${esc(orderLabel(lastOrder, p))}` : '명령을 하나 넣으면 쓸 수 있어요'}</small></button></p>`;
   $('#queueBox').innerHTML = `
     <h2>명령 예약<button id="qTop" class="mini qTopBtn" title="바로 다음 턴 칸으로">▲ 다음 턴</button></h2>
     <p class="turnInfo">다음 턴 ${fmtClock(slotTime(0))} <span class="dim">(<b id="turnLeft"></b> 남음)</span>
@@ -3595,8 +3599,9 @@ function renderCommands() {
     <h2>명령 <span class="dim small">· 재야</span></h2>
     <p class="sub">${dateText(S.turn + 1 + slot)} (${fmtClock(slotTime(slot))}) 에 넣을 명령 <span class="dim atCity">(${esc(at.name)}에서)</span></p>
     <p class="dim small">임관하려면 들어갈 세력의 성으로 가서 [임관]을 쓰세요.</p>
+    ${roninArmyOn() && roninLockUnit(p, slot) ? `<p class="sub subRow"><label class="lockSw" title="켜 두면 모병을 누르자마자 지금 병종으로 예약해요"><input type="checkbox" id="draftLock"${draftLock ? ' checked' : ''}> 병과 고정</label></p>` : ''}
     <div class="cmds cg-etc">
-      ${btn('move', '이동', '')}${roninArmyOn() ? btn('draft', '모병', `금 ${RULES.myGoldCost.draft}`) : ''}${btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`)}${btn('train', '수련', trainBlocked(p, slot) ? COOL : `경험 ${RULES.ronin.train.min}~${RULES.ronin.train.max}`)}${btn('quest', '의뢰', `금 +${RULES.ronin.quest[0]}~${RULES.ronin.quest[1]}`)}${btn('raid', '약탈', `명성 -${RULES.raid.merit}`)}${roninArmyOn() ? btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`) : ''}${(() => { const here = cityById(p.city); return btn('enlist', '임관', here && here.faction ? esc(factionById(here.faction).name) : '빈 땅'); })()}${btn('rise', '거병', `금 ${fmt(RULES.rise.gold)}`)}
+      ${btn('move', '이동', '')}${roninArmyOn() ? btn('draft', '모병', draftLock && roninLockUnit(p, slot) ? `${roninLockUnit(p, slot)} 고정` : `금 ${RULES.myGoldCost.draft}`) : ''}${btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`)}${btn('train', '수련', trainBlocked(p, slot) ? COOL : `경험 ${RULES.ronin.train.min}~${RULES.ronin.train.max}`)}${btn('quest', '의뢰', `금 +${RULES.ronin.quest[0]}~${RULES.ronin.quest[1]}`)}${btn('raid', '약탈', `명성 -${RULES.raid.merit}`)}${roninArmyOn() ? btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`) : ''}${(() => { const here = cityById(p.city); return btn('enlist', '임관', here && here.faction ? esc(factionById(here.faction).name) : '빈 땅'); })()}${btn('rise', '거병', `금 ${fmt(RULES.rise.gold)}`)}
     </div>
     <div class="qBtnsM">${qBtns}</div>
 ` : `
@@ -3998,7 +4003,7 @@ function playerDialog(id, backTab = 'users', backF = null) { // 2026-11-08: 옆 
   if (!g) return;
   const until = map => ((map || {})[id] > Date.now() ? map[id] : 0);
   const mute = until(S.mutes), ban = until(S.bans), t = GENERAL_TRAITS[g.trait], f = g.faction && factionById(g.faction);
-  const queue = (g.queue || []).map((o, i) => o ? `<li><span class="dim">${i + 1}.</span> ${esc(orderLabel(o))}</li>` : '').join('') || '<li class="dim">없음</li>';
+  const queue = (g.queue || []).map((o, i) => o ? `<li><span class="dim">${i + 1}.</span> ${esc(orderLabel(o, g))}</li>` : '').join('') || '<li class="dim">없음</li>';
   const gear = Object.keys(SHOP).filter(k => gearCount(g, k)).map(k => `<span class="gear">${k} ${gearCount(g, k)}</span>`).join('') || '<span class="dim">없음</span>';
   const tre = treasuresOf(g).map(n => `<span class="treasure">💎${esc(n)} <span class="dim">${trLabel(n)}</span></span>`).join(' ');
   const statRows = STATS.map(st => `<tr><th>${st.name}</th><td class="num">${effStats(g)[st.key]}</td><td>${statBar(g.stats[st.key], effStats(g)[st.key], RULES.statMax)}</td><td class="dim small">${g.statExp && g.statExp[st.key] ? `경험 ${g.statExp[st.key]}/${expNeed(g.stats[st.key])}` : ''}</td></tr>`).join('');
