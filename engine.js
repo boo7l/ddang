@@ -849,7 +849,7 @@ function setOrder(g, i, order) {
   if (order && order.cmd === 'train') { const why = trainBlocked(g, i); if (why) return why; } // 수련 쿨타임 (2026-12-10)
   if (order && order.cmd === 'sorcery') { if (!hasSorcery(g)) return '태평요술서가 있어야 요술을 쓸 수 있어요.'; const why = sorceryBlocked(g, i); if (why) return why; } // 요술 (2026-12-07) // 증여 쿨타임 (2026-11-28)
   if (order && order.cmd === 'attack') { const why = attackBlocked(g, i, order.to); if (why) return why; }
-  if (order && order.cmd === 'attack' && order.to === cityAtSlot(g, i).id) { if (!suppressOn()) return '쓸 수 없는 명령이에요.'; if (cityAtSlot(g, i).faction !== g.faction) return '우리 성에서만 토벌할 수 있어요.'; if (!suppressTargets(order.to).length) return '이 성에는 토벌할 재야 부대가 없어요.'; order = { ...order, sup: true }; }
+  if (order && order.cmd === 'attack' && order.to === cityAtSlot(g, i).id) { if (!suppressOn()) return '쓸 수 없는 명령이에요.'; if (cityAtSlot(g, i).faction !== g.faction) return '우리 성에서만 토벌할 수 있어요.'; const tl = suppressTargets(order.to), tg = order.target ? tl.find(x => x.id === order.target) : null; if (!tl.length) return '이 성에는 토벌할 재야 부대가 없어요.'; if (order.target && !tg) return '그 재야 부대는 토벌할 수 없어요.'; order = { ...order, sup: true, ...(tg ? { tname: tg.name } : {}) }; }
   else if (order && order.cmd === 'attack') { if (order.sup) order = { ...order, sup: undefined }; const to = cityById(order.to), pt = to && riseProtected(to.faction), pm = riseProtected(g.faction); if (pm) return `우리 세력은 거병 보호 중이라 ${pm}턴 동안 출진할 수 없어요.`; if (pt) return `${factionById(to.faction).name} 세력은 거병 보호 중이라 ${pt}턴 동안 공격할 수 없어요.`; if (to && to.faction !== g.faction && openProtected(to.faction, S.turn + 1 + i)) return openProtectText(); } // 거병 보호 (2026-11-25) · 시즌 시작 보호 (2026-11-26, 이 칸이 실행되는 턴 기준)
   const far2 = !!(order && order.cmd === 'attack' && farTwoTurn(cityAtSlot(g, i), cityById(order.to))); // 먼 길 2턴 출진 (시즌 9, 2026-11-28)
   if (far2 && i + 1 >= RULES.queueSize) return '먼 길 출진은 2턴이 걸려서 마지막 칸에는 넣을 수 없어요.';
@@ -1449,7 +1449,7 @@ function loseTreasures(loser, winner, fell = false) {
 function runAttack(g, o, mark) {
   const from = cityById(g.city), to = cityById(o.to);
   if (!to) return '없는 성';
-  if (to.id === from.id) return runSuppress(g, from, mark); // 토벌 (2026-12-14): 우리 성을 고른 출진
+  if (to.id === from.id) return runSuppress(g, from, mark, o.target); // 토벌 (2026-12-14): 우리 성을 고른 출진
   const cs = S.cities[to.id], home = S.cities[from.id];
   if (!neighborsOf(MAP, from).includes(to)) return `${josa(to.name, '은는')} ${from.name}의 이웃 성이 아님`;
   // 이미 우리 성이면 (같은 턴에 앞서 동료가 함락시킨 경우 등) 싸우지 않고 그 성으로 들어간다. 출진 군량도 들지 않는다 (2026-10-26)
@@ -2501,14 +2501,14 @@ function suppressBanLeft(g, cityId) {
   const c = cityById(b.city);
   return c && (cityId === c.id || neighborsOf(MAP, c).some(n => n.id === cityId)) ? b.until - S.turn : 0;
 }
-function runSuppress(g, c, mark) {
+function runSuppress(g, c, mark, tid) { // tid: 고른 재야 (2026-12-14 기획자: 무작위 → 고르기). 없으면 무작위 (예전 예약)
   const R = RULES.raid.suppress, cs = S.cities[c.id];
   if (!suppressOn()) return '토벌은 쓸 수 없음';
   if (c.faction !== g.faction) return '우리 성에서만 토벌할 수 있음';
   if (g.troops <= 0) return '병력이 없음';
   const cdLeft = g.attackTurn ? g.attackTurn + RULES.attackCooldown - S.turn : 0;
   if (cdLeft > 0) return `출진한 뒤라 ${cdLeft}턴 뒤에 다시 출진할 수 있음`;
-  const list = suppressTargets(c.id);
+  const list = suppressTargets(c.id).filter(x => !tid || x.id === tid);
   if (!list.length) return '토벌할 재야 부대가 없음 (떠났거나 이미 토벌됨)'; // 비용을 내기 전: 출진 취소
   const food = Math.round(marchFood(g.troops, g.faction, g) * R.cost);
   if (cs.food < food) return `${c.name} 군량 부족 (필요 ${fmt(food)}, 있음 ${fmt(cs.food)})`;
@@ -2694,7 +2694,7 @@ const COMMANDS = {
   wall: { label: () => '축성', run: g => runDomestic(g, 'wall') },
   peace: { label: () => '치안', run: g => runDomestic(g, 'peace') },
   draft: { label: o => (o.who === 'guard' ? '징병 (수비)' : o.upgrade ? `승급 (${o.unit})` : `징병 (${o.unit})`), run: runDraft },
-  attack: { label: o => o.sup ? `토벌 → ${cityName(o.to)}` : `출진 → ${cityName(o.to)}${o.far2 ? ' (먼 길 출발)' : ''}`, run: (g, o, mark) => { const r = runAttack(g, o, mark); if (!onMarch(g) && g.queue[0] && g.queue[0].cmd === 'farArrive') g.queue[0] = null; return r; } }, // 먼 길 출발을 못 했으면 행군 칸을 비운다 (2026-11-28)
+  attack: { label: o => o.sup ? `토벌 → ${cityName(o.to)}${o.tname ? ` (${o.tname})` : ''}` : `출진 → ${cityName(o.to)}${o.far2 ? ' (먼 길 출발)' : ''}`, run: (g, o, mark) => { const r = runAttack(g, o, mark); if (!onMarch(g) && g.queue[0] && g.queue[0].cmd === 'farArrive') g.queue[0] = null; return r; } }, // 먼 길 출발을 못 했으면 행군 칸을 비운다 (2026-11-28)
   farArrive: { label: o => `먼 길 행군 → ${cityName(o.to)} 도착`, run: runFarArrive }, // 먼 길 2턴 출진의 둘째 칸 (시즌 9, 2026-11-28). 장수가 직접 넣거나 바꿀 수 없다
   move: { label: o => `이동 → ${cityName(o.to)}`, run: runMove },
   destroy: { label: o => `파괴 → ${cityName(o.to)}`, run: (g, o) => runPlot(g, 'destroy', o) },

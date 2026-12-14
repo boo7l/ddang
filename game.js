@@ -1070,7 +1070,7 @@ function pickDialog(title, intro, opts, okText, onOk, extra = '', optsClass = ''
 // ===== 지도로 고르기 (2026-11-10): 성을 고르는 창(출진·이동·군량 수송·첩보·파괴·유언)의 [지도] 단추 =====
 // 명예의 전당 세력 변화 보기와 같은 간략 지도를 창 위에 한 겹 더 띄운다. 고를 수 있는 성만 밝게(점선), 지금 있는 성은 흰 테두리.
 // 성을 누르면 팝업이 닫히고 목록에서 그 성이 골라진다
-const pickIds = opts => { const ids = [...opts.matchAll(/name="tgt" value="([^"]+)"/g)].map(m => m[1]); return ids.length && ids.every(id => MAP.cities.some(c => c.id === id)) ? ids : []; };
+const pickIds = opts => { const ids = [...opts.matchAll(/name="tgt" value="([^"]+)"/g)].map(m => m[1]).filter(id => !id.startsWith('sup:')); return ids.length && ids.every(id => MAP.cities.some(c => c.id === id)) ? ids : []; }; // 토벌 선택지(sup:)는 지도에서 빼고 센다 (2026-12-14)
 function closePickMap() { const c = document.getElementById('pickMap'); if (c) c.remove(); }
 function pickMap(title, ids, homeId, picked, onPick, o = {}) { // o.homeLabel: 흰 테두리 성 설명, o.onHome: 흰 테두리 성을 누르면 (보급 지도, 2026-11-18)
   closePickMap();
@@ -1133,21 +1133,21 @@ function attackDialog() {
       <b>${esc(c.name)}</b> <span class="dim">${f ? esc(f.name) : '공백지'}</span>${allyTag(c)}${policyAtkTag(c)}${marchMult(from, c) > 1 ? ` <span class="bad small"${farTwoTurn(from, c) ? ' title="2턴: 이번 칸에 출발, 다음 칸(행군)에 도착해 전투"' : ''}>(먼 길)</span>` : ''}
       <span class="r">${defs.length ? defenseText(c, defs, ', ') : c.faction ? `방어부대 없음 · 방어 ${seen ? fmt(wall) : '?'}` : '방어부대 없음'} · <span class="g-${cls}">${guess}</span></span></label>`;
   }).join('');
-  // 토벌 (2026-12-14 기획자): 이 성에 최근 약탈한 재야 부대가 있으면 우리 성을 고를 수 있다 (서버가 성마다 수를 알려 준다)
+  // 토벌 (2026-12-14 기획자): 이 성을 최근 약탈한 재야 부대마다 선택지 하나 (서버가 이름·약탈한 턴·병력을 알려 준다)
   const supL = typeof suppressOn === 'function' && suppressOn() && from.faction === p.faction && S.suppress && Array.isArray(S.suppress[from.id]) ? S.suppress[from.id] : [], supN = supL.length, SR = RULES.raid.suppress;
-  const supGuess = supL.map(d => { if (!me1.type || !p.troops) return '?'; const a = attackPower(me1, d), b = defensePower(d, 0, me1); return a > b * 1.2 ? '유리' : a < b * 0.8 ? '불리' : '비슷'; }), supG = [...new Set(supGuess)];
-  const supRow = supN ? `<label class="opt"><input type="radio" name="tgt" value="${from.id}">
+  const supGuess = d => { if (!me1.type || !p.troops) return '?'; const a = attackPower(me1, d), b = defensePower(d, 0, me1); return a > b * 1.2 ? '유리' : a < b * 0.8 ? '불리' : '비슷'; };
+  const supRow = supL.map(d => { const ago = d.at != null ? S.turn - d.at : null, g = supGuess(d); return `<label class="opt"><input type="radio" name="tgt" value="sup:${esc(d.id)}">
       <span class="swatch" style="background:${(factionById(from.faction) || {}).color || 'var(--empty)'}"></span>
-      <b>${esc(from.name)}</b> <span class="hi">토벌</span> <span class="dim">약탈한 재야 ${supN}부대</span>
-      <span class="r">${supL.map(d => `${d.type || ''} ${fmt(d.troops)}`).join(', ')} · ${supG.length === 1 ? `<span class="g-${supG[0]}">${supG[0]}</span>` : supG.map(x => `<span class="g-${x}">${x}</span>`).join('/')}</span></label>` : '';
+      <b>${esc(from.name)}</b> <span class="hi">토벌</span> ${esc(d.name)} 부대 <span class="dim">(${ago == null ? '최근' : ago <= 0 ? '이번 달' : ago + '달 전'} 약탈)</span>
+      <span class="r"><span class="g-${g}">${g}</span></span></label>`; }).join('');
   pickDialog('출진', `<p>${esc(from.name)}에서 병력 전부를 이끌고 바로 옆 성을 칩니다. 그 턴에 바로 전투가 벌어지고, 지키는 부대가 없거나 모두 물리치면 성벽(방어)을 공격해요. 방어가 0이 되면 점령해요.</p>
-    <p class="dim">지금 ${p.unitType || '병사 없음'} ${fmt(p.troops)} · 예상은 지금 병력 기준</p>${supN ? `<p class="small">⚔ <b class="hi">토벌</b>: ${esc(josa(from.name, '을를'))} 약탈한 재야 부대${supN > 1 ? ' 중 하나(무작위)' : ''}와 싸워요. 금·군량 절반 · 전멸시키면 ${SR.ban}턴 동안 이 근처에서 모병·약탈 금지</p>` : ''}`,
-  supRow + rows, '예약', v => reserve({ cmd: 'attack', to: v, ...(v === from.id ? { sup: true } : {}) }), '', 'narrow', attackFoot(1));
+    <p class="dim">지금 ${p.unitType || '병사 없음'} ${fmt(p.troops)} · 예상은 지금 병력 기준</p>${supN ? `<p class="small">⚔ <b class="hi">토벌</b>: ${esc(josa(from.name, '을를'))} 약탈한 재야 부대와 싸워요. 금·군량 절반 · 전멸시키면 ${SR.ban}턴 동안 이 근처에서 모병·약탈 금지</p>` : ''}`,
+  supRow + rows, '예약', v => reserve(String(v).startsWith('sup:') ? { cmd: 'attack', to: from.id, target: String(v).slice(4), sup: true } : { cmd: 'attack', to: v }), '', 'narrow', attackFoot(1));
   // 고른 성이 먼 길이면 왼쪽 아래 금·군량도 배로 (2026-11-15 기획자: 교지를 고르면 20 → 40)
   $('#modalBox').addEventListener('change', e => {
     if (e.target.name !== 'tgt') return;
-    const c = cityById(e.target.value), ft = $('#modalBox .costFoot');
-    if (c && ft) ft.innerHTML = attackFoot(c.id === from.id ? RULES.raid.suppress.cost : marchMult(from, c)); // 토벌은 절반
+    const sup = String(e.target.value).startsWith('sup:'), c = sup ? from : cityById(e.target.value), ft = $('#modalBox .costFoot');
+    if (c && ft) ft.innerHTML = attackFoot(sup ? RULES.raid.suppress.cost : marchMult(from, c)); // 토벌은 절반
   });
   function attackFoot(m) {
     return costLine('금', Math.round(attackGoldOf(p.troops) * m), p.gold, `병력 1,000당 ${RULES.attackGold.per1000}${m > 1 ? ` · 먼 길 ×${m}` : m < 1 ? ' · 토벌 절반' : ''}`) + costLine('군량', Math.round(marchFood(p.troops, p.faction, p) * m), (S.cities[from.id] || {}).food || 0, `병력 × ${RULES.marchFoodRate}${traitOf(p.faction).food ? ` · 세력 특성 ${Math.round(traitOf(p.faction).food * 100)}%` : ''}${leaFoodCut(p) ? ` · 통솔 -${Math.round(leaFoodCut(p) * 100)}%` : ''}${gTrait(p).marchFood ? ` · ${gTrait(p).name} -${Math.round(gTrait(p).marchFood * 100)}%` : ''}${m > 1 ? ` · 먼 길 ×${m}` : ''}`);
@@ -2397,7 +2397,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214212338&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214212702&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2407,7 +2407,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261214212338&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261214212702&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2417,7 +2417,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214212338&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214212702&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
