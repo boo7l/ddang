@@ -1133,17 +1133,23 @@ function attackDialog() {
       <b>${esc(c.name)}</b> <span class="dim">${f ? esc(f.name) : '공백지'}</span>${allyTag(c)}${policyAtkTag(c)}${marchMult(from, c) > 1 ? ` <span class="bad small"${farTwoTurn(from, c) ? ' title="2턴: 이번 칸에 출발, 다음 칸(행군)에 도착해 전투"' : ''}>(먼 길)</span>` : ''}
       <span class="r">${defs.length ? defenseText(c, defs, ', ') : c.faction ? `방어부대 없음 · 방어 ${seen ? fmt(wall) : '?'}` : '방어부대 없음'} · <span class="g-${cls}">${guess}</span></span></label>`;
   }).join('');
+  // 토벌 (2026-12-14 기획자): 이 성에 최근 약탈한 재야 부대가 있으면 우리 성을 고를 수 있다 (서버가 성마다 수를 알려 준다)
+  const supN = typeof suppressOn === 'function' && suppressOn() && from.faction === p.faction && S.suppress ? S.suppress[from.id] || 0 : 0, SR = RULES.raid.suppress;
+  const supRow = supN ? `<label class="opt"><input type="radio" name="tgt" value="${from.id}">
+      <span class="swatch" style="background:${(factionById(from.faction) || {}).color || 'var(--empty)'}"></span>
+      <b>${esc(from.name)}</b> <span class="hi">토벌</span> <span class="dim">약탈한 재야 ${supN}부대${supN > 1 ? ' (무작위로 하나)' : ''}</span>
+      <span class="r">성벽 없이 ${SR.rounds}합 · 금·군량 절반 · 전멸시키면 ${SR.ban}턴 동안 이 근처 모병·약탈 금지</span></label>` : '';
   pickDialog('출진', `<p>${esc(from.name)}에서 병력 전부를 이끌고 바로 옆 성을 칩니다. 그 턴에 바로 전투가 벌어지고, 지키는 부대가 없거나 모두 물리치면 성벽(방어)을 공격해요. 방어가 0이 되면 점령해요.</p>
     <p class="dim">지금 ${p.unitType || '병사 없음'} ${fmt(p.troops)} · 예상은 지금 병력 기준</p>`,
-  rows, '예약', v => reserve({ cmd: 'attack', to: v }), '', 'narrow', attackFoot(1));
+  supRow + rows, '예약', v => reserve({ cmd: 'attack', to: v, ...(v === from.id ? { sup: true } : {}) }), '', 'narrow', attackFoot(1));
   // 고른 성이 먼 길이면 왼쪽 아래 금·군량도 배로 (2026-11-15 기획자: 교지를 고르면 20 → 40)
   $('#modalBox').addEventListener('change', e => {
     if (e.target.name !== 'tgt') return;
     const c = cityById(e.target.value), ft = $('#modalBox .costFoot');
-    if (c && ft) ft.innerHTML = attackFoot(marchMult(from, c));
+    if (c && ft) ft.innerHTML = attackFoot(c.id === from.id ? RULES.raid.suppress.cost : marchMult(from, c)); // 토벌은 절반
   });
   function attackFoot(m) {
-    return costLine('금', attackGoldOf(p.troops) * m, p.gold, `병력 1,000당 ${RULES.attackGold.per1000}${m > 1 ? ` · 먼 길 ×${m}` : ''}`) + costLine('군량', marchFood(p.troops, p.faction, p) * m, (S.cities[from.id] || {}).food || 0, `병력 × ${RULES.marchFoodRate}${traitOf(p.faction).food ? ` · 세력 특성 ${Math.round(traitOf(p.faction).food * 100)}%` : ''}${leaFoodCut(p) ? ` · 통솔 -${Math.round(leaFoodCut(p) * 100)}%` : ''}${gTrait(p).marchFood ? ` · ${gTrait(p).name} -${Math.round(gTrait(p).marchFood * 100)}%` : ''}${m > 1 ? ` · 먼 길 ×${m}` : ''}`);
+    return costLine('금', Math.round(attackGoldOf(p.troops) * m), p.gold, `병력 1,000당 ${RULES.attackGold.per1000}${m > 1 ? ` · 먼 길 ×${m}` : m < 1 ? ' · 토벌 절반' : ''}`) + costLine('군량', Math.round(marchFood(p.troops, p.faction, p) * m), (S.cities[from.id] || {}).food || 0, `병력 × ${RULES.marchFoodRate}${traitOf(p.faction).food ? ` · 세력 특성 ${Math.round(traitOf(p.faction).food * 100)}%` : ''}${leaFoodCut(p) ? ` · 통솔 -${Math.round(leaFoodCut(p) * 100)}%` : ''}${gTrait(p).marchFood ? ` · ${gTrait(p).name} -${Math.round(gTrait(p).marchFood * 100)}%` : ''}${m > 1 ? ` · 먼 길 ×${m}` : ''}`);
   }
 }
 
@@ -1178,7 +1184,7 @@ function draftDialog() {
       <b>${t}</b> <span class="dim">${sn(u.stat)} ${effStats(p)[u.stat]}</span><span class="r dim">${u.beats}에 강함</span></label>`; }).join('');
     pickDialog('모병', `<p>${esc(from.name)}에서 의병 <b class="hi">${fmt(lo)}~${fmt(hi)}</b>명을 모읍니다. (징병의 ${Math.round(R.draftRate * 100)}% · 성 치안은 깎지 않아요)</p>
       ${p.troops > 0 ? `<p>현재 <b class="hi">${p.unitType} ${fmt(p.troops)}</b>/${fmt(troopsMax(p))} · 다른 병종을 모으면 지금 병력은 해산해요.</p>` : ''}
-      <p class="dim">병사는 개인 군량을 먹어요 (지금 ${fmt(p.food || 0)}/${fmt(R.foodMax)}). 임관하면 병력은 그대로, 개인 군량은 사라져요.</p>`,
+      <p class="dim">병사는 개인 군량을 먹어요 (지금 ${fmt(p.food || 0)}/${fmt(R.foodMax)}). 임관하면 병력은 그대로, 개인 군량은 사라져요.</p>${suppressBanLeft(p, from.id) ? `<p class="bad">토벌당한 뒤라 ${suppressBanLeft(p, from.id)}턴 동안 이 근처에서 모병할 수 없어요.</p>` : ''}`,
       ropts, '예약', t => { if (p.troops > 0 && cur && t !== cur && !confirm(`${t}을 모으면 그때 있는 ${cur} 병력은 모두 해산해요. 예약할까요?`)) return false; reserve({ cmd: 'draft', unit: t }); }, '', '', costLine('금', RULES.myGoldCost.draft, p.gold));
     return;
   }
@@ -1522,7 +1528,7 @@ function raidGuess(p, at) {
 function raidDialog() {
   const p = me(), at = cityAtSlot(p, slot), R = RULES.raid, f = at.faction && factionById(at.faction);
   const last = (S.raidAt || {})[at.id], wait = last != null ? Math.max(0, R.cityWait - (S.turn + 1 + slot - last)) : 0;
-  const short = p.troops < R.minTroops;
+  const short = p.troops < R.minTroops, ban = suppressBanLeft(p, at.id); // 토벌당한 재야 (2026-12-14)
   openModal(`<h2>🏴 약탈 <span class="dim small">· ${dateText(S.turn + 1 + slot)} (${fmtClock(slotTime(slot))}) 턴에 예약</span></h2>
     <p><b class="hi">${esc(at.name)}</b> ${f ? `<span class="swatch" style="background:${f.color}"></span>${esc(f.name)}` : '<span class="dim">공백지</span>'}에서 금과 군량을 빼앗습니다.</p>
     <ul class="small">
@@ -1534,7 +1540,8 @@ function raidDialog() {
     </ul>
     ${short ? `<p class="bad">병력이 ${fmt(R.minTroops)}명 이상이어야 해요. (지금 ${fmt(p.troops)})</p>` : ''}
     ${wait ? `<p class="bad">${esc(at.name)}은(는) 얼마 전 약탈당해 이 칸에서는 털 수 없어요. (${wait}턴 뒤부터)</p>` : ''}
-    <div class="modalBtns"><button data-close>취소</button><button id="rdOk" class="main"${short || wait ? ' disabled' : ''}>예약</button></div>`, box => {
+    ${ban ? `<p class="bad">토벌당한 뒤라 ${ban}턴 동안 이 근처에서 약탈할 수 없어요.</p>` : ''}
+    <div class="modalBtns"><button data-close>취소</button><button id="rdOk" class="main"${short || wait || ban ? ' disabled' : ''}>예약</button></div>`, box => {
     box.querySelector('#rdOk').onclick = () => { closeModal(); reserve({ cmd: 'raid' }); };
   });
 }
@@ -2389,7 +2396,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214211000&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214211806&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2399,7 +2406,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261214211000&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261214211806&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2409,7 +2416,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214211000&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214211806&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }

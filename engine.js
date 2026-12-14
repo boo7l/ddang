@@ -849,7 +849,8 @@ function setOrder(g, i, order) {
   if (order && order.cmd === 'train') { const why = trainBlocked(g, i); if (why) return why; } // 수련 쿨타임 (2026-12-10)
   if (order && order.cmd === 'sorcery') { if (!hasSorcery(g)) return '태평요술서가 있어야 요술을 쓸 수 있어요.'; const why = sorceryBlocked(g, i); if (why) return why; } // 요술 (2026-12-07) // 증여 쿨타임 (2026-11-28)
   if (order && order.cmd === 'attack') { const why = attackBlocked(g, i, order.to); if (why) return why; }
-  if (order && order.cmd === 'attack') { const to = cityById(order.to), pt = to && riseProtected(to.faction), pm = riseProtected(g.faction); if (pm) return `우리 세력은 거병 보호 중이라 ${pm}턴 동안 출진할 수 없어요.`; if (pt) return `${factionById(to.faction).name} 세력은 거병 보호 중이라 ${pt}턴 동안 공격할 수 없어요.`; if (to && to.faction !== g.faction && openProtected(to.faction, S.turn + 1 + i)) return openProtectText(); } // 거병 보호 (2026-11-25) · 시즌 시작 보호 (2026-11-26, 이 칸이 실행되는 턴 기준)
+  if (order && order.cmd === 'attack' && order.to === cityAtSlot(g, i).id) { if (!suppressOn()) return '쓸 수 없는 명령이에요.'; if (cityAtSlot(g, i).faction !== g.faction) return '우리 성에서만 토벌할 수 있어요.'; if (!suppressTargets(order.to).length) return '이 성에는 토벌할 재야 부대가 없어요.'; order = { ...order, sup: true }; }
+  else if (order && order.cmd === 'attack') { if (order.sup) order = { ...order, sup: undefined }; const to = cityById(order.to), pt = to && riseProtected(to.faction), pm = riseProtected(g.faction); if (pm) return `우리 세력은 거병 보호 중이라 ${pm}턴 동안 출진할 수 없어요.`; if (pt) return `${factionById(to.faction).name} 세력은 거병 보호 중이라 ${pt}턴 동안 공격할 수 없어요.`; if (to && to.faction !== g.faction && openProtected(to.faction, S.turn + 1 + i)) return openProtectText(); } // 거병 보호 (2026-11-25) · 시즌 시작 보호 (2026-11-26, 이 칸이 실행되는 턴 기준)
   const far2 = !!(order && order.cmd === 'attack' && farTwoTurn(cityAtSlot(g, i), cityById(order.to))); // 먼 길 2턴 출진 (시즌 9, 2026-11-28)
   if (far2 && i + 1 >= RULES.queueSize) return '먼 길 출진은 2턴이 걸려서 마지막 칸에는 넣을 수 없어요.';
   g.queue[i] = order ? { ...order, orderedAt: now(), ...(far2 ? { far2: true } : {}) } : null;
@@ -1019,6 +1020,7 @@ function runDraft(g, o) {
 function runRoninDraft(g, type) {
   const city = cityById(g.city), R = RULES.roninArmy;
   if (!roninArmyOn()) return '재야는 모병할 수 없음';
+  { const ban = suppressBanLeft(g, city.id); if (ban) return `토벌당한 뒤라 ${ban}턴 동안 이 근처에서 모병할 수 없음`; }
   if (unitTier2(type)) return '재야는 정예 병종을 모을 수 없음';
   if (g.troops >= troopsMax(g) && g.unitType === type) return '병력이 이미 최대치';
   const why = pay(g, 'draft');
@@ -1447,6 +1449,7 @@ function loseTreasures(loser, winner, fell = false) {
 function runAttack(g, o, mark) {
   const from = cityById(g.city), to = cityById(o.to);
   if (!to) return '없는 성';
+  if (to.id === from.id) return runSuppress(g, from, mark); // 토벌 (2026-12-14): 우리 성을 고른 출진
   const cs = S.cities[to.id], home = S.cities[from.id];
   if (!neighborsOf(MAP, from).includes(to)) return `${josa(to.name, '은는')} ${from.name}의 이웃 성이 아님`;
   // 이미 우리 성이면 (같은 턴에 앞서 동료가 함락시킨 경우 등) 싸우지 않고 그 성으로 들어간다. 출진 군량도 들지 않는다 (2026-10-26)
@@ -2435,10 +2438,12 @@ function runRaid(g, o, mark) {
   if (seasonNow() < R.fromSeason) return `약탈은 시즌 ${R.fromSeason}부터`;
   const c = cityById(g.city), cs = S.cities[c.id];
   if (g.troops < R.minTroops) return `병력이 ${fmt(R.minTroops)}명 이상이어야 함 (지금 ${fmt(g.troops)})`;
+  { const ban = suppressBanLeft(g, c.id); if (ban) return `토벌당한 뒤라 ${ban}턴 동안 이 근처에서 약탈할 수 없음`; }
   S.raidAt = S.raidAt || {};
   const last = S.raidAt[c.id];
   if (last != null && S.turn - last < R.cityWait) return `${josa(c.name, '은는')} 얼마 전 약탈당해 ${R.cityWait - (S.turn - last)}턴 뒤에 다시 털 수 있음`;
   S.raidAt[c.id] = S.turn;
+  raidRecord(g, c); // 누가 털었는지 (토벌 대상, 2026-12-14)
   const cut = Math.min(g.merit || 0, R.merit); // 시도할 때마다 명성 -15 (0 밑으로 안 감)
   g.merit = (g.merit || 0) - cut;
   const lines = [`🏴 ${c.name} 약탈 (${fmtClock(mark)}): ${g.name}(${g.unitType} ${fmt(g.troops)})의 무리가 ${josa(c.name, '을를')} 덮쳤다!${cut ? ` 명성 -${cut} (${fmt(g.merit)})` : ''}`];
@@ -2478,6 +2483,58 @@ function runRaid(g, o, mark) {
   lines.push(`${c.name} 농업 -${da} · 상업 -${dc} · 치안 -${dp}`);
   addLog(g, lines.join('\n'));
   if (owner) for (const x of membersOf(owner.id)) addLog(x, `🏴 재야 ${josa(g.name, '이가')} 우리 ${josa(c.name, '을를')} 약탈했다!${fought ? '' : ' (막는 부대가 없었다)'} 군량 -${fmt(food)} · 농업 -${da} · 상업 -${dc} · 치안 -${dp}`);
+  return '';
+}
+// ===== 토벌 (2026-12-14 기획자, RULES.raid.suppress) =====
+// S.raidBy[성 id][재야 장수 id] = 약탈한 턴. 토벌 대상 = 그 성에 머무는, window턴 안에 그 성을 턴, 병력 있는 재야
+const suppressOn = () => seasonNow() >= RULES.raid.fromSeason;
+function raidRecord(g, c) {
+  const W = RULES.raid.suppress.window, by = (S.raidBy = S.raidBy || {});
+  for (const cid of Object.keys(by)) { for (const [id, t] of Object.entries(by[cid])) if (S.turn - t > W) delete by[cid][id]; if (!Object.keys(by[cid]).length) delete by[cid]; } // 지난 기록은 지운다
+  (by[c.id] = by[c.id] || {})[g.id] = S.turn;
+}
+const suppressTargets = cityId => { const by = (S.raidBy || {})[cityId] || {}, W = RULES.raid.suppress.window; return allGenerals().filter(x => isRonin(x) && x.city === cityId && x.troops > 0 && by[x.id] != null && S.turn - by[x.id] <= W); };
+// 토벌당한 재야: ban.until까지 그 성과 이웃 성에서 모병·약탈 불가. 남은 턴 (아니면 0)
+function suppressBanLeft(g, cityId) {
+  const b = g.suppressBan;
+  if (!b || b.until <= S.turn) return 0;
+  const c = cityById(b.city);
+  return c && (cityId === c.id || neighborsOf(MAP, c).some(n => n.id === cityId)) ? b.until - S.turn : 0;
+}
+function runSuppress(g, c, mark) {
+  const R = RULES.raid.suppress, cs = S.cities[c.id];
+  if (!suppressOn()) return '토벌은 쓸 수 없음';
+  if (c.faction !== g.faction) return '우리 성에서만 토벌할 수 있음';
+  if (g.troops <= 0) return '병력이 없음';
+  const cdLeft = g.attackTurn ? g.attackTurn + RULES.attackCooldown - S.turn : 0;
+  if (cdLeft > 0) return `출진한 뒤라 ${cdLeft}턴 뒤에 다시 출진할 수 있음`;
+  const list = suppressTargets(c.id);
+  if (!list.length) return '토벌할 재야 부대가 없음 (떠났거나 이미 토벌됨)'; // 비용을 내기 전: 출진 취소
+  const food = Math.round(marchFood(g.troops, g.faction, g) * R.cost);
+  if (cs.food < food) return `${c.name} 군량 부족 (필요 ${fmt(food)}, 있음 ${fmt(cs.food)})`;
+  const why = pay(g, 'attack', Math.round(attackGoldOf(g.troops) * R.cost));
+  if (why) return why;
+  cs.food -= food;
+  g.attackTurn = S.turn;
+  const r = list[Math.floor(Math.random() * list.length)];
+  const lines = [`⚔ ${c.name} 토벌 (${fmtClock(mark)}): ${g.name}(${g.unitType} ${fmt(g.troops)}) 부대가 약탈한 재야 ${r.name}(${r.unitType} ${fmt(r.troops)})의 무리를 쳤다!`];
+  const a0 = g.troops, r0 = r.troops, att = unitOf(g), d = unitOf(r);
+  siegeRolled = new Set(); treasureRolled = new Set();
+  roninFight(g, att, d, cs, R.rounds, lines);
+  const gone = r.troops <= 0, lost = a0 - g.troops, dealt = r0 - r.troops;
+  if (gone) loseTreasures(r, g); else if (g.troops <= 0) loseTreasures(g, r);
+  healAfter(g, lost, lines); healAfter(r, dealt, lines);
+  const gs = UNIT_TYPES[g.unitType] ? UNIT_TYPES[g.unitType].stat : 'lea', rs = UNIT_TYPES[r.unitType] ? UNIT_TYPES[r.unitType].stat : 'lea';
+  gainStatExp(g, gs, RULES.statExp.battle); gainStatExp(r, rs, RULES.statExp.battle);
+  if (gone) gainStatExp(g, gs, RULES.statExp.win); else if (r.troops > 0 && g.troops <= 0) gainStatExp(r, rs, RULES.statExp.win);
+  const ev = u => (u.duelWins || 0) * RULES.merit.duel + (u.schemes || 0) * RULES.merit.scheme + (u.charges || 0) * RULES.merit.charge;
+  lines.push(`${g.name} 명성 +${addMerit(g, RULES.merit.lose + Math.floor(dealt / RULES.meritPerKill) + ev(att))}`);
+  const rm = Math.floor(lost / RULES.meritPerKill) + ev(d), rGot = rm > 0 ? addMerit(r, rm) : 0; if (rGot > 0) lines.push(`${r.name} 명성 +${rGot}`);
+  if (gone) { r.suppressBan = { city: c.id, until: S.turn + R.ban }; if (S.raidBy && S.raidBy[c.id]) delete S.raidBy[c.id][r.id]; lines.push(`🏳 ${r.name}의 무리가 토벌되었다! ${R.ban}턴 동안 ${josa(c.name, '과와')} 이웃 성에서 모병·약탈을 할 수 없다.`); }
+  else lines.push(`${r.name}의 무리는 살아남았다. (병력 ${fmt(r.troops)})`);
+  addLog(g, lines.join('\n'));
+  addLog(r, lines.join('\n'));
+  for (const x of membersOf(g.faction)) if (x !== g) addLog(x, gone ? `⚔ ${josa(g.name, '이가')} ${josa(c.name, '을를')} 약탈한 재야 ${r.name}의 무리를 토벌했다!` : `⚔ ${josa(g.name, '이가')} ${josa(c.name, '을를')} 약탈한 재야 ${r.name}의 무리를 쳤지만 토벌하지 못했다. (재야 병력 ${fmt(r.troops)})`);
   return '';
 }
 // 거병 (2026-11-25 기획자, 시즌 9부터, RULES.rise): 재야가 머무는 공백지·도적군 성에서 새 세력을 세우고 대도독이 된다
@@ -2637,7 +2694,7 @@ const COMMANDS = {
   wall: { label: () => '축성', run: g => runDomestic(g, 'wall') },
   peace: { label: () => '치안', run: g => runDomestic(g, 'peace') },
   draft: { label: o => (o.who === 'guard' ? '징병 (수비)' : o.upgrade ? `승급 (${o.unit})` : `징병 (${o.unit})`), run: runDraft },
-  attack: { label: o => `출진 → ${cityName(o.to)}${o.far2 ? ' (먼 길 출발)' : ''}`, run: (g, o, mark) => { const r = runAttack(g, o, mark); if (!onMarch(g) && g.queue[0] && g.queue[0].cmd === 'farArrive') g.queue[0] = null; return r; } }, // 먼 길 출발을 못 했으면 행군 칸을 비운다 (2026-11-28)
+  attack: { label: o => o.sup ? `토벌 → ${cityName(o.to)}` : `출진 → ${cityName(o.to)}${o.far2 ? ' (먼 길 출발)' : ''}`, run: (g, o, mark) => { const r = runAttack(g, o, mark); if (!onMarch(g) && g.queue[0] && g.queue[0].cmd === 'farArrive') g.queue[0] = null; return r; } }, // 먼 길 출발을 못 했으면 행군 칸을 비운다 (2026-11-28)
   farArrive: { label: o => `먼 길 행군 → ${cityName(o.to)} 도착`, run: runFarArrive }, // 먼 길 2턴 출진의 둘째 칸 (시즌 9, 2026-11-28). 장수가 직접 넣거나 바꿀 수 없다
   move: { label: o => `이동 → ${cityName(o.to)}`, run: runMove },
   destroy: { label: o => `파괴 → ${cityName(o.to)}`, run: (g, o) => runPlot(g, 'destroy', o) },
