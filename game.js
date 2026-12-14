@@ -1137,10 +1137,10 @@ function attackDialog() {
   const supN = typeof suppressOn === 'function' && suppressOn() && from.faction === p.faction && S.suppress ? S.suppress[from.id] || 0 : 0, SR = RULES.raid.suppress;
   const supRow = supN ? `<label class="opt"><input type="radio" name="tgt" value="${from.id}">
       <span class="swatch" style="background:${(factionById(from.faction) || {}).color || 'var(--empty)'}"></span>
-      <b>${esc(from.name)}</b> <span class="hi">토벌</span> <span class="dim">약탈한 재야 ${supN}부대${supN > 1 ? ' (무작위로 하나)' : ''}</span>
-      <span class="r">성벽 없이 ${SR.rounds}합 · 금·군량 절반 · 전멸시키면 ${SR.ban}턴 동안 이 근처 모병·약탈 금지</span></label>` : '';
+      <b>${esc(from.name)}</b> <span class="hi">토벌</span> <span class="dim">약탈한 재야 ${supN}부대</span>
+      <span class="r">성벽 없이 ${SR.rounds}합</span></label>` : '';
   pickDialog('출진', `<p>${esc(from.name)}에서 병력 전부를 이끌고 바로 옆 성을 칩니다. 그 턴에 바로 전투가 벌어지고, 지키는 부대가 없거나 모두 물리치면 성벽(방어)을 공격해요. 방어가 0이 되면 점령해요.</p>
-    <p class="dim">지금 ${p.unitType || '병사 없음'} ${fmt(p.troops)} · 예상은 지금 병력 기준</p>`,
+    <p class="dim">지금 ${p.unitType || '병사 없음'} ${fmt(p.troops)} · 예상은 지금 병력 기준</p>${supN ? `<p class="small">⚔ <b class="hi">토벌</b>: ${esc(josa(from.name, '을를'))} 약탈한 재야 부대${supN > 1 ? ' 중 하나(무작위)' : ''}와 싸워요. 금·군량 절반 · 전멸시키면 ${SR.ban}턴 동안 이 근처에서 모병·약탈 금지</p>` : ''}`,
   supRow + rows, '예약', v => reserve({ cmd: 'attack', to: v, ...(v === from.id ? { sup: true } : {}) }), '', 'narrow', attackFoot(1));
   // 고른 성이 먼 길이면 왼쪽 아래 금·군량도 배로 (2026-11-15 기획자: 교지를 고르면 20 → 40)
   $('#modalBox').addEventListener('change', e => {
@@ -2396,7 +2396,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214211806&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214212012&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2406,7 +2406,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261214211806&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261214212012&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2416,7 +2416,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214211806&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214212012&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
