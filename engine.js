@@ -2592,6 +2592,7 @@ function runRise(g, o, mark) {
   g.city = c.id;
   cs.guard = 0; delete cs.guardType;
   setOwner(c, fid);
+  { const st = newCityState(c.grade); for (const k of ['agri', 'comm', 'wall', 'peace']) cs[k] = Math.max(cs[k] || 0, st[k]); } // 2026-12-14 기획자: 거병한 성 농업·상업·방어·치안을 시즌 시작 값까지 올림 (더 높으면 그대로). 군량은 그대로
   (S.commanders = S.commanders || {})[fid] = g.id;
   (S.cmdEver = S.cmdEver || {})[fid] = true;
   g.seenAt = now();
