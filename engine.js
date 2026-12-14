@@ -2530,7 +2530,7 @@ function runSuppress(g, c, mark, tid) { // tid: 고른 재야 (2026-12-14 기획
   const ev = u => (u.duelWins || 0) * RULES.merit.duel + (u.schemes || 0) * RULES.merit.scheme + (u.charges || 0) * RULES.merit.charge;
   lines.push(`${g.name} 명성 +${addMerit(g, RULES.merit.lose + Math.floor(dealt / RULES.meritPerKill) + ev(att))}`);
   const rm = Math.floor(lost / RULES.meritPerKill) + ev(d), rGot = rm > 0 ? addMerit(r, rm) : 0; if (rGot > 0) lines.push(`${r.name} 명성 +${rGot}`);
-  if (gone) { r.suppressBan = { city: c.id, until: S.turn + R.ban }; if (S.raidBy && S.raidBy[c.id]) delete S.raidBy[c.id][r.id]; lines.push(`🏳 ${r.name}의 무리가 토벌되었다! ${R.ban}턴 동안 ${josa(c.name, '과와')} 이웃 성에서 모병·약탈을 할 수 없다.`); }
+  if (gone) { const ml = Math.min(r.merit || 0, R.meritLoss || 0); r.merit = (r.merit || 0) - ml; if (ml) lines.push(`${r.name} 명성 -${ml} (토벌당함)`); r.suppressBan = { city: c.id, until: S.turn + R.ban }; if (S.raidBy && S.raidBy[c.id]) delete S.raidBy[c.id][r.id]; lines.push(`🏳 ${r.name}의 무리가 토벌되었다! ${R.ban}턴 동안 ${josa(c.name, '과와')} 이웃 성에서 모병·약탈을 할 수 없다.`); }
   else lines.push(`${r.name}의 무리는 살아남았다. (병력 ${fmt(r.troops)})`);
   addLog(g, lines.join('\n'));
   addLog(r, lines.join('\n'));

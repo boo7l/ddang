@@ -192,7 +192,7 @@ function helpTopics() {
         `<b>먼 길</b>(출진 창에 "(먼 길)"이 붙은 성)로 공격하면 금·군량 ×${R.farMarch.mult}.`,
         ...(seasonNow() >= (R.farMarch.twoTurnFrom || 99) ? ['먼 길 출진은 <b>2턴</b>: 첫 턴에 출발하고(다음 칸은 행군 칸으로 잠김), 다음 턴에 도착해 싸워요. 행군 중엔 원래 성 수비에 끼지 않고, 상대 세력은 진군을 미리 알아요. 성을 못 빼앗으면 그 턴에 바로 돌아와요.', `먼 길 쿨타임: 1 먼 길 출진 → 2 행군(전투) → 3 출진 불가 → 4 출진 가능.`] : []),
         '공백지는 싸우지 않고 들어가요. 동맹 세력의 성은 공격할 수 없어요.',
-        ...(seasonNow() >= R.raid.fromSeason ? [`<b>토벌</b>: 내가 머무는 우리 성을 ${R.raid.suppress.window}턴 안에 약탈한 재야 부대가 아직 그 성에 있으면, 출진 창에서 그 부대를 골라 칠 수 있어요 (부대마다 선택지가 생겨요). 성벽 없이 ${R.raid.suppress.rounds}합 · 금·군량 절반 · 쿨타임은 출진과 같아요. 재야 부대를 <b>전멸</b>시키면 토벌돼서, 그 재야는 ${R.raid.suppress.ban}턴 동안 그 성과 이웃 성에서 모병·약탈을 할 수 없어요.`] : []), // 토벌 (2026-12-14 기획자)
+        ...(seasonNow() >= R.raid.fromSeason ? [`<b>토벌</b>: 내가 머무는 우리 성을 ${R.raid.suppress.window}턴 안에 약탈한 재야 부대가 아직 그 성에 있으면, 출진 창에서 그 부대를 골라 칠 수 있어요 (부대마다 선택지가 생겨요). 성벽 없이 ${R.raid.suppress.rounds}합 · 금·군량 절반 · 쿨타임은 출진과 같아요. 재야 부대를 <b>전멸</b>시키면 토벌돼서, 그 재야는 명성 -${R.raid.suppress.meritLoss} · ${R.raid.suppress.ban}턴 동안 그 성과 이웃 성에서 모병·약탈을 할 수 없어요.`] : []), // 토벌 (2026-12-14 기획자)
         `<b>시즌 시작 보호</b>: 시즌이 시작되고 ${R.openProtect.turns}턴 동안은 다른 세력의 성을 공격할 수 없어요 (공백지·도적군 성은 돼요).`]), related: [] },
       { id: 'field', title: '야전', keys: ['야전', '맞출진'], body: ul([
         '같은 턴에 두 성이 <b>서로를 향해 출진</b>하면 들판에서 먼저 1:1로 맞붙어요 (예약 순서대로).',
@@ -262,8 +262,8 @@ function helpTopics() {
         `<b>모병</b>: 금 ${R.myGoldCost.draft}, 세력 장수 징병의 ${pct(RAr.draftRate)}%만 모여요. 기본 병종만, 성 치안은 깎지 않아요.`,
         `재야 병사는 <b>개인 군량</b>을 먹어요 (최대 ${fmt(RAr.foodMax)}). 수확 달(${R.harvestMonths.join('·')}월)마다 ${RAr.foodBase} + 통솔 × ${RAr.foodPerLea}이 들어오고, 군량 구매도 개인 군량으로 들어와요.`,
         `모자라면 그달 병력의 ${pct(R.starveLoss)}%가 흩어져요. 재야가 될 때 개인 군량 ${RAr.startFood}로 시작해요.`]), related: [] },
-      { id: 'raid', title: '약탈', keys: ['약탈'], body: `<p>머무는 성에서 금과 군량을 빼앗아요. <b>성은 차지하지 않아요.</b></p>`
-        + ul([`병력 ${fmt(RA.minTroops)}명 이상. <b>시도할 때마다 명성 -${RA.merit}</b>.`, `얻는 것: 금 ≈ 그 성 상업 × ${RA.gold}, 군량 ≈ 농업 × ${RA.food} (개인 군량 빈자리까지).`, `지키는 부대가 있으면 ${pct(RA.fightChance)}% 확률로 ${RA.rounds}합을 싸워요. <b>전멸하면 실패</b>.`]),
+      { id: 'raid', title: '약탈', keys: ['약탈', '토벌'], body: `<p>머무는 성에서 금과 군량을 빼앗아요. <b>성은 차지하지 않아요.</b></p>`
+        + ul([`병력 ${fmt(RA.minTroops)}명 이상. <b>시도할 때마다 명성 -${RA.merit}</b>.`, `얻는 것: 금 ≈ 그 성 상업 × ${RA.gold}, 군량 ≈ 농업 × ${RA.food} (개인 군량 빈자리까지).`, `지키는 부대가 있으면 ${pct(RA.fightChance)}% 확률로 ${RA.rounds}합을 싸워요. <b>전멸하면 실패</b>.`, ...(RA.suppress ? [`<b>토벌</b>: 약탈한 뒤 ${RA.suppress.window}턴 안에 그 성에 남아 있으면, 그 성의 세력 장수가 출진해 쳐들어올 수 있어요 (성벽 없이 ${RA.suppress.rounds}합). 부대가 <b>전멸하면 토벌당해 명성 -${RA.suppress.meritLoss}</b>, ${RA.suppress.ban}턴 동안 그 성과 이웃 성에서 모병·약탈을 할 수 없어요.`] : [])]), // 토벌 (2026-12-14 기획자)
         detail: ul([`얻는 양은 ±${pct(RA.spread)}% 오르내려요. 약탈 창에 예상 범위가 나와요.`, `같은 성은 ${RA.cityWait}턴에 한 번만 털 수 있어요.`, `털린 성: 농업·상업 -${pct(RA.dmg[0])}~${pct(RA.dmg[1])}%, 치안 -${RA.peace[0]}~${RA.peace[1]}. 그 세력 장수들에게 알려져요.`, '지키는 쪽은 방어 모드 장수 중 병력이 가장 많은 장수, 없으면 수비대예요. 성벽 효과는 없어요.']), related: [] },
       { id: 'rise', title: '거병', keys: ['거병', '건국', '새 세력'], body: `<p><b>공백지</b>나 <b>도적군 성</b>에서 새 세력을 세우고 대도독이 돼요.</p>`
         + table(['조건', ''], [['명성', `${fmt(RI.minMerit)} 이상`], ['병력', `${fmt(RI.minTroops)}명 이상`], ['금', `${fmt(RI.gold)} (시도할 때 내요)`], ['군량', `병력 × ${RI.foodRate} (개인 군량에서, 시도할 때 써요)`], ['하야 대기', '끝나야 해요'], ['횟수', `한 시즌에 성공 ${RI.max}번까지 (남은 횟수는 거병 창에)`]])
