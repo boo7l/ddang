@@ -1020,7 +1020,7 @@ function runDraft(g, o) {
 function runRoninDraft(g, type) {
   const city = cityById(g.city), R = RULES.roninArmy;
   if (!roninArmyOn()) return '재야는 모병할 수 없음';
-  { const ban = suppressBanLeft(g, city.id); if (ban) return `토벌당한 뒤라 ${ban}턴 동안 이 근처에서 모병할 수 없음`; }
+  { const ban = suppressBanLeft(g, null); if (ban) return `토벌당한 뒤라 ${ban}턴 동안 모병할 수 없음`; } // 2026-12-14 기획자: 모병은 모든 성에서 막힘
   if (unitTier2(type)) return '재야는 정예 병종을 모을 수 없음';
   if (g.troops >= troopsMax(g) && g.unitType === type) return '병력이 이미 최대치';
   const why = pay(g, 'draft');
@@ -2494,12 +2494,12 @@ function raidRecord(g, c) {
   (by[c.id] = by[c.id] || {})[g.id] = S.turn;
 }
 const suppressTargets = cityId => { const by = (S.raidBy || {})[cityId] || {}, W = RULES.raid.suppress.window; return allGenerals().filter(x => isRonin(x) && x.city === cityId && x.troops > 0 && by[x.id] != null && S.turn - by[x.id] <= W); };
-// 토벌당한 재야: ban.until까지 그 성과 이웃 성에서 모병·약탈 불가. 남은 턴 (아니면 0)
+// 토벌당한 재야: ban.until까지 모병은 모든 성에서, 약탈은 그 성과 이웃 성에서 불가 (2026-12-14 기획자). cityId가 null이면 성과 상관없이 남은 턴 (아니면 0)
 function suppressBanLeft(g, cityId) {
   const b = g.suppressBan;
   if (!b || b.until <= S.turn) return 0;
   const c = cityById(b.city);
-  return c && (cityId === c.id || neighborsOf(MAP, c).some(n => n.id === cityId)) ? b.until - S.turn : 0;
+  return cityId == null ? b.until - S.turn : c && (cityId === c.id || neighborsOf(MAP, c).some(n => n.id === cityId)) ? b.until - S.turn : 0;
 }
 function runSuppress(g, c, mark, tid) { // tid: 고른 재야 (2026-12-14 기획자: 무작위 → 고르기). 없으면 무작위 (예전 예약)
   const R = RULES.raid.suppress, cs = S.cities[c.id];
@@ -2530,7 +2530,7 @@ function runSuppress(g, c, mark, tid) { // tid: 고른 재야 (2026-12-14 기획
   const ev = u => (u.duelWins || 0) * RULES.merit.duel + (u.schemes || 0) * RULES.merit.scheme + (u.charges || 0) * RULES.merit.charge;
   lines.push(`${g.name} 명성 +${addMerit(g, RULES.merit.lose + Math.floor(dealt / RULES.meritPerKill) + ev(att))}`);
   const rm = Math.floor(lost / RULES.meritPerKill) + ev(d), rGot = rm > 0 ? addMerit(r, rm) : 0; if (rGot > 0) lines.push(`${r.name} 명성 +${rGot}`);
-  if (gone) { const ml = Math.min(r.merit || 0, R.meritLoss || 0); r.merit = (r.merit || 0) - ml; if (ml) lines.push(`${r.name} 명성 -${ml} (토벌당함)`); r.suppressBan = { city: c.id, until: S.turn + R.ban }; if (S.raidBy && S.raidBy[c.id]) delete S.raidBy[c.id][r.id]; lines.push(`🏳 ${r.name}의 무리가 토벌되었다! ${R.ban}턴 동안 ${josa(c.name, '과와')} 이웃 성에서 모병·약탈을 할 수 없다.`); }
+  if (gone) { const ml = Math.min(r.merit || 0, R.meritLoss || 0); r.merit = (r.merit || 0) - ml; if (ml) lines.push(`${r.name} 명성 -${ml} (토벌당함)`); r.suppressBan = { city: c.id, until: S.turn + R.ban }; if (S.raidBy && S.raidBy[c.id]) delete S.raidBy[c.id][r.id]; lines.push(`🏳 ${r.name}의 무리가 토벌되었다! ${R.ban}턴 동안 모병을 할 수 없고, ${josa(c.name, '과와')} 이웃 성에서 약탈을 할 수 없다.`); }
   else lines.push(`${r.name}의 무리는 살아남았다. (병력 ${fmt(r.troops)})`);
   addLog(g, lines.join('\n'));
   addLog(r, lines.join('\n'));
