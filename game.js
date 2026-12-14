@@ -1141,7 +1141,7 @@ function attackDialog() {
       <b>${esc(from.name)}</b> <span class="hi">토벌</span> ${esc(d.name)} 부대 <span class="dim">(${ago == null ? '최근' : ago <= 0 ? '이번 달' : ago + '달 전'} 약탈)</span>
       <span class="r"><span class="g-${g}">${g}</span></span></label>`; }).join('');
   pickDialog('출진', `<p>${esc(from.name)}에서 병력 전부를 이끌고 바로 옆 성을 칩니다. 그 턴에 바로 전투가 벌어지고, 지키는 부대가 없거나 모두 물리치면 성벽(방어)을 공격해요. 방어가 0이 되면 점령해요.</p>
-    <p class="dim">지금 ${p.unitType || '병사 없음'} ${fmt(p.troops)} · 예상은 지금 병력 기준</p>${supN ? `<p class="small">⚔ <b class="hi">토벌</b>: ${esc(josa(from.name, '을를'))} 약탈한 재야 부대와 싸워요. 금·군량 절반 · 전멸시키면 그 재야는 ${SR.ban}턴 동안 모병 금지 · 이 근처 약탈 금지</p>` : ''}`,
+    <p class="dim">지금 ${p.unitType || '병사 없음'} ${fmt(p.troops)} · 예상은 지금 병력 기준</p>${supN ? `<p class="small">⚔ <b class="hi">토벌</b>: ${esc(josa(from.name, '을를'))} 약탈한 재야 부대와 싸워요. 금·군량 절반 · 전멸시키면 그 재야는 ${SR.ban}턴 동안 모병·약탈 금지</p>` : ''}`,
   supRow + rows, '예약', v => reserve(String(v).startsWith('sup:') ? { cmd: 'attack', to: from.id, target: String(v).slice(4), sup: true } : { cmd: 'attack', to: v }), '', 'narrow', attackFoot(1));
   // 고른 성이 먼 길이면 왼쪽 아래 금·군량도 배로 (2026-11-15 기획자: 교지를 고르면 20 → 40)
   $('#modalBox').addEventListener('change', e => {
@@ -1529,7 +1529,7 @@ function raidGuess(p, at) {
 function raidDialog() {
   const p = me(), at = cityAtSlot(p, slot), R = RULES.raid, f = at.faction && factionById(at.faction);
   const last = (S.raidAt || {})[at.id], wait = last != null ? Math.max(0, R.cityWait - (S.turn + 1 + slot - last)) : 0;
-  const short = p.troops < R.minTroops, ban = suppressBanLeft(p, at.id); // 토벌당한 재야 (2026-12-14)
+  const short = p.troops < R.minTroops, ban = suppressBanLeft(p, null); // 토벌당한 재야 (2026-12-14)
   openModal(`<h2>🏴 약탈 <span class="dim small">· ${dateText(S.turn + 1 + slot)} (${fmtClock(slotTime(slot))}) 턴에 예약</span></h2>
     <p><b class="hi">${esc(at.name)}</b> ${f ? `<span class="swatch" style="background:${f.color}"></span>${esc(f.name)}` : '<span class="dim">공백지</span>'}에서 금과 군량을 빼앗습니다.</p>
     <ul class="small">
@@ -1541,7 +1541,7 @@ function raidDialog() {
     </ul>
     ${short ? `<p class="bad">병력이 ${fmt(R.minTroops)}명 이상이어야 해요. (지금 ${fmt(p.troops)})</p>` : ''}
     ${wait ? `<p class="bad">${esc(at.name)}은(는) 얼마 전 약탈당해 이 칸에서는 털 수 없어요. (${wait}턴 뒤부터)</p>` : ''}
-    ${ban ? `<p class="bad">토벌당한 뒤라 ${ban}턴 동안 이 근처에서 약탈할 수 없어요.</p>` : ''}
+    ${ban ? `<p class="bad">토벌당한 뒤라 ${ban}턴 동안 약탈할 수 없어요.</p>` : ''}
     <div class="modalBtns"><button data-close>취소</button><button id="rdOk" class="main"${short || wait || ban ? ' disabled' : ''}>예약</button></div>`, box => {
     box.querySelector('#rdOk').onclick = () => { closeModal(); reserve({ cmd: 'raid' }); };
   });
@@ -2397,7 +2397,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214214942&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214215104&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2407,7 +2407,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261214214942&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261214215104&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2417,7 +2417,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214214942&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261214215104&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
