@@ -971,12 +971,12 @@ function counterSpy(g, city, share) {
   if (!spies.length || Math.random() >= RULES.s9cmd.counterSpy * share) return;
   for (const fid of spies) {
     delete S.intel[fid][city.id];
-    if (typeof factionNotice === 'function') factionNotice(fid, `🕵 ${city.name}에 보낸 첩자가 붙잡혔다. 더는 그 성을 볼 수 없다.`);
+    membersOf(fid).forEach(m => addLog(m, `🕵 ${city.name}에 보낸 첩자가 붙잡혔다. 더는 그 성을 볼 수 없다.`)); // 2026-12-14 기획자: 세력 채팅 → 기록 창
   }
   const names = spies.map(fid => (factionById(fid) || { name: '?' }).name).join('·');
   const cm = RULES.s9cmd.counterSpyMerit || 0; if (cm) addMerit(g, cm); // 색출 성공 명성 (2026-11-24 기획자)
   addLog(g, `🛡 ${city.name}: 숨어든 첩자를 색출했다! ${names} 세력의 정보망을 끊었다.${cm ? ` · 명성 +${cm}` : ''}`);
-  if (typeof factionNotice === 'function') factionNotice(g.faction, `🛡 ${g.name}${josa(g.name, '이가').slice(-1)} ${city.name}에 숨어든 ${names} 세력 첩자를 색출했다.`);
+  membersOf(g.faction).forEach(m => { if (m !== g) addLog(m, `🛡 ${g.name}${josa(g.name, '이가').slice(-1)} ${city.name}에 숨어든 ${names} 세력 첩자를 색출했다.`); }); // 2026-12-14 기획자: 세력 채팅 → 기록 창 (색출한 장수는 위 줄)
 }
 
 // ----- 징병 -----
