@@ -1739,6 +1739,7 @@ function siegeAttack(g, att, from, to, mark, f) {
   // 개인 특성 너 치료된 거야: 전투 뒤 확률로 잃은 병력의 일부가 돌아온다 (공격한 장수와 수비 장수 모두)
   if (captured) { addRecord(g, 'wins'); turnCaptured[to.id] = g.faction; } // 승전 = 이번 턴에 그 성을 차지 (함께 공격한 동료도, 아래)
   if (g.troops <= 0) addRecord(g, 'losses'); // 패전 = 내 부대 전멸 (치료로 돌아오기 전)
+  if (!captured) for (const d of fought) if (d.troops > 0) addRecord(d.ref, 'defWins'); // 수비전 승리 (2026-12-15, 난공불락 타이틀): 맞붙고 살아남았고 성을 지켰다 (치료로 돌아오기 전)
   healAfter(g, atkLost, lines);
   for (const [x, lost] of lostBy) healAfter(x, lost, lines);
   lines.push([`공격 측(${g.name}) 병력 ${fmt(g.troops)}(-${fmt(atkLost)})`, ...sideRows.map(x => `수비 측(${x.name}) 병력 ${fmt(Math.max(0, x.ref ? x.ref.troops : x.unit.troops))}(-${fmt(x.lost)})`)].join(' · ')); // 2026-11-22 기획자: 끝 줄 = 양쪽 장수마다 남은 병력(잃은 수)
