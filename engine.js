@@ -1799,6 +1799,7 @@ function runMove(g, o) {
     if (!roninReach(from.id, roninMoveOf(g)).includes(to)) return `${from.name}에서 ${to.name}까지 ${roninMoveOf(g)}칸이 넘음`;
     g.city = to.id;
     addLog(g, `${from.name}에서 ${josa(to.name, '으로')} 떠돌아 왔다.`);
+    if (o.join) arriveEnlist(g, o, to); // 도착하면 임관 (2026-12-15 기획자)
     return '';
   }
   if (to.faction !== g.faction) return `${josa(to.name, '은는')} 아군 성이 아님`;
@@ -2607,6 +2608,17 @@ function runRise(g, o, mark) {
   logAll(`🚩 ${josa(g.name, '이가')} ${c.name}에서 거병했다! 새 세력 「${name}」이 일어났다. (이번 시즌 거병 ${S.riseCount}/${R.max})`);
   return '';
 }
+// 도착하면 임관 (2026-12-15 기획자): 재야 이동 예약에 붙여 두면, 도착한 그 턴에 턴을 더 쓰지 않고 임관한다.
+// 예약할 때의 세력(o.join)이 그대로 그 성 주인일 때만. 주인이 바뀌었거나 하야 대기·임관 상한에 걸리면 이동만 하고 재야로 남는다
+function arriveEnlist(g, o, to) {
+  const f = factionById(o.join);
+  if (to.faction !== o.join) { addLog(g, `${to.name}의 주인이 바뀌어 ${f ? f.name + ' 세력에 ' : ''}임관하지 않았다.`); return; }
+  const why = joinFaction(g, o.join, to.id);
+  if (why) { addLog(g, `도착 후 임관 실패: ${why}`); return; }
+  clearOrders(g); // 세력 명령으로 새로 예약하게 (즉시 임관과 같게)
+  addRecord(g, 'n_enlist');
+  if (typeof factionNotice === 'function') factionNotice(g.faction, `${josa(g.name, '이가')} ${factionById(g.faction).name} 세력에 임관했다.`);
+}
 // 임관: 지금 머무는 성의 세력에 들어간다 (하야 대기·임관 상한은 그대로)
 function runEnlist(g) {
   if (!isRonin(g)) return '재야만 쓰는 명령';
@@ -2698,7 +2710,7 @@ const COMMANDS = {
   draft: { label: (o, g) => (o.who === 'guard' ? '징병 (수비)' : o.upgrade ? `승급 (${o.unit})` : `${g && isRonin(g) ? '모병' : '징병'} (${o.unit})`), run: runDraft }, // 재야는 모병 (2026-12-14)
   attack: { label: o => o.sup ? `토벌 → ${cityName(o.to)}${o.tname ? ` (${o.tname})` : ''}` : `출진 → ${cityName(o.to)}${o.far2 ? ' (먼 길 출발)' : ''}`, run: (g, o, mark) => { const r = runAttack(g, o, mark); if (!onMarch(g) && g.queue[0] && g.queue[0].cmd === 'farArrive') g.queue[0] = null; return r; } }, // 먼 길 출발을 못 했으면 행군 칸을 비운다 (2026-11-28)
   farArrive: { label: o => `먼 길 행군 → ${cityName(o.to)} 도착`, run: runFarArrive }, // 먼 길 2턴 출진의 둘째 칸 (시즌 9, 2026-11-28). 장수가 직접 넣거나 바꿀 수 없다
-  move: { label: o => `이동 → ${cityName(o.to)}`, run: runMove },
+  move: { label: o => `이동 → ${cityName(o.to)}${o.join ? ' (도착 후 임관)' : ''}`, run: runMove },
   destroy: { label: o => `파괴 → ${cityName(o.to)}`, run: (g, o) => runPlot(g, 'destroy', o) },
   rumor: { label: o => `유언 → ${cityName(o.to)}`, run: (g, o) => runPlot(g, 'rumor', o) },
   sorcery: { label: o => `요술 → ${cityName(o.to)}`, run: runSorcery }, // 보물 태평요술서 (2026-12-07)

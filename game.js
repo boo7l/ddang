@@ -1581,15 +1581,34 @@ function riseDialog() {
 }
 function enlistDialog() {
   const p = me(), at = cityById(p.city), f = at && at.faction && factionById(at.faction);
-  if (!f || f.bandit) { alert(`${at ? at.name : '이곳'}은(는) 임관할 세력이 없는 땅이에요. 세력의 성으로 이동한 뒤 임관하세요.`); return; }
-  const wait = rejoinLeft(p, f.id), full = (S.joinFull || []).includes(f.id);
+  const hereOk = !!(f && !f.bandit);
+  // 도착하면 임관 (2026-12-15 기획자): 예약의 마지막 이동이 지금 성과 다른 세력 땅이면 고를 수 있다
+  const mi = (p.queue || []).map(o => o && o.cmd).lastIndexOf('move'), mo = mi >= 0 ? p.queue[mi] : null;
+  const dest = mo && cityById(mo.to), df = dest && dest.faction && factionById(dest.faction);
+  const arriveOk = !!(df && !df.bandit && (!hereOk || df.id !== f.id));
+  if (!hereOk && !arriveOk) { alert(`${at ? at.name : '이곳'}은(는) 임관할 세력이 없는 땅이에요. 세력의 성으로 이동한 뒤 임관하세요.`); return; }
+  const wait = hereOk && rejoinLeft(p, f.id), full = hereOk && (S.joinFull || []).includes(f.id), blocked = !!(wait || full);
+  const sw = x => `<span class="swatch" style="background:${x.color}"></span><b>${esc(x.name)}</b>`;
+  const NOW_NOTE = '턴을 쓰지 않고 바로 소속돼요. 예약해 둔 재야 명령은 모두 지워져요.';
+  const ARR_NOTE = '이동 칸 말고는 턴을 더 쓰지 않아요. 도착했을 때 주인이 바뀌었거나 임관할 수 없으면 이동만 해요.';
+  const nowText = hereOk ? `지금 바로: <b class="hi">${esc(at.name)}</b>에서 ${sw(f)} 세력에` : '';
+  const arrText = arriveOk ? `도착하면: <b class="hi">${esc(dest.name)}</b>에 도착하는 턴에 ${sw(df)} 세력에` : '';
+  const both = hereOk && arriveOk;
   openModal(`<h2>임관</h2>
-    <p><b class="hi">${esc(at.name)}</b>에서 <span class="swatch" style="background:${f.color}"></span><b>${esc(f.name)}</b> 세력에 임관하시겠습니까?</p>
-    ${wait ? `<p class="bad">지금은 하야 대기 중이에요 (${wait}턴 남음).</p>` : ''}
-    ${full ? '<p class="bad">장수가 많은 세력이라 지금은 임관할 수 없어요.</p>' : ''}
-    <p class="dim small">턴을 쓰지 않고 바로 소속돼요. 예약해 둔 재야 명령은 모두 지워져요.</p>
-    <div class="modalBtns"><button data-close>취소</button><button id="enOk" class="main"${wait || full ? ' disabled' : ''}>확인</button></div>`, box => {
-    box.querySelector('#enOk').onclick = async () => { closeModal(); if (await call('enlistNow')) renderAll(); };
+    ${both ? `<p><label><input type="radio" name="enWhen" value="now" checked> ${nowText}</label></p>
+    <p><label><input type="radio" name="enWhen" value="arrive"> ${arrText}</label></p>`
+    : `<p>${hereOk ? nowText : arrText} 임관하시겠습니까?</p>`}
+    <p id="enWarn" class="bad"${hereOk && blocked ? '' : ' hidden'}>${wait ? `지금은 하야 대기 중이에요 (${wait}턴 남음).` : full ? '장수가 많은 세력이라 지금은 임관할 수 없어요.' : ''}</p>
+    <p id="enNote" class="dim small">${hereOk ? NOW_NOTE : ARR_NOTE}</p>
+    <div class="modalBtns"><button data-close>취소</button><button id="enOk" class="main"${hereOk && blocked ? ' disabled' : ''}>확인</button></div>`, box => {
+    const ok = box.querySelector('#enOk'), warn = box.querySelector('#enWarn'), note = box.querySelector('#enNote');
+    const when = () => (both ? box.querySelector('input[name=enWhen]:checked').value : hereOk ? 'now' : 'arrive');
+    box.querySelectorAll('input[name=enWhen]').forEach(r => { r.onchange = () => {
+      const arrive = when() === 'arrive';
+      warn.hidden = arrive || !blocked; ok.disabled = !arrive && blocked;
+      note.textContent = arrive ? ARR_NOTE : NOW_NOTE;
+    }; });
+    ok.onclick = async () => { closeModal(); if (await call(when() === 'arrive' ? 'enlistArrive' : 'enlistNow')) renderAll(); };
   });
 }
 
@@ -2401,7 +2420,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261215180408&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261215180545&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2411,7 +2430,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261215180408&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261215180545&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2421,7 +2440,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261215180408&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261215180545&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
