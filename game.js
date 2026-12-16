@@ -2477,7 +2477,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216213351&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216213656&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2487,7 +2487,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216213351&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216213656&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2497,7 +2497,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216213351&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216213656&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3496,7 +3496,7 @@ function officeDialog(keep, keepScroll) {
   openModal(`<h2>🎖 관직 임명</h2>
     <p class="dim small">명성이 조건 이상인 장수를 관직에 임명할 수 있어요. 효과는 임명 다음 턴부터 활성화되고, 해임하면 다음 턴에 빠져요.</p>
     <p class="cmds two"><button data-ost="무관" class="${officeStyle === '무관' ? 'main' : ''}">무관</button><button data-ost="문관" class="${officeStyle === '문관' ? 'main' : ''}">문관</button></p>
-    <div class="adminScroll ofBox"><table class="stats rank members ofTable"><tr><th>관직</th><th>명성</th><th>효과</th><th>장수</th></tr>${seats.map((s, i) => `<tr${i % 4 === 3 && i < seats.length - 1 ? ' class="ofSep"' : ''}><td>${esc(seatLabel(s.name))}</td><td class="num">${fmt(s.min)}</td><td class="small" style="white-space:normal;min-width:7em">${officeFxShort(s.fx)}</td><td>${sel(s)}</td></tr>`).join('')}</table></div>
+    <div class="adminScroll ofBox"><table class="stats rank members ofTable"><tr><th>관직</th><th>명성</th><th>효과</th><th>장수</th></tr>${seats.map((s, i) => `<tr class="${i % 4 === 3 && i < seats.length - 1 ? 'ofSep' : ''}${officeDraft[s.name] ? ' ofFilled' : ''}"><td>${esc(seatLabel(s.name))}</td><td class="num">${fmt(s.min)}</td><td class="small" style="white-space:normal;min-width:7em">${officeFxShort(s.fx)}</td><td>${sel(s)}</td></tr>`).join('')}</table></div>
     <div class="modalBtns"><button id="ofInfo">정보</button><span style="flex:1"></span><button id="ofClose">닫기</button><button id="ofApply" class="main">적용</button></div>`, box => {
     box.querySelectorAll('select[data-oseat]').forEach(el => { el.onchange = () => {
       const seat = el.dataset.oseat.replace('\u2060', ''), v = el.value;

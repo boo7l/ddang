@@ -1529,3 +1529,4 @@ table.rank.ofTable th, table.rank.ofTable td, table.rank.ofTable .num { text-ali
 #ofPop { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .35); display: flex; align-items: center; justify-content: center; } /* 2026-12-16 기획자: 관직 창 위에 뜨는 세력 장수 팝업 */
 .ofPopBox { width: 340px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 48px); overflow-y: auto; }
 .ofPopBox .adminScroll { max-height: 360px; }
+.ofFilled td, .ofFilled select { color: #fff2b0; } /* 2026-12-16 기획자: 관직이 채워진 행은 글자만 옅은 노란색 */
