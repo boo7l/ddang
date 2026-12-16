@@ -1031,7 +1031,7 @@ async function onDefense() {
 // ===== 명령 창 (작은 대화 상자) =====
 function openModal(html, onMount) {
   $('#modalBox').classList.remove('tourModal', 'helpBox'); // helpBox: 새 도움말 높이 고정 (2026-11-25) // 무술대회 창에서 바로 다른 창으로 넘어가도 넓이가 남지 않게
-  $('#modalBox').innerHTML = html;
+  $('#modalBox').innerHTML = typeof cmdWord === 'function' && S ? cmdWord(html) : html; // 빈 땅 시작: 대도독 → 군주 (2026-12-15)
   $('#modal').hidden = false;
   $('#modalBox').querySelectorAll('[data-close]').forEach(b => { b.onclick = closeModal; });
   if (onMount) onMount($('#modalBox'));
@@ -1551,7 +1551,42 @@ function raidDialog() {
   });
 }
 // 거병 (2026-11-25 기획자, 시즌 9부터): 그 턴에 머물 공백지·도적군 성에서 새 세력. 이름을 짓고 조건을 보여 준다
+// 빈 땅 시작 시즌 (2026-12-15): 세력 색을 고른다. 처음엔 겹치지 않는 색을 무작위로 골라 둔다
+function riseColorPick() {
+  for (let k = 0; k < 200; k++) { const c = '#' + [0, 0, 0].map(() => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join(''); if (!riseColorWhy(c)) return c; }
+  return '#8e44ad';
+}
+const riseColorRow = () => (emptyMode() ? `<p>세력 색 <input type="color" id="riseColor" value="${riseColorPick()}"> <span class="bad small" id="riseColorWhy"></span></p>` : '');
+// 자유 거병 (2026-12-15 기획자, 빈 땅 시작 시즌 처음 RULES.empty.freeTurns턴): 지금 머무는 공백지에서 턴을 쓰지 않고 바로
+function riseFreeDialog() {
+  const p = me(), at = cityById(p.city), R = RULES.rise, E = RULES.empty, left = R.max - (S.riseCount || 0);
+  const wait = p.leftFaction && p.leftFaction.until > S.turn ? p.leftFaction.until - S.turn : 0;
+  const req = [[at && !at.faction, `공백지 (${esc(at ? at.name : '?')}: ${!at || !at.faction ? '공백지' : esc(factionById(at.faction).name) + ' 세력 성'})`],
+    [p.gold >= E.freeGold, `금 ${fmt(E.freeGold)} (지금 ${fmt(p.gold)})`],
+    [!wait, wait ? `하야 대기 ${wait}턴 남음` : '하야 대기 없음'],
+    [left > 0, `이번 시즌 남은 거병 ${Math.max(0, left)}/${R.max}`]];
+  const can = req.every(([ok]) => ok);
+  openModal(`<h2>🚩 자유 거병 <span class="dim small">· ${E.freeTurns - S.turn}턴 남음</span></h2>
+    <p>${esc(at ? at.name : '')}에서 지금 바로 새 세력을 세우고 군주가 됩니다.</p>
+    <p class="small">${req.map(([ok, t]) => `<span class="${ok ? '' : 'dim'}">${ok ? '✔' : '✘'} ${t}</span>`).join('<br>')}</p>
+    <p>세력 이름 <input id="riseName" maxlength="${R.nameMax}" placeholder="1~${R.nameMax}글자" autocomplete="off" style="width:8em"> <span class="bad small" id="riseWhy"></span></p>
+    ${riseColorRow()}
+    <ul class="small dim">
+      <li>${E.freeProtect}턴 동안은 다른 세력을 공격하지도, 공격받지도 않아요. 공백지·도적군 성으로는 출진할 수 있어요.</li>
+      <li>군주는 하야할 수 없어요. 양도로만 자리를 넘길 수 있어요.</li>
+    </ul>
+    <div class="modalBtns"><button data-close>취소</button><button id="riseOk" class="main"${can ? '' : ' disabled'}>거병</button></div>`, box => {
+    box.querySelector('#riseOk').onclick = async () => {
+      const name = box.querySelector('#riseName').value.trim(), why = riseNameWhy(name), color = box.querySelector('#riseColor').value, cw = riseColorWhy(color);
+      box.querySelector('#riseWhy').textContent = why; box.querySelector('#riseColorWhy').textContent = cw;
+      if (why || cw || !confirm(`「${name}」 세력을 세울까요?`)) return;
+      closeModal();
+      if (await call('riseNow', { name, color })) { render(); renderAll(); } // 지도 색도 바로 (renderAll은 지도를 다시 그리지 않는다)
+    };
+  });
+}
 function riseDialog() {
+  if (freeRise()) { riseFreeDialog(); return; }
   const p = me(), at = cityAtSlot(p, slot), R = RULES.rise, left = R.max - (S.riseCount || 0);
   const okCity = !at.faction || at.faction === BANDIT.id, wait = p.leftFaction && p.leftFaction.until > S.turn ? p.leftFaction.until - S.turn : 0;
   const req = [[okCity, `공백지나 도적군 성 (${esc(at.name)}: ${!at.faction ? '공백지' : at.faction === BANDIT.id ? '도적군 성 · 싸워서 이겨야 해요' : esc(factionById(at.faction).name) + ' 세력 성'})`],
@@ -1563,19 +1598,22 @@ function riseDialog() {
     [left > 0, `이번 시즌 남은 거병 ${Math.max(0, left)}/${R.max}`]];
   const can = req.every(([ok]) => ok);
   openModal(`<h2>🚩 거병 <span class="dim small">· ${dateText(S.turn + 1 + slot)} (${fmtClock(slotTime(slot))}) 턴에 예약</span></h2>
-    <p>새 세력을 세우고 대도독이 됩니다.</p>
+    <p>새 세력을 세우고 ${cmdTitle()}${josa(cmdTitle(), '이가').slice(-1)} 됩니다.</p>
     <p class="small">${req.map(([ok, t]) => `<span class="${ok ? '' : 'dim'}">${ok ? '✔' : '✘'} ${t}</span>`).join('<br>')}</p>
     <p>세력 이름 <input id="riseName" maxlength="${R.nameMax}" placeholder="1~${R.nameMax}글자" autocomplete="off" style="width:8em"> <span class="bad small" id="riseWhy"></span></p>
+    ${riseColorRow()}
     <ul class="small dim">
       <li>거병하면 명성 +${R.meritEmpty} (도적 제압 시 +${R.merit}), 그 성이 첫 근거지가 돼요.</li>
       <li>${R.protect}턴 동안은 공격받지도, 공격하지도 못해요.</li>
-      <li>${R.lockTurns}턴 동안은 하야·대도독 반납·위임을 할 수 없어요.</li>
+      <li>${emptyMode() ? '군주는 하야할 수 없어요. 양도로만 자리를 넘길 수 있어요.' : `${R.lockTurns}턴 동안은 하야·대도독 반납·위임을 할 수 없어요.`}</li>${emptyMode() ? `<li>${R.protect}턴 보호 중에도 공백지·도적군 성으로는 출진할 수 있어요. 실행 턴에 색이나 이름이 다른 세력과 겹치면 거병이 실패해요.</li>` : ''}
     </ul>
     <div class="modalBtns"><button data-close>취소</button><button id="riseOk" class="main"${can ? '' : ' disabled'}>예약</button></div>`, box => {
     box.querySelector('#riseOk').onclick = () => {
       const name = box.querySelector('#riseName').value.trim(), why = riseNameWhy(name);
       if (why) { box.querySelector('#riseWhy').textContent = why; return; }
-      closeModal(); reserve({ cmd: 'rise', name });
+      const ce = box.querySelector('#riseColor'), color = ce ? ce.value : undefined, cw = ce ? riseColorWhy(color) : ''; // 빈 땅 시작: 색 (2026-12-15)
+      if (cw) { box.querySelector('#riseColorWhy').textContent = cw; return; }
+      closeModal(); reserve(color ? { cmd: 'rise', name, color } : { cmd: 'rise', name });
     };
   });
 }
@@ -2420,7 +2458,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261215181628&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216193307&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2430,7 +2468,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261215181628&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216193307&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2440,7 +2478,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261215181628&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216193307&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3031,6 +3069,7 @@ function renderJoin() {
     onClick: c => {
       if (joinCity === c.id) { joinPick = null; joinCity = null; renderJoin(); return; }
       if (playable().some(f => f.id === c.faction)) { joinPick = c.faction; joinCity = c.id; renderJoin(); }
+      else if (emptyMode() && !c.faction) { joinPick = null; joinCity = c.id; renderJoin(); } // 빈 땅 시작: 공백지를 고르면 재야로 시작 (2026-12-15)
     },
   });
   $('#jList').innerHTML = playable().map(f =>
@@ -3051,7 +3090,16 @@ const factionAllyText = fid => {
 
 function renderJoinInfo() {
   const box = $('#jInfo');
-  if (!joinPick) { box.innerHTML = '<h2>세력 정보</h2><p class="dim">세력을 고르면 정보가 나와요.</p>'; return; }
+  if (emptyMode() && !joinPick && joinCity) { // 빈 땅 시작 (2026-12-15 기획자): 공백지에서 재야로
+    const c = cityById(joinCity);
+    box.innerHTML = `<h2>${esc(c.name)} <span class="grade">${gradeStarText(c.grade)}</span></h2>
+      <p>공백지예요. 이곳에서 재야로 시작해요.</p>
+      ${freeRise() ? `<p class="dim small">${dateText(RULES.empty.freeTurns)} 전까지는 공백지에서 금 ${fmt(RULES.empty.freeGold)}으로 바로 거병할 수 있어요.</p>` : ''}
+      <button id="jRonin" class="btn big">${esc(c.name)}에서 재야로 시작하기</button>`;
+    $('#jRonin').onclick = async () => { if (await call('startRonin', { city: joinCity })) enterGame(); };
+    return;
+  }
+  if (!joinPick) { box.innerHTML = `<h2>세력 정보</h2><p class="dim">${emptyMode() ? '공백지를 고르면 재야로, 세력의 성을 고르면 그 세력으로 시작해요.' : '세력을 고르면 정보가 나와요.'}</p>`; return; }
   const f = factionById(joinPick);
   const cities = citiesOfFaction(f.id);
   box.innerHTML = `
@@ -3226,7 +3274,7 @@ function renderCommander() {
   const R = RULES.commander, c = commanderOf(p.faction), h = (S.cmdHand || {})[p.faction], t = now();
   const hand = h && h.until > t ? h : null, left = hand ? Math.max(1, Math.ceil((hand.until - t) / MIN)) : 0;
   const name = g => `<button class="link" data-gid="${esc(g.id)}">${esc(g.name)}</button>`;
-  let body = `<p>대도독: ${c ? `🚩 ${name(c)}` : '<span class="dim">없음</span>'}</p>`;
+  let body = `<p>${cmdTitle()}: ${c ? `🚩 ${name(c)}` : '<span class="dim">없음</span>'}</p>`;
   if (hand && hand.to === p.id) body += `<p>${esc(S.generals[hand.from] ? josa(S.generals[hand.from].name, '이가') : '')} 대도독을 위임하려 해요. <span class="dim">(${left}분 남음)</span></p>
     <p class="cmds two"><button data-cmdr="cmdAccept" class="main">수락</button><button data-cmdr="cmdDecline">사양</button></p>`;
   else if (c === p) {
@@ -3235,6 +3283,9 @@ function renderCommander() {
       (seasonNow() >= R.supplyFromSeason ? '<button data-cmdr="supply" title="어디에 있든 우리 성끼리 군량을 옮겨요. 예약표의 고른 칸에 들어가요">🚚 보급</button>' : '') + '</p>'; // 보급 (2026-11-16, 시즌 8부터)
     body += hand ? `<p class="dim">${esc(S.generals[hand.to] ? S.generals[hand.to].name : '')}에게 위임하는 중 (${left}분 남음)</p><p class="cmds three"><button data-cmdr="fire">🚪 해고</button><button data-cmdr="cmdHandCancel">📜 취소</button><button data-cmdr="cmdResign">🏳 반납</button></p>`
       : `<p class="cmds three"><button data-cmdr="fire">🚪 해고</button><button data-cmdr="cmdHandPick">📜 위임</button><button data-cmdr="cmdResign">🏳 반납</button></p>`;
+    if (emptyMode()) body = body.replace(/<button data-cmdr="cmdResign">🏳 반납<\/button>/, '').replace('cmds three', 'cmds two'); // 빈 땅 시작: 군주는 반납 없음 (2026-12-15)
+  } else if (!c && emptyMode()) {
+    body += '<p class="dim small">군주가 없어요.</p>';
   } else if (!c) {
     // 조건을 모두 보여 준다 (2026-11-13 기획자): 맞으면 ✔, 아니면 ✘ + 지금 값
     const mates = membersOf(p.faction), rank = mates.filter(o => o.merit > p.merit).length + 1;
@@ -3247,13 +3298,13 @@ function renderCommander() {
   body += allyBoxHtml(p, c === p);
   // 대도독 혜택 작은 툴팁 (2026-11-25 기획자): PC는 마우스를 올리면, 폰은 누르면 제목 아래 한 줄
   const perk = seasonNow() >= R.perkFromSeason ? `대도독 혜택: 병력 상한 +${fmt(R.perkTroops)} · 금 수입 +${Math.round(R.perkGold * 100)}%` : '';
-  box.innerHTML = `<h2>🚩 대도독${perk ? ` <button class="perkTip" data-perktip title="${perk}" aria-label="대도독 혜택">?</button>` : ''}</h2>${perk && cmdPerkOpen ? `<p class="dim small">${perk}</p>` : ''}${body}`;
+  box.innerHTML = cmdWord(`<h2>🚩 대도독${perk ? ` <button class="perkTip" data-perktip title="${perk}" aria-label="대도독 혜택">?</button>` : ''}</h2>${perk && cmdPerkOpen ? `<p class="dim small">${perk}</p>` : ''}${body}`);
   box.onclick = async e => {
     if (e.target.closest('[data-perktip]')) { cmdPerkOpen = !cmdPerkOpen; renderCommander(); return; }
     const gb = e.target.closest('[data-gid]'); if (gb) { memberDialog(gb.dataset.gid); return; }
     const b = e.target.closest('[data-cmdr]'); if (!b || busy) return;
     const a = b.dataset.cmdr;
-    if (a === 'cmdAccept' && !confirm(hand && hand.to === p.id ? '대도독을 넘겨받을까요?' : '대도독을 맡을까요?')) return;
+    if (a === 'cmdAccept' && !confirm(cmdWord(hand && hand.to === p.id ? '대도독을 넘겨받을까요?' : '대도독을 맡을까요?'))) return;
     if (a === 'cmdResign' && !confirm('대도독을 반납할까요?')) return;
     if (a === 'cmdHandCancel') { await call('cmdHand', { to: '' }); renderAll(); return; }
     if (a === 'cmdHandPick') { commanderHandDialog(); return; }
@@ -3393,13 +3444,13 @@ function fireDialog() {
 }
 // 넘길 장수 고르기: 같은 세력 명성 500 이상 (명성 순)
 function commanderHandDialog() {
-  const p = me(), list = membersOf(p.faction).filter(g => g !== p && (g.merit || 0) >= RULES.commander.minMerit).sort((a, b) => b.merit - a.merit);
+  const p = me(), list = membersOf(p.faction).filter(g => g !== p && (emptyMode() || (g.merit || 0) >= RULES.commander.minMerit)).sort((a, b) => b.merit - a.merit); // 빈 땅 시작: 명성 조건 없음
   openModal(`<h2>📜 대도독 위임</h2>
     <p class="dim small">받는 장수가 ${RULES.commander.handWait / MIN}분 안에 수락하면 넘어가요.</p>
     ${list.length ? `<div class="adminScroll"><table class="stats rank members"><tr><th>장수</th><th>명성</th><th></th></tr>${list.map(g => `<tr><td>${esc(g.name)}</td><td class="num">${fmt(g.merit)}</td><td><button class="mini" data-hand="${esc(g.id)}">위임</button></td></tr>`).join('')}</table></div>`
       : `<p class="dim">명성 ${fmt(RULES.commander.minMerit)} 이상인 장수가 없어요.</p>`}
     <div class="modalBtns"><button data-close>닫기</button></div>`, box => {
-    box.onclick = async e => { const b = e.target.closest('[data-hand]'); if (!b) return; const g = S.generals[b.dataset.hand]; if (!g || !confirm(`${g.name}에게 대도독을 넘길까요?`)) return; closeModal(); await call('cmdHand', { to: g.id }); renderAll(); };
+    box.onclick = async e => { const b = e.target.closest('[data-hand]'); if (!b) return; const g = S.generals[b.dataset.hand]; if (!g || !confirm(cmdWord(`${g.name}에게 대도독을 넘길까요?`))) return; closeModal(); await call('cmdHand', { to: g.id }); renderAll(); };
   });
 }
 function renderMembers() {
@@ -3620,7 +3671,7 @@ function renderCommands() {
     <p class="dim small">임관하려면 들어갈 세력의 성으로 가서 [임관]을 쓰세요.</p>
     ${roninArmyOn() && roninLockUnit(p, slot) ? `<p class="sub subRow" style="justify-content:flex-end"><label class="lockSw" title="켜 두면 모병을 누르자마자 지금 병종으로 예약해요"><input type="checkbox" id="draftLock"${draftLock ? ' checked' : ''}> 병과 고정</label></p>` : ''}
     <div class="cmds cg-etc">
-      ${btn('move', '이동', '')}${roninArmyOn() ? btn('draft', '모병', draftLock && roninLockUnit(p, slot) ? `${roninLockUnit(p, slot)} 고정` : `금 ${RULES.myGoldCost.draft}`) : ''}${btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`)}${btn('train', '수련', trainBlocked(p, slot) ? COOL : `경험 ${RULES.ronin.train.min}~${RULES.ronin.train.max}`)}${btn('quest', '의뢰', `금 +${RULES.ronin.quest[0]}~${RULES.ronin.quest[1]}`)}${btn('raid', '약탈', `명성 -${RULES.raid.merit}`)}${roninArmyOn() ? btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`) : ''}${(() => { const here = cityById(p.city); return btn('enlist', '임관', here && here.faction ? esc(factionById(here.faction).name) : '빈 땅'); })()}${btn('rise', '거병', `금 ${fmt(RULES.rise.gold)}`)}
+      ${btn('move', '이동', '')}${roninArmyOn() ? btn('draft', '모병', draftLock && roninLockUnit(p, slot) ? `${roninLockUnit(p, slot)} 고정` : `금 ${RULES.myGoldCost.draft}`) : ''}${btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`)}${btn('train', '수련', trainBlocked(p, slot) ? COOL : `경험 ${RULES.ronin.train.min}~${RULES.ronin.train.max}`)}${btn('quest', '의뢰', `금 +${RULES.ronin.quest[0]}~${RULES.ronin.quest[1]}`)}${btn('raid', '약탈', `명성 -${RULES.raid.merit}`)}${roninArmyOn() ? btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`) : ''}${(() => { const here = cityById(p.city); return btn('enlist', '임관', here && here.faction ? esc(factionById(here.faction).name) : '빈 땅'); })()}${btn('rise', '거병', freeRise() ? `즉시 · 금 ${fmt(RULES.empty.freeGold)}` : `금 ${fmt(RULES.rise.gold)}`)}
     </div>
     <div class="qBtnsM">${qBtns}</div>
 ` : `

@@ -84,6 +84,7 @@ const hasGuard = c => !!c.faction && memberCount(c.faction) === 0;
 // 기록은 장수마다 따로. 여러 줄이어도 된다 (전투 보고서)
 function addLog(g, text, all = false) {
   if (!g.log) g.log = [];
+  text = cmdWord(text); // 빈 땅 시작: 대도독 → 군주 (2026-12-15)
   g.log.unshift(all ? { t: now(), text, all: true } : { t: now(), text });
   if (g.log.length > RULES.logMax) g.log.length = RULES.logMax;
 }
@@ -124,7 +125,7 @@ function rankTitles() {
     const slots = rankSlots(style), taken = new Set(); // 높은 자리부터, 자리마다 최소 명성
     const common = R.common[style];
     for (const g of list) {
-      if (g === cmd) { out[g.id] = '대도독'; continue; }
+      if (g === cmd) { out[g.id] = cmdTitle(); continue; }
       const m = g.merit || 0;
       const s = slots.find(x => !taken.has(x.name) && m >= x.min); // 내 명성으로 앉을 수 있는 빈자리 중 가장 높은 곳 (구간이 차면 아래 구간으로)
       if (s) { taken.add(s.name); out[g.id] = s.name; }
@@ -148,6 +149,24 @@ const openProtected = (fid, turn = S.turn) => { const R = RULES.openProtect; ret
 const openProtectText = () => `시즌 시작 보호 기간이라 ${dateText(RULES.openProtect.turns + 1)}부터 다른 세력 성을 공격할 수 있어요.`;
 const riseProtected = fid => { const r = fid && riseRec(fid); return r && S.turn < r.protectUntil ? r.protectUntil - S.turn : 0; }; // 남은 보호 턴
 const riseFounder = g => { const r = g && g.faction && riseRec(g.faction); return !!(r && r.by === g.id); };
+// ===== 빈 땅 시작 (2026-12-15 기획자, 시즌 10 영웅난무, RULES.empty) =====
+const cmdTitle = () => (emptyMode() ? '군주' : '대도독');
+// 빈 땅 시작 시즌엔 글의 '대도독'을 '군주'로, '위임'을 '양도'로 (조사까지). 기록·세력 알림·오류·화면 창에 쓴다
+const CMD_JOSA = { '이에요': '예요', '이가': '가', '이': '가', '을': '를', '은': '는', '으로': '로', '과': '와' };
+const cmdWord = t => (typeof t !== 'string' || !emptyMode() ? t : t.replace(/대도독(이에요|이가|이|을|은|으로|과)?/g, (m, j) => '군주' + (j ? CMD_JOSA[j] : '')).replace(/위임(을|이|으로|은|과)?/g, (m, j) => '양도' + (j ? CMD_JOSA[j] : ''))); // 빈 땅 시작 시즌엔 거병한 장수가 군주 (대도독 자리를 그대로 쓴다)
+const freeRise = () => emptyMode() && (S.turn || 0) < RULES.empty.freeTurns; // 자유 거병 기간: 조건 없이, 턴을 쓰지 않고 바로
+const rgbGap = (a, b) => { const rgb = h => [1, 3, 5].map(i => parseInt(String(h).slice(i, i + 2), 16)); const p = rgb(a), q = rgb(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+// 거병 색이 안 되는 이유 ('' = 된다): 살아 있는 세력·도적군·공백지 색과 RGB 거리 colorGap 미만이면 막는다. 빈 땅 시작 시즌에만 색을 고른다
+function riseColorWhy(color) {
+  if (!emptyMode()) return '';
+  const c = String(color || '').toLowerCase(), E = RULES.empty;
+  if (!/^#[0-9a-f]{6}$/.test(c)) return '세력 색을 골라 주세요.';
+  const near = [...MAP.factions.filter(f => f.id !== BANDIT.id && citiesOfFaction(f.id).length).map(f => [f.name + ' 세력', f.color]), [BANDIT.name, BANDIT.color], ['공백지', E.emptyColor]].find(([, x]) => rgbGap(c, x) < E.colorGap);
+  return near ? `${near[0]} 색과 너무 비슷해요. 다른 색을 골라 주세요.` : '';
+}
+const unifyNeed = () => Math.ceil(MAP.cities.length * RULES.empty.unifyRate); // 빈 땅 시작 통일에 필요한 성 수 (지도 전체의 절반, 올림)
+// 거병 보호 중인 세력이 to 성으로 출진할 수 없는지. 빈 땅 시작 시즌엔 공백지·도적군 성은 된다 (2026-12-15 기획자)
+const riseBlocksAttack = (fid, to) => !!riseProtected(fid) && !(emptyMode() && to && (!to.faction || to.faction === BANDIT.id));
 const riseLocked = g => { const r = riseFounder(g) && riseRec(g.faction); return r && S.turn < r.lockUntil ? r.lockUntil - S.turn : 0; }; // 남은 잠금 턴
 // 새 세력 이름이 안 되는 이유 ('' = 된다): 1~nameMax글자 한글·영문·숫자, 지금 있는 세력(도적군 포함)과 겹치면 안 된다
 function riseNameWhy(name) {
@@ -181,6 +200,7 @@ function commanderBlock(g, hand = false) {
   const R = RULES.commander;
   if (!commanderOn()) return `대도독은 시즌 ${R.fromSeason}부터 있어요.`;
   if (!g || !g.faction) return '세력에 소속해야 해요.';
+  if (emptyMode()) return hand ? '' : '군주 자리는 양도로만 넘겨받을 수 있어요.'; // 빈 땅 시작: 명성 조건 없음 (2026-12-15 기획자)
   const n = membersOf(g.faction).length;
   if (n < R.minMembers && !riseRec(g.faction)) // 거병한 세력은 장수 수 조건 없음, 명성 조건은 그대로 (2026-11-27 기획자, 그 전엔 거병한 장수만 둘 다 면제)
     return `세력 장수가 ${R.minMembers}명 이상이어야 해요. (지금 ${n}명)`;
@@ -204,6 +224,7 @@ function newWorld(season = 1) {
     generals: {}, // 계정id → 장수
     cities: {},
     owners: {},
+    emptyStart: !!(MAP && MAP.factions && !MAP.factions.some(f => !f.extra && f.id !== BANDIT.id)) || undefined, // 빈 땅 시작 (2026-12-15): 지도에 세력이 하나도 없으면
     ownerLog: [], // 세력 변화 기록 (2026-11-03, 시즌 5부터): [턴, 성id, 새 주인 세력id('' = 공백)]. 처음 주인은 지도 파일. 명예의 전당 다시 보기용
   };
   ensureCities();
@@ -284,8 +305,9 @@ function setOwner(c, fid) {
   if (lost && lost.def === c.id) { lost.def = null; if (!lost.atk) delete S.policy[before]; }
   if (before && before !== BANDIT.id && citiesOfFaction(before).length === 0) logAll(`☆ ${factionById(before).name} 세력이 멸망했다.`);
   if (before && before !== BANDIT.id && fid && citiesOfFaction(before).length === 0) destroyReward(fid, before); // 도적군 성을 다 되찾아도 멸망 보상은 없다
-  checkUnify(fid === BANDIT.id ? soleFaction() : fid); // 도적군이 마지막 다른 세력을 무너뜨려도 남은 한 세력이 통일 (2026-11-22)
-  if (before && before !== fid && before !== BANDIT.id && citiesOfFaction(before).length === 0) absorbFree(soleFaction()); // 남은 세력이 하나면 재야를 모두 그 세력으로 (멸망한 세력 장수는 retreatFrom에서)
+  if (emptyMode() && !S.multiSeen && playable().length >= 2) S.multiSeen = true; // 빈 땅 시작: 세력이 둘 이상 있었던 적이 있어야 통일 (2026-12-15)
+  checkUnify(fid === BANDIT.id || (!fid && emptyMode()) ? soleFaction() : fid); // 도적군이 마지막 다른 세력을 무너뜨려도 남은 한 세력이 통일 (2026-11-22)
+  if (!emptyMode() && before && before !== fid && before !== BANDIT.id && citiesOfFaction(before).length === 0) absorbFree(soleFaction()); // 빈 땅 시작 시즌엔 통일할 때만 흡수 (2026-12-15) // 남은 세력이 하나면 재야를 모두 그 세력으로 (멸망한 세력 장수는 retreatFrom에서)
 }
 
 // 불러온 세계를 지금 지도·규칙에 맞춘다 (지도를 고쳤거나 예약표 칸 수를 바꿨을 때)
@@ -377,6 +399,7 @@ function joinCapInfo(fid) {
   const R = RULES.joinCap;
   const st = R && joinCapStep(S.turn || 0); // 2026-12-13: 단계마다 비율이 다르다
   if (!st) return null;
+  if (emptyMode()) return null; // 빈 땅 시작 시즌엔 임관 상한 없음 (2026-12-15 기획자)
   if (S.joinCapOff) return null; // 한번 꺼지면 끝 (2026-12-13 기획자)
   if (playable().length <= (R.offAt || 2)) return null; // 2026-11-26: 30%라 3개 이하에서 끔 (34·33·33이면 모두 막힘). 4개 이상이면 한 곳은 25% 이하라 늘 열린다. // 2026-11-20 기획자: 성 있는 세력이 2개 이하면 제한 끔 (둘 다 40%를 넘어 갈 곳이 없어지는 일 막기). 3개 이상이면 40%짜리는 많아야 2개라 늘 한 곳은 열린다
   const list = allGenerals().filter(x => x.faction && !x.test);
@@ -462,6 +485,7 @@ function adminEdit(g, p = {}) {
 function checkUnify(fid) {
   if (S.unified || !fid || fid === BANDIT.id) return;
   if (MAP.factions.some(f => f.id !== fid && f.id !== BANDIT.id && citiesOfFaction(f.id).length > 0)) return;
+  if (emptyMode() && (!S.multiSeen || citiesOfFaction(fid).length < unifyNeed())) return; // 빈 땅 시작 (2026-12-15 기획자): 둘 이상이던 뒤 하나만 남고 + 성 절반(올림) 이상
   // 2026-11-22 기획자: 세력이 하나만 남으면 도적군 성은 그 세력이 저절로 흡수하고 통일 (예전엔 도적군 성도 다 되찾아야 했다)
   const bc = citiesOfFaction(BANDIT.id);
   for (const c of bc) {
@@ -850,7 +874,7 @@ function setOrder(g, i, order) {
   if (order && order.cmd === 'sorcery') { if (!hasSorcery(g)) return '태평요술서가 있어야 요술을 쓸 수 있어요.'; const why = sorceryBlocked(g, i); if (why) return why; } // 요술 (2026-12-07) // 증여 쿨타임 (2026-11-28)
   if (order && order.cmd === 'attack') { const why = attackBlocked(g, i, order.to); if (why) return why; }
   if (order && order.cmd === 'attack' && order.to === cityAtSlot(g, i).id) { if (!suppressOn()) return '쓸 수 없는 명령이에요.'; if (cityAtSlot(g, i).faction !== g.faction) return '우리 성에서만 토벌할 수 있어요.'; const tl = suppressTargets(order.to), tg = order.target ? tl.find(x => x.id === order.target) : null; if (!tl.length) return '이 성에는 토벌할 재야 부대가 없어요.'; if (order.target && !tg) return '그 재야 부대는 토벌할 수 없어요.'; order = { ...order, sup: true, ...(tg ? { tname: tg.name } : {}) }; }
-  else if (order && order.cmd === 'attack') { if (order.sup) order = { ...order, sup: undefined }; const to = cityById(order.to), pt = to && riseProtected(to.faction), pm = riseProtected(g.faction); if (pm) return `우리 세력은 거병 보호 중이라 ${pm}턴 동안 출진할 수 없어요.`; if (pt) return `${factionById(to.faction).name} 세력은 거병 보호 중이라 ${pt}턴 동안 공격할 수 없어요.`; if (to && to.faction !== g.faction && openProtected(to.faction, S.turn + 1 + i)) return openProtectText(); } // 거병 보호 (2026-11-25) · 시즌 시작 보호 (2026-11-26, 이 칸이 실행되는 턴 기준)
+  else if (order && order.cmd === 'attack') { if (order.sup) order = { ...order, sup: undefined }; const to = cityById(order.to), pt = to && riseProtected(to.faction), pm = riseBlocksAttack(g.faction, to) && riseProtected(g.faction); if (pm) return `우리 세력은 거병 보호 중이라 ${pm}턴 동안 출진할 수 없어요.`; if (pt) return `${factionById(to.faction).name} 세력은 거병 보호 중이라 ${pt}턴 동안 공격할 수 없어요.`; if (to && to.faction !== g.faction && openProtected(to.faction, S.turn + 1 + i)) return openProtectText(); } // 거병 보호 (2026-11-25) · 시즌 시작 보호 (2026-11-26, 이 칸이 실행되는 턴 기준)
   const far2 = !!(order && order.cmd === 'attack' && farTwoTurn(cityAtSlot(g, i), cityById(order.to))); // 먼 길 2턴 출진 (시즌 9, 2026-11-28)
   if (far2 && i + 1 >= RULES.queueSize) return '먼 길 출진은 2턴이 걸려서 마지막 칸에는 넣을 수 없어요.';
   g.queue[i] = order ? { ...order, orderedAt: now(), ...(far2 ? { far2: true } : {}) } : null;
@@ -1222,7 +1246,7 @@ function retreatFrom(c, oldFaction, byFid, byGen) {
       const troopsLost = g.troops > 0 ? g.troops : 0; // 2026-11-19 기획자: 멸망해도 하야처럼 병사는 흩어진다 (방어를 끈 장수가 병력을 들고 재야가 되던 것 막음)
       if (troopsLost) addLog(g, `거느리던 ${g.unitType} ${fmt(troopsLost)}명은 해산했다.`);
       g.troops = 0; g.unitType = null;
-      const heir = soleFaction();
+      const heir = emptyMode() ? (S.unified ? S.unified.faction : null) : soleFaction(); // 빈 땅 시작: 통일 전엔 재야로
       if (heir) { absorbInto(g, heir, c); continue; } // 남은 세력이 하나뿐이면 재야 대신 그 세력으로 (2026-11-18 기획자)
       g.fallen = { faction: old ? old.name : '', city: c.name, by: by ? by.name : '', turn: S.turn, meritLost, troopsLost };
       g.faction = null; g.city = roninOn() ? c.id : null; if (roninOn()) clearOrders(g); // 시즌 8부터 재야로 그 성에 남는다 (2026-11-16)
@@ -1462,7 +1486,7 @@ function runAttack(g, o, mark) {
     return '';
   }
   if (allied(g.faction, to.faction)) return `${factionById(to.faction).name} 세력과 동맹 중이라 출진하지 않음`;
-  if (riseProtected(g.faction)) return `우리 세력은 거병 보호 중이라 출진할 수 없음`; // 거병 보호 (2026-11-25): 양쪽 다
+  if (riseBlocksAttack(g.faction, to)) return `우리 세력은 거병 보호 중이라 출진할 수 없음`; // 거병 보호 (2026-11-25): 양쪽 다
   if (openProtected(to.faction)) return `시즌 시작 보호 기간이라 다른 세력 성은 공격할 수 없음`; // 2026-11-26 (RULES.openProtect)
   if (riseProtected(to.faction)) return `${factionById(to.faction).name} 세력은 거병 보호 중이라 공격할 수 없음`; // 동맹 (2026-11-13): 금·군량을 쓰기 전에 막는다
   if (g.troops <= 0) return '병력이 없음';
@@ -1516,7 +1540,7 @@ const fieldOn = () => (S.season || 1) >= RULES.fieldFromSeason;
 // x가 o(출진) 명령을 지금 실행할 수 있는지 (금·군량은 쓰지 않고 보기만 한다). 못 나가는 장수는 야전 상대가 아니다
 function canMarch(x, o) {
   const from = x.city && cityById(x.city), to = cityById(o.to);
-  if (!from || !to || !neighborsOf(MAP, from).includes(to) || to.faction === x.faction || allied(x.faction, to.faction) || riseProtected(x.faction) || riseProtected(to.faction) || openProtected(to.faction) || x.troops <= 0) return false; // 동맹 상대에게는 출진하지 않으니 야전도 없다
+  if (!from || !to || !neighborsOf(MAP, from).includes(to) || to.faction === x.faction || allied(x.faction, to.faction) || riseBlocksAttack(x.faction, to) || riseProtected(to.faction) || openProtected(to.faction) || x.troops <= 0) return false; // 동맹 상대에게는 출진하지 않으니 야전도 없다
   if (x.attackTurn && x.attackTurn + RULES.attackCooldown - S.turn > 0) return false;
   const mm = marchMult(from, to);
   return S.cities[from.id].food >= marchFood(x.troops, x.faction, x) * mm && x.gold >= attackGoldOf(x.troops) * mm;
@@ -2540,21 +2564,26 @@ function runSuppress(g, c, mark, tid) { // tid: 고른 재야 (2026-12-14 기획
   return '';
 }
 // 거병 (2026-11-25 기획자, 시즌 9부터, RULES.rise): 재야가 머무는 공백지·도적군 성에서 새 세력을 세우고 대도독이 된다
-function runRise(g, o, mark) {
-  const R = RULES.rise;
+// free: 빈 땅 시작 시즌의 자유 거병 (2026-12-15 기획자): 명성·병력·군량 조건 없이 공백지에서 금 RULES.empty.freeGold, 턴을 쓰지 않고 바로 (api.js riseNow)
+function runRise(g, o, mark, free = false) {
+  const R = RULES.rise, E = RULES.empty;
   if (!isRonin(g)) return '재야만 쓰는 명령';
   if (seasonNow() < R.fromSeason) return `거병은 시즌 ${R.fromSeason}부터`;
   if ((S.riseCount || 0) >= R.max) return `이번 시즌 거병이 모두 끝남 (${R.max}/${R.max})`;
   const c = cityById(g.city), cs = S.cities[c.id];
   if (c.faction && c.faction !== BANDIT.id) return '공백지나 도적군 성에서만 거병할 수 있음';
-  if ((g.merit || 0) < R.minMerit) return `명성이 ${fmt(R.minMerit)} 이상이어야 함 (지금 ${fmt(g.merit || 0)})`;
-  if (g.troops < R.minTroops) return `병력이 ${fmt(R.minTroops)}명 이상이어야 함 (지금 ${fmt(g.troops)})`;
+  if (free && c.faction) return '자유 거병은 공백지에서만 할 수 있음';
+  if (!free && (g.merit || 0) < R.minMerit) return `명성이 ${fmt(R.minMerit)} 이상이어야 함 (지금 ${fmt(g.merit || 0)})`;
+  if (!free && g.troops < R.minTroops) return `병력이 ${fmt(R.minTroops)}명 이상이어야 함 (지금 ${fmt(g.troops)})`;
   if (g.leftFaction && g.leftFaction.until > S.turn) return `세력을 떠난 지 얼마 안 돼서 ${g.leftFaction.until - S.turn}턴 뒤부터 거병할 수 있음`;
   const name = String(o.name || '').trim(), bad = riseNameWhy(name);
   if (bad) return bad;
-  const food = riseFoodOf(g.troops); // 군량: 병력 × foodRate, 재야 개인 군량에서 (2026-11-27 기획자)
+  const color0 = String(o.color || '').toLowerCase(), badColor = riseColorWhy(color0); // 빈 땅 시작 시즌: 색을 직접 고른다. 예약 거병은 실행 턴에 겹치면 실패 (2026-12-15)
+  if (badColor) return badColor;
+  const food = free ? 0 : riseFoodOf(g.troops); // 군량: 병력 × foodRate, 재야 개인 군량에서 (2026-11-27 기획자)
   if ((g.food || 0) < food) return `군량 부족 (필요 ${fmt(food)}, 있음 ${fmt(g.food || 0)})`;
-  const why = pay(g, 'rise', R.gold); // 시도할 때 낸다 (지면 잃는다)
+  const cost = free ? E.freeGold : R.gold;
+  const why = pay(g, 'rise', cost); // 시도할 때 낸다 (지면 잃는다)
   if (why) return why;
   g.food = (g.food || 0) - food; // 이기든 지든 사라진다
   const lines = [`🚩 ${c.name} 거병 (${fmtClock(mark)}): ${g.name}(${g.unitType} ${fmt(g.troops)})이 「${name}」의 깃발을 올렸다!`];
@@ -2571,7 +2600,7 @@ function runRise(g, o, mark) {
     const wiped = g.troops <= 0; // 승패는 치료 전에 정한다
     healAfter(g, a0 - g.troops, lines); // 개인 특성 너 치료된 거야 (2026-11-30 기획자: 거병 교전에도)
     if (wiped || cs.guard > 0) {
-      lines.push(!wiped ? `${R.rounds}합 안에 도적군을 다 쓰러뜨리지 못해 물러났다. 거병 실패… (금 ${fmt(R.gold)} · 군량 ${fmt(food)}은 잃었다)` : `거병 실패… (금 ${fmt(R.gold)} · 군량 ${fmt(food)}은 잃었다)`);
+      lines.push(!wiped ? `${R.rounds}합 안에 도적군을 다 쓰러뜨리지 못해 물러났다. 거병 실패… (금 ${fmt(cost)} · 군량 ${fmt(food)}은 잃었다)` : `거병 실패… (금 ${fmt(cost)} · 군량 ${fmt(food)}은 잃었다)`);
       gainStatExp(g, UNIT_TYPES[g.unitType] ? UNIT_TYPES[g.unitType].stat : 'lea', RULES.statExp.battle);
       addLog(g, lines.join('\n'));
       return '';
@@ -2580,9 +2609,10 @@ function runRise(g, o, mark) {
   }
   // 새 세력
   const used = new Set(MAP.factions.map(f => f.color));
-  const color = R.colors.find(x => !used.has(x)) || R.colors[(S.riseCount || 0) % R.colors.length];
+  const color = emptyMode() ? color0 : R.colors.find(x => !used.has(x)) || R.colors[(S.riseCount || 0) % R.colors.length];
+  const protect = free ? E.freeProtect : R.protect;
   const fid = 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
-  (S.extraFactions = S.extraFactions || []).push({ id: fid, name, color, by: g.id, at: S.turn, protectUntil: S.turn + R.protect + 1, lockUntil: S.turn + R.lockTurns + 1 });
+  (S.extraFactions = S.extraFactions || []).push({ id: fid, name, color, by: g.id, at: S.turn, protectUntil: S.turn + protect + 1, lockUntil: emptyMode() ? S.turn : S.turn + R.lockTurns + 1 }); // 빈 땅 시작: 잠금 없음 (군주는 늘 하야 불가, 양도는 된다)
   S.riseCount = (S.riseCount || 0) + 1;
   applyExtraFactions();
   // 장수부터 새 세력에 넣고 (setOwner의 통일 판정 등이 장수를 보므로) 성을 차지한다
@@ -2602,8 +2632,8 @@ function runRise(g, o, mark) {
   if (fought && UNIT_TYPES[g.unitType]) gainStatExp(g, UNIT_TYPES[g.unitType].stat, RULES.statExp.battle); // 전투 경험치는 싸웠을 때만 (2026-11-26, 그 전엔 공백지도 통솔 +20)
   gainStatExp(g, 'lea', RULES.statExp.capture);
   addRecord(g, 'rises');
-  lines.push(`${josa(c.name, '을를')} 근거지로 「${name}」 세력을 세우고 대도독이 되었다! 명성 +${m}`);
-  lines.push(`${R.protect}턴 동안은 공격받지도, 공격하지도 못한다 · ${R.lockTurns}턴 동안은 하야·대도독 반납·위임을 할 수 없다`);
+  lines.push(`${josa(c.name, '을를')} 근거지로 「${name}」 세력을 세우고 ${cmdTitle()}${josa(cmdTitle(), '이가').slice(-1)} 되었다! 명성 +${m}`);
+  lines.push(emptyMode() ? `${protect}턴 동안은 공격받지도, 다른 세력을 공격하지도 못한다 (공백지·도적군 성 출진은 된다) · 군주는 하야할 수 없고, 양도로만 자리를 넘길 수 있다` : `${R.protect}턴 동안은 공격받지도, 공격하지도 못한다 · ${R.lockTurns}턴 동안은 하야·대도독 반납·위임을 할 수 없다`);
   addLog(g, lines.join('\n'));
   logAll(`🚩 ${josa(g.name, '이가')} ${c.name}에서 거병했다! 새 세력 「${name}」이 일어났다. (이번 시즌 거병 ${S.riseCount}/${R.max})`);
   return '';
