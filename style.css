@@ -1524,4 +1524,4 @@ body.bgPause.titleAnim, body.bgPause .trav { animation-play-state: paused; }
 
 
 .ofSep td { border-bottom: 1px solid rgba(217, 166, 46, 0.25); } /* 2026-12-16 기획자: 관직 창 네 자리마다 가볍게 구분선 */
-.ofTable th, .ofTable td { text-align: center; } /* 2026-12-16 기획자: 관직 창 열 가운데 정렬 */
+table.rank.ofTable th, table.rank.ofTable td, table.rank.ofTable .num { text-align: center; padding-left: 4px; padding-right: 4px; } /* 2026-12-16 기획자: 관직 창 열 가운데 정렬 */
