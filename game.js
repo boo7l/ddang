@@ -2469,7 +2469,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216203747&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216203800&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2479,7 +2479,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216203747&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216203800&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2489,7 +2489,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216203747&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216203800&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3471,7 +3471,7 @@ function officeDialog(keep, keepScroll) {
   if (!keep || !officeDraft) officeDraft = officeNow();
   const seats = officeSlots(officeStyle), mem = membersOf(fid).filter(g => g !== p).sort((a, b) => (b.merit || 0) - (a.merit || 0));
   const sel = s => { const v = officeDraft[s.name] || ''; const ok = mem.filter(g => (g.merit || 0) >= s.min || g.id === v);
-    return `<select data-oseat="${esc(seatLabel(s.name))}"><option value="">— 비어 있음 —</option>${ok.map(g => `<option value="${esc(g.id)}"${g.id === v ? ' selected' : ''}>${esc(g.name)} (${fmt(g.merit || 0)})</option>`).join('')}</select>`; };
+    return `<select data-oseat="${esc(seatLabel(s.name))}"><option value="">공석</option>${ok.map(g => `<option value="${esc(g.id)}"${g.id === v ? ' selected' : ''}>${esc(g.name)} (${fmt(g.merit || 0)})</option>`).join('')}</select>`; };
   openModal(`<h2>🎖 관직 임명</h2>
     <p class="dim small">명성이 조건 이상인 장수를 관직에 임명할 수 있어요. 효과는 임명 다음 턴부터 활성화되고, 해임하면 다음 턴에 빠져요.</p>
     <p class="cmds two"><button data-ost="무관" class="${officeStyle === '무관' ? 'main' : ''}">무관</button><button data-ost="문관" class="${officeStyle === '문관' ? 'main' : ''}">문관</button></p>
@@ -3490,7 +3490,7 @@ function officeDialog(keep, keepScroll) {
       const ch = officeChanges();
       if (!Object.keys(ch).length) { officeDraft = null; closeModal(); return; }
       const nm = id => (S.generals[id] ? S.generals[id].name : '?');
-      const cur = officeNow(), lines = Object.keys(ch).map(k => `· ${k}: ${cur[k] ? nm(cur[k]) : '비어 있음'} → ${ch[k] ? nm(ch[k]) : '비어 있음'}`);
+      const cur = officeNow(), lines = Object.keys(ch).map(k => `· ${k}: ${cur[k] ? nm(cur[k]) : '공석'} → ${ch[k] ? nm(ch[k]) : '공석'}`);
       if (!confirm(`관직을 이렇게 바꿀까요?\n${lines.join('\n')}`)) return;
       if (await call('officeApply', { set: ch })) { officeDraft = null; closeModal(); renderAll(); }
     };
