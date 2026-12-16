@@ -1525,4 +1525,4 @@ body.bgPause.titleAnim, body.bgPause .trav { animation-play-state: paused; }
 
 .ofSep td { border-bottom: 1px solid rgba(217, 166, 46, 0.25); } /* 2026-12-16 기획자: 관직 창 네 자리마다 가볍게 구분선 */
 table.rank.ofTable th, table.rank.ofTable td, table.rank.ofTable .num { text-align: center; padding-left: 4px; padding-right: 4px; } /* 2026-12-16 기획자: 관직 창 열 가운데 정렬 */
-.ofBox { background: #5e2f17; border: 1px solid var(--gold-dark); padding: 0; } .ofBox table { width: 100%; border-collapse: collapse; } table.members.ofTable tr:first-child th { background: #5e2f17; padding-top: 5px; padding-bottom: 5px; box-shadow: 0 1px 0 var(--gold-dark); } /* 2026-12-16 기획자: 관직 표는 조금 밝은 갈색으로 구분 */
+.ofBox { background: #532914; border: 1px solid var(--gold-dark); padding: 0; } .ofBox table { width: 100%; border-collapse: collapse; } table.members.ofTable tr:first-child th { background: #532914; padding-top: 5px; padding-bottom: 5px; box-shadow: 0 1px 0 var(--gold-dark); } /* 2026-12-16 기획자: 관직 표는 조금 밝은 갈색으로 구분 */
