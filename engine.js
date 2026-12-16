@@ -112,9 +112,16 @@ function rankSlots(style) {
   });
   return out;
 }
+// 관직 임명 (2026-12-16 기획자, 빈 땅 시작 시즌): 공통 5단계는 명성대로 저절로, 그 위(명성 1,000 이상 자리)는 군주가 [관직]으로 임명한다.
+// S.offices[세력id][자리 이름] = 장수id. 자리마다 최소 명성 이상, 초상화 계열(문관·무관)과 같은 자리만, 한 사람 한 자리
+const officeOn = () => emptyMode() && RULES.rankTitle && seasonNow() >= RULES.rankTitle.fromSeason;
+const officeSeat = name => ['무관', '문관'].map(st => { const s = rankSlots(st).find(x => x.name === name); return s && { ...s, style: st }; }).find(Boolean) || null;
+const officeOf = g => { const m = g && g.faction && (S.offices || {})[g.faction]; return m ? Object.keys(m).find(k => m[k] === g.id) || null : null; };
+const commonTitle = g => { const R = RULES.rankTitle, c = R.common[faceStyle(g)]; return c[Math.min(c.length - 1, Math.floor((g.merit || 0) / R.step))]; };
 function rankTitles() {
   const R = RULES.rankTitle, out = {};
   if (!R || seasonNow() < R.fromSeason) return out;
+  if (officeOn()) { for (const g of allGenerals()) if (g.faction) out[g.id] = commanderOf(g.faction) === g ? cmdTitle() : officeOf(g) || commonTitle(g); return out; }
   const groups = {};
   for (const g of allGenerals()) if (g.faction) (groups[g.faction + '|' + faceStyle(g)] = groups[g.faction + '|' + faceStyle(g)] || []).push(g);
   for (const [key, list] of Object.entries(groups)) {

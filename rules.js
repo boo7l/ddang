@@ -207,7 +207,7 @@ const RULES = {
   // 빈 땅 시작 시즌 (2026-12-15 기획자, 시즌 10 영웅난무): 지도에 세력이 하나도 없으면 켜진다 (S.emptyStart). 모두 재야로 시작해 거병으로 세력을 세운다
   // freeTurns: 시즌 시작부터 자유 거병 기간 (명성·병력 조건 없음, 턴을 쓰지 않고 바로, 공백지에서만, 금 freeGold). freeProtect: 그때 거병한 세력 보호 턴 (그 뒤 거병은 rise.protect)
   // riseMax: 시즌 거병 한도. colorGap: 거병 색이 살아 있는 세력·도적군·공백지 색과 이만큼(RGB 거리) 가까우면 막는다. unifyRate: 통일 = 세력이 둘 이상이던 뒤 하나만 남고 성을 이 비율(올림) 이상
-  empty: { freeTurns: 36 /* 2026-12-16 기획자: 24 → 36 */, freeGold: 200, freeProtect: 12, riseMax: 15, colorGap: 60, emptyColor: '#b4aea6', unifyRate: 0.5 },
+  empty: { freeTurns: 36 /* 2026-12-16 기획자: 24 → 36 */, freeGold: 200, freeProtect: 12, riseMax: 15, colorGap: 60, emptyColor: '#b4aea6', unifyRate: 0.5, monarchOffline: 18 * HOUR /* 2026-12-16 기획자: 군주가 이만큼 접속 안 하면 이 시간 안에 접속한 명성 1위가 이어받음 */ },
   // 직위 (2026-12-11 기획자, 시즌 9부터): 장수 정보의 명성 옆에 흐리게. 계열은 초상화(FACES style 무관·문관)로 정해진다. rankTitles()
   // 공통: 명성 0부터 step마다 한 단계 (마지막 단계에 머문다). 고유: 세력마다 자리가 정해져 있고, 앞에 있을수록 높다. 높은 구간부터 명성 순(같으면 이 세력에 먼저 들어온 장수)으로 채운다.
   // 그 구간 자리가 차면 아래 구간 빈자리로, 그것도 없으면 공통 마지막 단계. 대도독은 고유 자리를 비우고 '대도독'으로 보인다
