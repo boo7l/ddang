@@ -2477,7 +2477,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216222445&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216222607&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2487,7 +2487,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216222445&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216222607&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2497,7 +2497,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216222445&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216222607&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3490,7 +3490,7 @@ function closeOfficeInfo() { const x = document.getElementById('ofPop'); if (x) 
 // 장수 창 관직 줄 (2026-12-16 기획자): "대도독 (통+3·무+3·병+1,000)", 효과가 다음 턴부터면 "대도독 (효과 다음 턴 적용)". 바뀌기 전 관직 효과는 그 턴까지 남는다
 const officeFxPlain = fx => [['lea', '통'], ['war', '무'], ['int', '지'], ['troops', '병']].filter(([k]) => fx[k]).map(([k, n]) => `${n}+${fmt(fx[k])}`).join('·');
 function officeRow(p) {
-  if (!officeOn() || !p.faction) return '';
+  if (!officeOn() || !p.faction || isCommander(p)) return ''; // 군주는 관직 줄 없음 (2026-12-16 기획자)
   const seat = officeOf(p), on = p.ofx || null;
   const plain = esc(p.rankTitle || ''); // 관직이 없으면 군주·공통 직위 (명성 줄에서 옮김)
   if (!seat) return `<tr><th>관직</th><td>${plain || '<span class="dim">없음</span>'}${on ? ` <span class="dim">(${esc(seatLabel(on))} 효과는 이번 턴까지)</span>` : ''}</td></tr>`; // 해임·강등: 효과만 다음 턴에 빠진다
