@@ -2477,7 +2477,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216212919&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216213117&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2487,7 +2487,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216212919&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216213117&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2497,7 +2497,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216212919&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216213117&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3473,7 +3473,17 @@ const officeFxShort = fx => [['lea', '통'], ['war', '무'], ['int', '지'], ['t
 let officeDraft = null;
 const officeNow = () => ({ ...((S.offices || {})[me().faction] || {}) });
 const officeChanges = () => { if (!officeDraft) return {}; const cur = officeNow(), out = {}; for (const k of new Set([...Object.keys(cur), ...Object.keys(officeDraft)])) if ((cur[k] || '') !== (officeDraft[k] || '')) out[k] = officeDraft[k] || ''; return out; };
-const officeDirty = () => !!document.getElementById('ofApply') && Object.keys(officeChanges()).length > 0;
+const officeDirty = () => !!(document.getElementById('ofApply') || document.getElementById('ofBack')) && Object.keys(officeChanges()).length > 0;
+// 관직 창 [정보] (2026-12-16 기획자): 세력 장수 목록 참고용. 명성 순, 이름·통무지·명성. 고르던 내용은 [목록]으로 돌아가면 그대로
+function officeInfoDialog() {
+  const p = me(), list = membersOf(p.faction).slice().sort((a, b) => (b.merit || 0) - (a.merit || 0));
+  openModal(`<h2>🎖 세력 장수 <span class="dim small">· ${list.length}명 · 명성 순</span></h2>
+    <div class="adminScroll ofBox"><table class="stats rank members ofTable"><tr><th>장수</th><th>통솔</th><th>무력</th><th>지력</th><th>명성</th></tr>${list.map(g => { const st = effStats(g); return `<tr><td>${esc(g.name)}</td><td class="num">${st.lea}</td><td class="num">${st.war}</td><td class="num">${st.int}</td><td class="num">${fmt(g.merit || 0)}</td></tr>`; }).join('')}</table></div>
+    <div class="modalBtns boardBtns"><button id="ofInfoClose">닫기</button><button id="ofBack">◀ 목록</button></div>`, box => {
+    box.querySelector('#ofBack').onclick = () => officeDialog(true);
+    box.querySelector('#ofInfoClose').onclick = () => { if (officeDirty() && !confirm('바뀐 내용을 저장하지 않고 닫을까요?')) return; officeDraft = null; closeModal(); };
+  });
+}
 function officeDialog(keep, keepScroll) {
   const p = me(), fid = p.faction, sc = keepScroll ? (document.querySelector('#modalBox .adminScroll') || {}).scrollTop || 0 : 0;
   if (!keep || !officeDraft) officeDraft = officeNow();
@@ -3484,7 +3494,7 @@ function officeDialog(keep, keepScroll) {
     <p class="dim small">명성이 조건 이상인 장수를 관직에 임명할 수 있어요. 효과는 임명 다음 턴부터 활성화되고, 해임하면 다음 턴에 빠져요.</p>
     <p class="cmds two"><button data-ost="무관" class="${officeStyle === '무관' ? 'main' : ''}">무관</button><button data-ost="문관" class="${officeStyle === '문관' ? 'main' : ''}">문관</button></p>
     <div class="adminScroll ofBox"><table class="stats rank members ofTable"><tr><th>관직</th><th>명성</th><th>효과</th><th>장수</th></tr>${seats.map((s, i) => `<tr${i % 4 === 3 && i < seats.length - 1 ? ' class="ofSep"' : ''}><td>${esc(seatLabel(s.name))}</td><td class="num">${fmt(s.min)}</td><td class="small" style="white-space:normal;min-width:7em">${officeFxShort(s.fx)}</td><td>${sel(s)}</td></tr>`).join('')}</table></div>
-    <div class="modalBtns"><button id="ofClose">닫기</button><button id="ofApply" class="main">적용</button></div>`, box => {
+    <div class="modalBtns"><button id="ofInfo">정보</button><span style="flex:1"></span><button id="ofClose">닫기</button><button id="ofApply" class="main">적용</button></div>`, box => {
     box.querySelectorAll('select[data-oseat]').forEach(el => { el.onchange = () => {
       const seat = el.dataset.oseat.replace('\u2060', ''), v = el.value;
       if (v) for (const k of Object.keys(officeDraft)) if (officeDraft[k] === v) delete officeDraft[k]; // 한 사람 한 자리: 다른 자리에서 빼고
@@ -3493,6 +3503,7 @@ function officeDialog(keep, keepScroll) {
     }; });
     if (sc) box.querySelector('.adminScroll').scrollTop = sc;
     box.querySelectorAll('[data-ost]').forEach(b => { b.onclick = () => { officeStyle = b.dataset.ost; officeDialog(true); }; });
+    box.querySelector('#ofInfo').onclick = officeInfoDialog;
     box.querySelector('#ofClose').onclick = () => { if (officeDirty() && !confirm('바뀐 내용을 저장하지 않고 닫을까요?')) return; officeDraft = null; closeModal(); };
     box.querySelector('#ofApply').onclick = async () => {
       const ch = officeChanges();
