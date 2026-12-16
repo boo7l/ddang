@@ -1037,7 +1037,7 @@ function openModal(html, onMount) {
   if (onMount) onMount($('#modalBox'));
   numberPicks();
 }
-function closeModal() { const bc = document.getElementById('boardCover'); if (bc) bc.remove(); closePickMap(); $('#modal').hidden = true; $('#modalBox').innerHTML = ''; $('#modalBox').classList.remove('wideBox', 'adminBox', 'recBox', 'memberBox', 'playerBox', 'tourModal', 'boardBox', 'aiBox', 'smBox'); } // tourModal: 무술대회 창 넓이 (2026-11-15: 안 지워서 게시판이 넓어졌음)
+function closeModal() { const bc = document.getElementById('boardCover'); if (bc) bc.remove(); const op = document.getElementById('ofPop'); if (op) op.remove(); closePickMap(); $('#modal').hidden = true; $('#modalBox').innerHTML = ''; $('#modalBox').classList.remove('wideBox', 'adminBox', 'recBox', 'memberBox', 'playerBox', 'tourModal', 'boardBox', 'aiBox', 'smBox'); } // tourModal: 무술대회 창 넓이 (2026-11-15: 안 지워서 게시판이 넓어졌음)
 
 // 대화 상자 공통: 목록에서 하나 고르고 예약하기
 // 비용 줄 (2026-11-14 기획자): "금 200 / 1,500" = 드는 값 / 지금 가진 값. 지금 모자라면 가볍게 "부족" 표시만 (예약이라 실행 때 모일 수도 있다)
@@ -2477,7 +2477,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216213146&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216213351&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2487,7 +2487,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216213146&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216213351&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2497,7 +2497,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216213146&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216213351&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3473,17 +3473,20 @@ const officeFxShort = fx => [['lea', '통'], ['war', '무'], ['int', '지'], ['t
 let officeDraft = null;
 const officeNow = () => ({ ...((S.offices || {})[me().faction] || {}) });
 const officeChanges = () => { if (!officeDraft) return {}; const cur = officeNow(), out = {}; for (const k of new Set([...Object.keys(cur), ...Object.keys(officeDraft)])) if ((cur[k] || '') !== (officeDraft[k] || '')) out[k] = officeDraft[k] || ''; return out; };
-const officeDirty = () => !!(document.getElementById('ofApply') || document.getElementById('ofBack')) && Object.keys(officeChanges()).length > 0;
-// 관직 창 [정보] (2026-12-16 기획자): 세력 장수 목록 참고용. 명성 순, 이름·통무지·명성. 고르던 내용은 [목록]으로 돌아가면 그대로
+const officeDirty = () => !!document.getElementById('ofApply') && Object.keys(officeChanges()).length > 0;
+// 관직 창 [정보] (2026-12-16 기획자): 관직 창 위에 뜨는 작은 팝업. 세력 장수 목록 참고용 (명성 순, 이름·통무지·명성), [닫기]만 오른쪽 아래
 function officeInfoDialog() {
+  closeOfficeInfo();
   const p = me(), list = membersOf(p.faction).slice().sort((a, b) => (b.merit || 0) - (a.merit || 0));
-  openModal(`<h2>🎖 세력 장수 <span class="dim small">· ${list.length}명 · 명성 순</span></h2>
-    <div class="adminScroll ofBox"><table class="stats rank members ofTable"><tr><th>장수</th><th>통솔</th><th>무력</th><th>지력</th><th>명성</th></tr>${list.map(g => { const st = effStats(g); return `<tr><td>${esc(g.name)}</td><td class="num">${st.lea}</td><td class="num">${st.war}</td><td class="num">${st.int}</td><td class="num">${fmt(g.merit || 0)}</td></tr>`; }).join('')}</table></div>
-    <div class="modalBtns boardBtns"><button id="ofInfoClose">닫기</button><button id="ofBack">◀ 목록</button></div>`, box => {
-    box.querySelector('#ofBack').onclick = () => officeDialog(true);
-    box.querySelector('#ofInfoClose').onclick = () => { if (officeDirty() && !confirm('바뀐 내용을 저장하지 않고 닫을까요?')) return; officeDraft = null; closeModal(); };
-  });
+  const pop = document.createElement('div');
+  pop.id = 'ofPop';
+  pop.innerHTML = `<div class="win ofPopBox"><h2>🎖 세력 장수 <span class="dim small">· ${list.length}명 · 명성 순</span></h2>
+    <div class="adminScroll ofBox"><table class="stats rank members ofTable"><tr><th>장수</th><th>통</th><th>무</th><th>지</th><th>명성</th></tr>${list.map(g => { const st = effStats(g); return `<tr><td>${esc(g.name)}</td><td class="num">${st.lea}</td><td class="num">${st.war}</td><td class="num">${st.int}</td><td class="num">${fmt(g.merit || 0)}</td></tr>`; }).join('')}</table></div>
+    <div class="modalBtns"><button id="ofPopClose">닫기</button></div></div>`;
+  pop.onclick = e => { if (e.target === pop || e.target.id === 'ofPopClose') closeOfficeInfo(); };
+  document.body.appendChild(pop);
 }
+function closeOfficeInfo() { const x = document.getElementById('ofPop'); if (x) { x.remove(); return true; } return false; }
 function officeDialog(keep, keepScroll) {
   const p = me(), fid = p.faction, sc = keepScroll ? (document.querySelector('#modalBox .adminScroll') || {}).scrollTop || 0 : 0;
   if (!keep || !officeDraft) officeDraft = officeNow();
@@ -4327,7 +4330,7 @@ $('#cResign').onclick = resignDialog;
 $('#cDelete').onclick = deleteGeneralDialog;
 $('#rankBtn').onclick = () => { if (RANK_PUBLIC || IS_ADMIN) rankDialog(); };
 outsideClose($('#modal'), closeModal);
-document.addEventListener('keydown', e => { if (e.key !== 'Escape' || keyWait) return; if (document.getElementById('pickMap')) closePickMap(); else if (!$('#modal').hidden) { if (officeDirty() && !confirm('바뀐 내용을 저장하지 않고 닫을까요?')) return; officeDraft = null; closeModal(); } }); // 관직 창: 바뀐 게 있으면 확인 (2026-12-16) // 지도 팝업이 열려 있으면 그것만 닫는다 (2026-11-10)
+document.addEventListener('keydown', e => { if (e.key !== 'Escape' || keyWait) return; if (document.getElementById('pickMap')) closePickMap(); else if (closeOfficeInfo()) { /* 관직 창 위 세력 장수 팝업만 닫는다 */ } else if (!$('#modal').hidden) { if (officeDirty() && !confirm('바뀐 내용을 저장하지 않고 닫을까요?')) return; officeDraft = null; closeModal(); } }); // 관직 창: 바뀐 게 있으면 확인 (2026-12-16) // 지도 팝업이 열려 있으면 그것만 닫는다 (2026-11-10)
 
 // ===== 단축키 (PC, 2026-11-07) =====
 // 키는 e.code(자판 위치)로 본다: 한글 입력 상태여도 Q는 Q로 동작한다. ☰ 메뉴 [⌨ 단축키]에서 바꾸고, 이 브라우저에만 기억한다
