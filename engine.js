@@ -1824,6 +1824,7 @@ function runMove(g, o) {
     g.city = to.id;
     addLog(g, `${from.name}에서 ${josa(to.name, '으로')} 떠돌아 왔다.`);
     if (o.join) arriveEnlist(g, o, to); // 도착하면 임관 (2026-12-15 기획자)
+    else if (o.rise) arriveRise(g, o, to); // 도착하면 거병 (2026-12-16 기획자, 자유 거병 기간만)
     return '';
   }
   if (to.faction !== g.faction) return `${josa(to.name, '은는')} 아군 성이 아님`;
@@ -2649,6 +2650,14 @@ function arriveEnlist(g, o, to) {
   addRecord(g, 'n_enlist');
   if (typeof factionNotice === 'function') factionNotice(g.faction, `${josa(g.name, '이가')} ${factionById(g.faction).name} 세력에 임관했다.`);
 }
+// 도착하면 거병 (2026-12-16 기획자): 재야 이동 예약에 세력 이름(o.rise)·색(o.color)을 붙여 두면, 도착한 그 턴에 턴을 더 쓰지 않고 자유 거병.
+// 자유 거병 기간(빈 땅 시작 시즌 처음 RULES.empty.freeTurns턴)에만. 도착했을 때 기간이 끝났거나, 빈 땅이 아니거나, 이름·색이 겹치거나 금이 모자라면 이동만 한다 (금도 안 낸다)
+function arriveRise(g, o, to) {
+  if (!freeRise()) { addLog(g, `자유 거병 기간이 끝나 ${to.name}에서 거병하지 않았다.`); return; }
+  if (to.faction) { addLog(g, `${to.name}이(가) 빈 땅이 아니게 되어 거병하지 않았다.`); return; }
+  const why = runRise(g, { name: o.rise, color: o.color }, now(), true);
+  if (why) addLog(g, `도착 후 거병 실패: ${why}`);
+}
 // 임관: 지금 머무는 성의 세력에 들어간다 (하야 대기·임관 상한은 그대로)
 function runEnlist(g) {
   if (!isRonin(g)) return '재야만 쓰는 명령';
@@ -2740,7 +2749,7 @@ const COMMANDS = {
   draft: { label: (o, g) => (o.who === 'guard' ? '징병 (수비)' : o.upgrade ? `승급 (${o.unit})` : `${g && isRonin(g) ? '모병' : '징병'} (${o.unit})`), run: runDraft }, // 재야는 모병 (2026-12-14)
   attack: { label: o => o.sup ? `토벌 → ${cityName(o.to)}${o.tname ? ` (${o.tname})` : ''}` : `출진 → ${cityName(o.to)}${o.far2 ? ' (먼 길 출발)' : ''}`, run: (g, o, mark) => { const r = runAttack(g, o, mark); if (!onMarch(g) && g.queue[0] && g.queue[0].cmd === 'farArrive') g.queue[0] = null; return r; } }, // 먼 길 출발을 못 했으면 행군 칸을 비운다 (2026-11-28)
   farArrive: { label: o => `먼 길 행군 → ${cityName(o.to)} 도착`, run: runFarArrive }, // 먼 길 2턴 출진의 둘째 칸 (시즌 9, 2026-11-28). 장수가 직접 넣거나 바꿀 수 없다
-  move: { label: o => `이동 → ${cityName(o.to)}${o.join ? ' (도착 후 임관)' : ''}`, run: runMove },
+  move: { label: o => `이동 → ${cityName(o.to)}${o.join ? ' (도착 후 임관)' : o.rise ? ' (도착 후 거병)' : ''}`, run: runMove },
   destroy: { label: o => `파괴 → ${cityName(o.to)}`, run: (g, o) => runPlot(g, 'destroy', o) },
   rumor: { label: o => `유언 → ${cityName(o.to)}`, run: (g, o) => runPlot(g, 'rumor', o) },
   sorcery: { label: o => `요술 → ${cityName(o.to)}`, run: runSorcery }, // 보물 태평요술서 (2026-12-07)

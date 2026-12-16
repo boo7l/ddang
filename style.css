@@ -1034,7 +1034,7 @@ details.fold > summary:hover h2 { color: var(--title); }
 
 /* 고전풍 꾸밈 (2026-11-02) */
 /* 명령 분류 색: 버튼 아래쪽 단청 색 띠, 마우스를 올리면 그 색으로 칠한다 (내정 청록 · 군사 주홍 · 계략 자주 · 기타 쪽빛) */
-.cg-dom { --c: #5c9a7a; } .cg-mil { --c: #c4472c; } .cg-plot { --c: #8a5a8c; } .cg-etc { --c: #3f6f9f; } .cg-now { --c: #d9a62e; } /* 바로 실행 (턴 안 씀): 임관·자유 거병 (2026-12-16) */
+.cg-dom { --c: #5c9a7a; } .cg-mil { --c: #c4472c; } .cg-plot { --c: #8a5a8c; } .cg-etc { --c: #3f6f9f; } .cg-now { --c: #d9a62e; } /* 바로 실행 (턴 안 씀): 임관·자유 거병 (2026-12-16). 2026-12-16 기획자: 바탕·글자색은 그대로, 아래 줄 색만 */
 .cmds[class*="cg-"] button:not(:disabled) { box-shadow: inset 0 -4px 0 var(--c), inset -2px -2px 0 rgba(0, 0, 0, .5), inset 2px 2px 0 rgba(255, 216, 96, .25); }
 .cmds[class*="cg-"] button:not(:disabled):hover { background: var(--c); color: var(--text); }
 .cmds[class*="cg-"] button:not(:disabled):hover small { color: var(--text); }
@@ -1522,6 +1522,3 @@ body.bgPause.titleAnim, body.bgPause .trav { animation-play-state: paused; }
 .boardImgPrev img { max-height: 56px; max-width: 120px; border: 1px solid var(--gold-dark); }
 @media (max-width: 700px) { .hdrRight { position: relative; } #tourMy { position: absolute; left: 15px; top: -8px; transform: translateX(-50%); z-index: 2; font-size: 10px; line-height: 12px; padding: 0 3px; border-radius: 6px; background: #7a1010; color: #fff; border: 1px solid #f0c040; white-space: nowrap; pointer-events: none; } } /* 2026-12-14: 휴대폰에서 대회가 열리면 상단 바 단추가 밀려나던 것 → 대회 상태(0/8·⏰시각)를 🏟 단추 위 작은 배지로 */
 
-/* 바로 실행 칸 (2026-12-16 기획자): 턴을 쓰지 않는 명령은 금빛 바탕으로 예약 명령과 구별 */
-#commands .cmds.cg-now button:not(:disabled) { background: rgba(217, 166, 46, .22); color: #ffd860; }
-#commands .cmds.cg-now button:not(:disabled) small { color: #e8c36a; }

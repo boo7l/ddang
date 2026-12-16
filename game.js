@@ -1557,17 +1557,25 @@ function riseColorPick() {
   return '#8e44ad';
 }
 const riseColorRow = () => (emptyMode() ? `<p>세력 색 <input type="color" id="riseColor" value="${riseColorPick()}"> <span class="bad small" id="riseColorWhy"></span></p>` : '');
+const RISE_ARR_NOTE = '이동 칸 말고는 턴을 더 쓰지 않아요. 도착했을 때 자유 거병 기간이 끝났거나, 빈 땅이 아니거나, 이름·색이 겹치면 이동만 해요.';
 // 자유 거병 (2026-12-15 기획자, 빈 땅 시작 시즌 처음 RULES.empty.freeTurns턴): 지금 머무는 공백지에서 턴을 쓰지 않고 바로
 function riseFreeDialog() {
   const p = me(), at = cityById(p.city), R = RULES.rise, E = RULES.empty, left = R.max - (S.riseCount || 0);
   const wait = p.leftFaction && p.leftFaction.until > S.turn ? p.leftFaction.until - S.turn : 0;
-  const req = [[at && !at.faction, `공백지 (${esc(at ? at.name : '?')}: ${!at || !at.faction ? '공백지' : esc(factionById(at.faction).name) + ' 세력 성'})`],
+  // 도착하면 거병 (2026-12-16 기획자): 예약의 마지막 이동 도착지가 빈 땅이면 고를 수 있다 (도착 턴에 조건을 다시 본다)
+  const mi = (p.queue || []).map(o => o && o.cmd).lastIndexOf('move'), mo = mi >= 0 ? p.queue[mi] : null, dest = mo && cityById(mo.to);
+  const hereOk = !!(at && !at.faction), arriveOk = !!(dest && !dest.faction && dest !== at), both = hereOk && arriveOk;
+  if (!hereOk && !arriveOk) { alert(`${at ? at.name : '이곳'}은(는) 빈 땅이 아니에요. 빈 땅으로 이동한 뒤 거병하거나, 빈 땅으로 가는 이동을 예약한 뒤 [도착하면 거병]을 고르세요.`); return; }
+  const req = [[hereOk || arriveOk, hereOk ? `공백지 (${esc(at.name)})` : `도착할 성이 공백지 (${esc(dest.name)})`],
     [p.gold >= E.freeGold, `금 ${fmt(E.freeGold)} (지금 ${fmt(p.gold)})`],
     [!wait, wait ? `하야 대기 ${wait}턴 남음` : '하야 대기 없음'],
     [left > 0, `이번 시즌 남은 거병 ${Math.max(0, left)}/${R.max}`]];
   const can = req.every(([ok]) => ok);
   openModal(`<h2>🚩 자유 거병 <span class="dim small">· ${E.freeTurns - S.turn}턴 남음</span></h2>
-    <p>${esc(at ? at.name : '')}에서 지금 바로 새 세력을 세우고 군주가 됩니다.</p>
+    ${both ? `<p><label><input type="radio" name="rsWhen" value="now" checked> 지금 바로: <b class="hi">${esc(at.name)}</b>에서</label></p>
+    <p><label><input type="radio" name="rsWhen" value="arrive"> 도착하면: <b class="hi">${esc(dest.name)}</b>에 도착하는 턴에</label></p>`
+    : `<p>${hereOk ? `<b class="hi">${esc(at.name)}</b>에서 지금 바로` : `<b class="hi">${esc(dest.name)}</b>에 도착하는 턴에`} 새 세력을 세우고 군주가 됩니다.</p>`}
+    <p id="rsNote" class="dim small">${hereOk ? '턴을 쓰지 않고 바로 거병해요.' : RISE_ARR_NOTE}</p>
     <p class="small">${req.map(([ok, t]) => `<span class="${ok ? '' : 'dim'}">${ok ? '✔' : '✘'} ${t}</span>`).join('<br>')}</p>
     <p>세력 이름 <input id="riseName" maxlength="${R.nameMax}" placeholder="1~${R.nameMax}글자" autocomplete="off" style="width:8em"> <span class="bad small" id="riseWhy"></span></p>
     ${riseColorRow()}
@@ -1576,11 +1584,14 @@ function riseFreeDialog() {
       <li>군주는 하야할 수 없어요. 양도로만 자리를 넘길 수 있어요.</li>
     </ul>
     <div class="modalBtns"><button data-close>취소</button><button id="riseOk" class="main"${can ? '' : ' disabled'}>거병</button></div>`, box => {
+    const when = () => (both ? box.querySelector('input[name=rsWhen]:checked').value : hereOk ? 'now' : 'arrive');
+    box.querySelectorAll('input[name=rsWhen]').forEach(r => { r.onchange = () => { box.querySelector('#rsNote').textContent = when() === 'arrive' ? RISE_ARR_NOTE : '턴을 쓰지 않고 바로 거병해요.'; }; });
     box.querySelector('#riseOk').onclick = async () => {
-      const name = box.querySelector('#riseName').value.trim(), why = riseNameWhy(name), color = box.querySelector('#riseColor').value, cw = riseColorWhy(color);
+      const name = box.querySelector('#riseName').value.trim(), why = riseNameWhy(name), color = box.querySelector('#riseColor').value, cw = riseColorWhy(color), w = when();
       box.querySelector('#riseWhy').textContent = why; box.querySelector('#riseColorWhy').textContent = cw;
-      if (why || cw || !confirm(`「${name}」 세력을 세울까요?`)) return;
+      if (why || cw || !confirm(w === 'arrive' ? `${dest.name}에 도착하면 「${name}」 세력을 세울까요?` : `「${name}」 세력을 세울까요?`)) return;
       closeModal();
+      if (w === 'arrive') { if (await call('riseArrive', { name, color })) renderAll(); return; }
       if (await call('riseNow', { name, color })) { render(); renderAll(); } // 지도 색도 바로 (renderAll은 지도를 다시 그리지 않는다)
     };
   });
@@ -2458,7 +2469,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216193817&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216194124&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2468,7 +2479,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216193817&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216194124&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2478,7 +2489,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216193817&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216194124&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
