@@ -2587,7 +2587,7 @@ function runRise(g, o, mark, free = false) {
   const why = pay(g, 'rise', cost); // 시도할 때 낸다 (지면 잃는다)
   if (why) return why;
   g.food = (g.food || 0) - food; // 이기든 지든 사라진다
-  const lines = [`🚩 ${c.name} 거병 (${fmtClock(mark)}): ${g.troops > 0 && g.unitType ? `${g.name}(${g.unitType} ${fmt(g.troops)})${josa(g.name, '이가').slice(-1)}` : josa(g.name, '이가')} 「${name}」의 깃발을 올렸다!`];
+  const lines = [`🚩 ${c.name} 거병 (${fmtClock(mark)}): ${josa(g.name, '이가')} 「${name}」의 깃발을 올렸다!`];
   let fought = false;
   if (c.faction === BANDIT.id) { // 도적군과 성벽 없이 싸운다. 다 쓰러뜨려야 성을 얻는다
     fought = true;
