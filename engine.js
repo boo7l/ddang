@@ -2587,7 +2587,7 @@ function runRise(g, o, mark, free = false) {
   const why = pay(g, 'rise', cost); // 시도할 때 낸다 (지면 잃는다)
   if (why) return why;
   g.food = (g.food || 0) - food; // 이기든 지든 사라진다
-  const lines = [`🚩 ${c.name} 거병 (${fmtClock(mark)}): ${g.name}(${g.unitType} ${fmt(g.troops)})이 「${name}」의 깃발을 올렸다!`];
+  const lines = [`🚩 ${c.name} 거병 (${fmtClock(mark)}): ${g.troops > 0 && g.unitType ? `${g.name}(${g.unitType} ${fmt(g.troops)})${josa(g.name, '이가').slice(-1)}` : josa(g.name, '이가')} 「${name}」의 깃발을 올렸다!`];
   let fought = false;
   if (c.faction === BANDIT.id) { // 도적군과 성벽 없이 싸운다. 다 쓰러뜨려야 성을 얻는다
     fought = true;
@@ -2636,7 +2636,7 @@ function runRise(g, o, mark, free = false) {
   lines.push(`${josa(c.name, '을를')} 근거지로 「${name}」 세력을 세우고 ${cmdTitle()}${josa(cmdTitle(), '이가').slice(-1)} 되었다! 명성 +${m}`);
   lines.push(emptyMode() ? `${protect}턴 동안은 공격받지도, 다른 세력을 공격하지도 못한다 (공백지·도적군 성 출진은 된다) · 군주는 하야할 수 없고, 양도로만 자리를 넘길 수 있다` : `${R.protect}턴 동안은 공격받지도, 공격하지도 못한다 · ${R.lockTurns}턴 동안은 하야·대도독 반납·위임을 할 수 없다`);
   addLog(g, lines.join('\n'));
-  logAll(`🚩 ${josa(g.name, '이가')} ${c.name}에서 거병했다! 새 세력 「${name}」이 일어났다. (이번 시즌 거병 ${S.riseCount}/${R.max})`);
+  logAll(`🚩 ${josa(g.name, '이가')} ${c.name}에서 거병했다! 새 세력 「${name}」${josa(name, '이가').slice(-1)} 일어났다. (이번 시즌 거병 ${S.riseCount}/${R.max})`);
   return '';
 }
 // 도착하면 임관 (2026-12-15 기획자): 재야 이동 예약에 붙여 두면, 도착한 그 턴에 턴을 더 쓰지 않고 임관한다.
