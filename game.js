@@ -2477,7 +2477,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216215442&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216220222&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2487,7 +2487,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216215442&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216220222&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2497,7 +2497,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216215442&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216220222&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3487,6 +3487,16 @@ function officeInfoDialog() {
   document.body.appendChild(pop);
 }
 function closeOfficeInfo() { const x = document.getElementById('ofPop'); if (x) { x.remove(); return true; } return false; }
+// 장수 창 관직 줄 (2026-12-16 기획자): "대도독 (통+3·무+3·병+1,000)", 효과가 다음 턴부터면 "대도독 (효과 다음 턴 적용)". 바뀌기 전 관직 효과는 그 턴까지 남는다
+const officeFxPlain = fx => [['lea', '통'], ['war', '무'], ['int', '지'], ['troops', '병']].filter(([k]) => fx[k]).map(([k, n]) => `${n}+${fmt(fx[k])}`).join('·');
+function officeRow(p) {
+  if (!officeOn() || !p.faction) return '';
+  const seat = officeOf(p), on = p.ofx || null;
+  if (!seat && !on) return '';
+  if (!seat) return `<tr><th>관직</th><td><span class="dim">없음 (${esc(seatLabel(on))} 효과는 이번 턴까지)</span></td></tr>`; // 해임·강등: 효과만 다음 턴에 빠진다
+  const s = officeSeat(seat);
+  return `<tr><th>관직</th><td>${esc(seatLabel(seat))} <span class="dim">(${on === seat ? officeFxPlain(s.fx) : '효과 다음 턴 적용'})</span></td></tr>`;
+}
 function officeDialog(keep, keepScroll) {
   const p = me(), fid = p.faction, sc = keepScroll ? (document.querySelector('#modalBox .adminScroll') || {}).scrollTop || 0 : 0;
   if (!keep || !officeDraft) officeDraft = officeNow();
@@ -3608,6 +3618,7 @@ function renderGeneral() {
         ${treasuresOf(p).length ? `<tr><th>보물</th><td>${treasuresOf(p).map(n => `<span class="treasure">💎${esc(n)} <span class="dim">${trLabel(n)}</span></span> <button class="mini gSell" data-sell="${esc(n)}">팔기</button>`).join(' ')}</td></tr>` : ''}<!-- 보물 (2026-11-07) -->
         <tr><th>금</th><td>${fmt(p.gold)}</td></tr>
         <tr><th>명성</th><td>${fmt(p.merit)}${rankTag(p)}</td></tr>
+        ${officeRow(p)}
       </table>
     </div></div>
     <details id="gTraits" class="traitFold"${traitsOpen ? ' open' : ''}><summary>특성</summary>
