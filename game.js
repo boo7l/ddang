@@ -1568,6 +1568,7 @@ async function levyNowConfirm() {
   if (await call('levyNow')) renderAll();
 }
 function riseFreeDialog() {
+  if (me().rose) { alert('거병은 장수마다 한 번만 할 수 있어요.'); return; } // 2026-12-17 기획자
   const p = me(), at = cityById(p.city), R = RULES.rise, E = RULES.empty, left = R.max - (S.riseCount || 0);
   const wait = p.leftFaction && p.leftFaction.until > S.turn ? p.leftFaction.until - S.turn : 0;
   // 도착하면 거병 (2026-12-16 기획자): 예약의 마지막 이동 도착지가 빈 땅이면 고를 수 있다 (도착 턴에 조건을 다시 본다)
@@ -1609,6 +1610,7 @@ function riseDialog() {
   const p = me(), at = cityAtSlot(p, slot), R = RULES.rise, left = R.max - (S.riseCount || 0);
   const okCity = !at.faction || at.faction === BANDIT.id, wait = p.leftFaction && p.leftFaction.until > S.turn ? p.leftFaction.until - S.turn : 0;
   const req = [[okCity, `공백지나 도적군 성 (${esc(at.name)}: ${!at.faction ? '공백지' : at.faction === BANDIT.id ? '도적군 성 · 싸워서 이겨야 해요' : esc(factionById(at.faction).name) + ' 세력 성'})`],
+    ...(emptyMode() ? [[!p.rose, '장수마다 거병 1번 (아직 안 했어요)']] : []), // 2026-12-17 기획자
     [(p.merit || 0) >= R.minMerit, `명성 ${fmt(R.minMerit)} 이상 (지금 ${fmt(p.merit || 0)})`],
     [p.troops >= R.minTroops, `병력 ${fmt(R.minTroops)}명 이상 (지금 ${fmt(p.troops)})`],
     [p.gold >= R.gold, `금 ${fmt(R.gold)} (지금 ${fmt(p.gold)}) · 시도할 때 내고, 지면 잃어요`],
@@ -2477,7 +2479,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261217001718&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261217083743&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2487,7 +2489,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261217001718&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261217083743&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2497,7 +2499,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261217001718&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261217083743&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3756,11 +3758,11 @@ function renderCommands() {
     ${roninArmyOn() && roninLockUnit(p, slot) ? `<p class="sub subRow" style="justify-content:flex-end"><label class="lockSw" title="켜 두면 모병을 누르자마자 지금 병종으로 예약해요"><input type="checkbox" id="draftLock"${draftLock ? ' checked' : ''}> 병과 고정</label></p>` : ''}
     <p class="sub">📜 예약 명령</p>
     <div class="cmds cg-etc">
-      ${btn('move', '이동', '')}${roninArmyOn() ? btn('draft', '모병', draftLock && roninLockUnit(p, slot) ? `${roninLockUnit(p, slot)} 고정` : `금 ${RULES.myGoldCost.draft}`) : ''}${btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`)}${btn('train', '수련', trainBlocked(p, slot) ? COOL : `경험 ${RULES.ronin.train.min}~${RULES.ronin.train.max}`)}${btn('quest', '의뢰', `금 +${RULES.ronin.quest[0]}~${RULES.ronin.quest[1]}`)}${btn('raid', '약탈', `명성 -${RULES.raid.merit}`)}${roninArmyOn() ? btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`) : ''}${freeRise() ? '' : btn('rise', '거병', `금 ${fmt(RULES.rise.gold)}`)}
+      ${btn('move', '이동', '')}${roninArmyOn() ? btn('draft', '모병', draftLock && roninLockUnit(p, slot) ? `${roninLockUnit(p, slot)} 고정` : `금 ${RULES.myGoldCost.draft}`) : ''}${btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`)}${btn('train', '수련', trainBlocked(p, slot) ? COOL : `경험 ${RULES.ronin.train.min}~${RULES.ronin.train.max}`)}${btn('quest', '의뢰', `금 +${RULES.ronin.quest[0]}~${RULES.ronin.quest[1]}`)}${btn('raid', '약탈', `명성 -${RULES.raid.merit}`)}${roninArmyOn() ? btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`) : ''}${freeRise() ? '' : btn('rise', '거병', emptyMode() && p.rose ? '이미 거병함' : `금 ${fmt(RULES.rise.gold)}`, emptyMode() && p.rose)}
     </div>
     <p class="sub">⚡ 즉시 실행</p>
     <div class="cmds cg-now">
-      ${(() => { const here = cityById(p.city); return btn('enlist', '임관', here && here.faction ? esc(factionById(here.faction).name) : '빈 땅'); })()}${freeRise() ? btn('rise', '거병', `금 ${fmt(RULES.empty.freeGold)}`) : ''}
+      ${(() => { const here = cityById(p.city); return btn('enlist', '임관', here && here.faction ? esc(factionById(here.faction).name) : '빈 땅'); })()}${freeRise() ? btn('rise', '거병', p.rose ? '이미 거병함' : `금 ${fmt(RULES.empty.freeGold)}`, !!p.rose) : ''}
     </div>
     <div class="qBtnsM">${qBtns}</div>
 ` : `

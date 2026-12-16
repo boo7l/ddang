@@ -2612,6 +2612,7 @@ function runRise(g, o, mark, free = false) {
   if (!isRonin(g)) return '재야만 쓰는 명령';
   if (seasonNow() < R.fromSeason) return `거병은 시즌 ${R.fromSeason}부터`;
   if ((S.riseCount || 0) >= R.max) return `이번 시즌 거병이 모두 끝남 (${R.max}/${R.max})`;
+  if (emptyMode() && g.rose) return '거병은 장수마다 한 번만 할 수 있음'; // 2026-12-17 기획자 (빈 땅 시작 시즌)
   const c = cityById(g.city), cs = S.cities[c.id];
   if (c.faction && c.faction !== BANDIT.id) return '공백지나 도적군 성에서만 거병할 수 있음';
   if (free && c.faction) return '자유 거병은 공백지에서만 할 수 있음';
@@ -2669,6 +2670,7 @@ function runRise(g, o, mark, free = false) {
   { const st = newCityState(c.grade); for (const k of ['agri', 'comm', 'wall', 'peace']) cs[k] = Math.max(cs[k] || 0, st[k]); } // 2026-12-14 기획자: 거병한 성 농업·상업·방어·치안을 시즌 시작 값까지 올림 (더 높으면 그대로). 군량은 그대로
   (S.commanders = S.commanders || {})[fid] = g.id;
   (S.cmdEver = S.cmdEver || {})[fid] = true;
+  if (emptyMode()) g.rose = true; // 장수마다 거병 1회 (2026-12-17 기획자)
   g.seenAt = now();
   const m = addMerit(g, fought ? R.merit : R.meritEmpty); // 2026-11-26: 도적군을 이기고 50 · 공백지 20
   if (fought && UNIT_TYPES[g.unitType]) gainStatExp(g, UNIT_TYPES[g.unitType].stat, RULES.statExp.battle); // 전투 경험치는 싸웠을 때만 (2026-11-26, 그 전엔 공백지도 통솔 +20)
