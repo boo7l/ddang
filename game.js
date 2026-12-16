@@ -1559,6 +1559,14 @@ function riseColorPick() {
 const riseColorRow = () => (emptyMode() ? `<p>세력 색 <input type="color" id="riseColor" value="${riseColorPick()}"> <span class="bad small" id="riseColorWhy"></span></p>` : '');
 const RISE_ARR_NOTE = '이동 칸 말고는 턴을 더 쓰지 않아요. 도착했을 때 자유 거병 기간이 끝났거나, 빈 땅이 아니거나, 이름·색이 겹치면 이동만 해요.';
 // 자유 거병 (2026-12-15 기획자, 빈 땅 시작 시즌 처음 RULES.empty.freeTurns턴): 지금 머무는 공백지에서 턴을 쓰지 않고 바로
+// 갈취 즉시 실행 (2026-12-16 기획자): 확인 한 번 → 바로
+async function levyNowConfirm() {
+  const p = me(), left = levyLeft(p);
+  if (left) { alert(`갈취는 ${left}턴 뒤에 다시 쓸 수 있어요.`); return; }
+  const c = cityById(p.city), [lo, hi] = levyRange(p);
+  if (!confirm(`${c.name}에서 갈취할까요?\n금 ${fmt(lo)}~${fmt(hi)} · 치안 -${gTrait(p).levy.peace} · 쿨타임 ${gTrait(p).levy.cooldown}턴`)) return;
+  if (await call('levyNow')) renderAll();
+}
 function riseFreeDialog() {
   const p = me(), at = cityById(p.city), R = RULES.rise, E = RULES.empty, left = R.max - (S.riseCount || 0);
   const wait = p.leftFaction && p.leftFaction.until > S.turn ? p.leftFaction.until - S.turn : 0;
@@ -2469,7 +2477,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216204145&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216204553&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2479,7 +2487,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216204145&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261216204553&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2489,7 +2497,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216204145&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261216204553&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3702,7 +3710,6 @@ function renderCommands() {
     btn('train', '수련', trainBlocked(p, slot) ? COOL : trainLock && lockStat ? `${statName(lockStat)} 고정` : '능력치 경험'), btn('gift', '증여', giftBlocked(p, slot) ? COOL : '금·보물'), btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`), btn('transport', '군량 수송', '가져오기·보내기'), // 증여 (2026-11-28, 시즌 9부터)
     // 증축 (2026-11-08): 늘 보인다 (눌러서 조건·비용·보상을 언제든 볼 수 있게). 조건이 안 되면 흐리게, 예약은 확인 창에서 막는다
     (() => { const ok = at.faction === p.faction && expandReady(at), can = at.faction === p.faction && at.grade < expandTop(at); return btn('expand', '증축', ok ? `금 ${fmt(RULES.expand.cost[at.grade])}` : at.grade >= 4 ? '수도' : at.grade >= expandTop(at) ? '대도시' : '조건 부족', !can); })(), // 2026-11-16: 시즌 8부터 대도시 → 수도 (세력당 하나) // 2026-11-15 기획자: 조건이 모자라도 예약은 된다 (실행하는 턴에 확인)
-    gTrait(p).levy ? btn('levy', '갈취', levyBlocked(p, slot) ? COOL : `금 ${levyRange(p).map(fmt).join('~')}`) : '', // 개인 특성 이게 일상이야
     gTrait(p).supplyCmd && seasonNow() >= RULES.commander.supplyFromSeason ? btn('supply', '보급', isCommander(p) ? '대도독 칸에서' : '어디서든 성끼리', isCommander(p)) : '', // 보급관 (2026-12-13 기획자): 대도독 보급과 같음. 대도독이면 흐리게 (대도독 칸 단추를 쓴다, 위임·반납하면 다시 켜짐)
     IS_ADMIN ? btn('adminPouch', '특성 뽑기', '관리자 · 바로') : ''].join('');
   const oldQ = $('#queueBox .queue'), qTop = oldQ ? oldQ.scrollTop : 0; // 다시 그려도 예약표 스크롤 위치는 그대로
@@ -3748,9 +3755,11 @@ function renderCommands() {
     <div class="cmds cg-plot">${plot}</div>
     ${etc ? `<p class="sub subRow">🎒 기타${lockStat && cmdOn('train', p) ? `<label class="lockSw" title="켜 두면 수련을 누르자마자 지금 능력치로 예약해요"><input type="checkbox" id="trainLock"${trainLock ? ' checked' : ''}> 능력 고정</label>` : ''}</p>
     <div class="cmds cg-etc">${etc}</div>` : ''}
+    ${gTrait(p).levy ? `<p class="sub">⚡ 즉시 실행</p>
+    <div class="cmds cg-now">${btn('levy', '갈취', levyLeft(p) ? `${levyLeft(p)}턴 뒤` : `금 ${levyRange(p).map(fmt).join('~')}`, !!levyLeft(p))}</div>` : ''}
     <div class="qBtnsM">${qBtns}</div>
 `;
-  const dialogs = { raid: raidDialog, rise: riseDialog, enlist: enlistDialog, expand: expandConfirm, adminPouch: async () => { if (await call('adminPouch')) pouchDialog(); }, buyFood: buyFoodDialog, transport: transportDialog, supply: supplyDialog, gift: giftDialog, sorcery: sorceryDialog, siege: siegeDialog, shop: shopDialog, draft: draftDialog, attack: attackDialog, move: moveDialog, spy: spyDialog, train: trainDialog, destroy: () => plotDialog('destroy'), rumor: () => plotDialog('rumor') };
+  const dialogs = { levy: levyNowConfirm, raid: raidDialog, rise: riseDialog, enlist: enlistDialog, expand: expandConfirm, adminPouch: async () => { if (await call('adminPouch')) pouchDialog(); }, buyFood: buyFoodDialog, transport: transportDialog, supply: supplyDialog, gift: giftDialog, sorcery: sorceryDialog, siege: siegeDialog, shop: shopDialog, draft: draftDialog, attack: attackDialog, move: moveDialog, spy: spyDialog, train: trainDialog, destroy: () => plotDialog('destroy'), rumor: () => plotDialog('rumor') };
   if ($('#draftLock')) $('#draftLock').onchange = e => {
     draftLock = e.target.checked;
     try { localStorage.setItem(DRAFT_LOCK_KEY, draftLock ? '1' : '0'); } catch (err) { /* 이번만 */ }

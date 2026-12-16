@@ -852,7 +852,7 @@ function runOrders(mark) {
 function levyBlocked(g, i) {
   const L = gTrait(g).levy;
   if (!L) return '갈취는 "이게 일상이야" 특성이 있어야 해요.';
-  if (g.levyTurn && g.levyTurn + L.cooldown > S.turn + 1 + i) return `갈취는 ${L.cooldown}턴에 한 번이라 이 칸에는 넣을 수 없어요. (${dateOf(g.levyTurn + L.cooldown).month}월 칸부터 가능)`;
+  if (g.levyTurn != null && g.levyTurn + L.cooldown > S.turn + 1 + i) return `갈취는 ${L.cooldown}턴에 한 번이라 이 칸에는 넣을 수 없어요. (${dateOf(g.levyTurn + L.cooldown).month}월 칸부터 가능)`;
   if (g.queue.some((o, j) => j !== i && o && o.cmd === 'levy' && Math.abs(i - j) < L.cooldown)) return `갈취는 ${L.cooldown}턴에 한 번이라, 앞뒤 ${L.cooldown - 1}칸 안에 갈취가 있으면 넣을 수 없어요.`;
   return '';
 }
@@ -909,7 +909,7 @@ function setOrder(g, i, order) {
   if (g.queue[i] && g.queue[i].cmd === 'farArrive') return '먼 길 행군 칸이라 바꿀 수 없어요.'; // 2026-11-28: 앞 칸의 먼 길 출진을 바꾸거나 지우면 함께 사라진다
   if (order && order.cmd === 'farArrive') return '쓸 수 없는 명령이에요.'; // 행군 칸은 먼 길 출진이 스스로 만든다
   if (order && (!COMMANDS[order.cmd] || !cmdOn(order.cmd, g))) return '쓸 수 없는 명령이에요.'; // 2026-11-25: g를 넘겨야 재야 탐색(시즌 9)이 막히지 않는다
-  if (order && order.cmd === 'levy') { const why = levyBlocked(g, i); if (why) return why; }
+  if (order && order.cmd === 'levy') return '갈취는 예약 없이 바로 쓰는 명령이에요.'; // 2026-12-16 기획자: 즉시 실행으로 바뀜
   if (order && order.cmd === 'gift') { const why = giftBlocked(g, i); if (why) return why; }
   if (order && order.cmd === 'train') { const why = trainBlocked(g, i); if (why) return why; } // 수련 쿨타임 (2026-12-10)
   if (order && order.cmd === 'sorcery') { if (!hasSorcery(g)) return '태평요술서가 있어야 요술을 쓸 수 있어요.'; const why = sorceryBlocked(g, i); if (why) return why; } // 요술 (2026-12-07) // 증여 쿨타임 (2026-11-28)
@@ -2307,7 +2307,7 @@ function buyItem(g, item) {
 // 머무는 성에서 금을 거둔다: 금 = 무력 × warMin~warMax배 (시즌 9 3~5), 그 성 치안 -peace. 한 번 쓰면 cooldown턴 동안 못 쓴다. 명성 없음, 무력 경험치 +warExp (2026-11-26, 지금 20)
 // 갈취로 받는 금의 범위: 무력 × warMin~warMax배 (시즌 9 3~5, 그 전 2~5). [최소, 최대]
 const levyRange = g => { const L = gTrait(g).levy, w = effStats(g).war; return [w * L.warMin, w * L.warMax]; };
-const levyLeft = g => { const L = gTrait(g).levy; return L && g.levyTurn ? Math.max(0, g.levyTurn + L.cooldown - S.turn) : 0; };
+const levyLeft = g => { const L = gTrait(g).levy; return L && g.levyTurn != null ? Math.max(0, g.levyTurn + L.cooldown - S.turn) : 0; };
 function runLevy(g) {
   const L = gTrait(g).levy;
   if (!L) return '갈취는 "이게 일상이야" 특성이 있어야 해요';
