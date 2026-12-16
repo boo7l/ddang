@@ -115,13 +115,46 @@ function rankSlots(style) {
 // 관직 임명 (2026-12-16 기획자, 빈 땅 시작 시즌): 공통 5단계는 명성대로 저절로, 그 위(명성 1,000 이상 자리)는 군주가 [관직]으로 임명한다.
 // S.offices[세력id][자리 이름] = 장수id. 자리마다 최소 명성 이상, 초상화 계열(문관·무관)과 같은 자리만, 한 사람 한 자리
 const officeOn = () => emptyMode() && RULES.rankTitle && seasonNow() >= RULES.rankTitle.fromSeason;
-const officeSeat = name => ['무관', '문관'].map(st => { const s = rankSlots(st).find(x => x.name === name); return s && { ...s, style: st }; }).find(Boolean) || null;
+// 관직 이름이 '대도독'이어도 군주로 바뀌지 않게 보이지 않는 표시를 붙인다 (2026-12-16, 시즌 10 무관 맨 위 자리)
+const seatLabel = n => (n === '대도독' ? '\u2060대도독' : n);
+const officeSlots = style => RULES.office10.seats[style]; // 시즌 10 관직표 (2026-12-16 기획자): 높은 순
+const officeSeat = name => ['무관', '문관'].map(st => { const s = officeSlots(st).find(x => x.name === name); return s && { ...s, style: st }; }).find(Boolean) || null;
+// 관직 효과 (2026-12-16 기획자): 임명 1턴 뒤 켜지고, 해임·강등(자리를 잃음)은 직위는 바로·효과는 1턴 뒤 빠진다. g.ofx = 지금 켜진 자리, g.ofxNext = { seat(null = 없음), at(턴) }
+const officeFxOf = g => { const s = g && g.ofx && typeof S !== 'undefined' && S && emptyMode() && officeSeat(g.ofx); return (s && s.fx) || {}; };
+const officeFxText = fx => [['lea', '통솔'], ['war', '무력'], ['int', '지력'], ['troops', '병력']].filter(([k]) => fx[k]).map(([k, n]) => `${n} +${fmt(fx[k])}`).join(' · ');
+function setOfficeFx(g, seat) {
+  if (!g) return;
+  if ((g.ofx || null) === (seat || null)) { delete g.ofxNext; return; }
+  g.ofxNext = { seat: seat || null, at: S.turn + 1 };
+}
+// 턴이 넘어갈 때(advance): 때가 된 관직 효과를 켜고 끈다. 병력 상한이 줄어 넘친 병력은 해산 (2026-12-16 기획자)
+function applyOfficeFx() {
+  for (const g of allGenerals()) {
+    const n = g.ofxNext;
+    if (!n || S.turn < n.at) continue;
+    delete g.ofxNext;
+    const old = g.ofx;
+    if (n.seat) g.ofx = n.seat; else delete g.ofx;
+    if (old === g.ofx) continue;
+    if (g.ofx) addLog(g, `🎖 ${seatLabel(g.ofx)} 효과가 켜졌다. (${officeFxText(officeFxOf(g))})`);
+    else addLog(g, `🎖 ${seatLabel(old)} 효과가 사라졌다.`);
+    trimOver(g);
+  }
+}
+// 병력 상한이 줄어 넘친 병력을 해산한다 (관직 효과가 빠질 때 · 빈 땅 시작 시즌 군주 혜택을 잃을 때, 2026-12-16 기획자)
+function trimOver(g) {
+  const max = troopsMax(g);
+  if (!g || !(g.troops > max)) return;
+  const lost = g.troops - max;
+  g.troops = max;
+  addLog(g, `병력 상한이 줄어 ${g.unitType || '병사'} ${fmt(lost)}명이 해산했다. (${fmt(g.troops)})`);
+}
 const officeOf = g => { const m = g && g.faction && (S.offices || {})[g.faction]; return m ? Object.keys(m).find(k => m[k] === g.id) || null : null; };
-const commonTitle = g => { const R = RULES.rankTitle, c = R.common[faceStyle(g)]; return c[Math.min(c.length - 1, Math.floor((g.merit || 0) / R.step))]; };
+const commonTitle = g => { const c = RULES.office10.common[faceStyle(g)]; let t = c[0][1]; for (const [min, name] of c) if ((g.merit || 0) >= min) t = name; return t; };
 function rankTitles() {
   const R = RULES.rankTitle, out = {};
   if (!R || seasonNow() < R.fromSeason) return out;
-  if (officeOn()) { for (const g of allGenerals()) if (g.faction) out[g.id] = commanderOf(g.faction) === g ? cmdTitle() : officeOf(g) || commonTitle(g); return out; }
+  if (officeOn()) { for (const g of allGenerals()) if (g.faction) out[g.id] = commanderOf(g.faction) === g ? cmdTitle() : seatLabel(officeOf(g) || commonTitle(g)); return out; }
   const groups = {};
   for (const g of allGenerals()) if (g.faction) (groups[g.faction + '|' + faceStyle(g)] = groups[g.faction + '|' + faceStyle(g)] || []).push(g);
   for (const [key, list] of Object.entries(groups)) {
@@ -160,7 +193,7 @@ const riseFounder = g => { const r = g && g.faction && riseRec(g.faction); retur
 const cmdTitle = () => (emptyMode() ? '군주' : '대도독');
 // 빈 땅 시작 시즌엔 글의 '대도독'을 '군주'로, '위임'을 '양도'로 (조사까지). 기록·세력 알림·오류·화면 창에 쓴다
 const CMD_JOSA = { '이에요': '예요', '이가': '가', '이': '가', '을': '를', '은': '는', '으로': '로', '과': '와' };
-const cmdWord = t => (typeof t !== 'string' || !emptyMode() ? t : t.replace(/대도독(이에요|이가|이|을|은|으로|과)?/g, (m, j) => '군주' + (j ? CMD_JOSA[j] : '')).replace(/위임(을|이|으로|은|과)?/g, (m, j) => '양도' + (j ? CMD_JOSA[j] : ''))); // 빈 땅 시작 시즌엔 거병한 장수가 군주 (대도독 자리를 그대로 쓴다)
+const cmdWord = t => (typeof t !== 'string' || !emptyMode() ? t : t.replace(/(?<!\u2060)대도독(이에요|이가|이|을|은|으로|과)?/g, (m, j) => '군주' + (j ? CMD_JOSA[j] : '')).replace(/위임(을|이|으로|은|과)?/g, (m, j) => '양도' + (j ? CMD_JOSA[j] : ''))); // 빈 땅 시작 시즌엔 거병한 장수가 군주 (대도독 자리를 그대로 쓴다)
 const freeRise = () => emptyMode() && (S.turn || 0) < RULES.empty.freeTurns; // 자유 거병 기간: 조건 없이, 턴을 쓰지 않고 바로
 const rgbGap = (a, b) => { const rgb = h => [1, 3, 5].map(i => parseInt(String(h).slice(i, i + 2), 16)); const p = rgb(a), q = rgb(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 // 거병 색이 안 되는 이유 ('' = 된다): 살아 있는 세력·도적군·공백지 색과 RGB 거리 colorGap 미만이면 막는다. 빈 땅 시작 시즌에만 색을 고른다
@@ -567,6 +600,7 @@ function advance() {
     if (turns >= 24 * 30) { S.incomeAt = turnStart(t); break; } // 오래 비워 둬도 최대 720턴치만
     S.turn++; // 게임 속 한 달이 흐른다
     if (seasonNow() >= RULES.destroyMerit.heads.fromSeason) recordHeads(); // 멸망 보상용 장수 수 (명령 실행 전, 2026-11-19)
+    if (emptyMode()) applyOfficeFx(); // 관직 효과 켜고 끄기 (명령 실행 전, 2026-12-16)
     runOrders(mark);
     if (!S.joinCapOff && playable().length <= (RULES.joinCap.offAt || 2)) S.joinCapOff = true; // 임관 제한이 한번 꺼지면 이번 시즌엔 다시 안 켜진다 (2026-12-13 기획자, 거병으로 세력이 늘어도)
     trimDefense();
