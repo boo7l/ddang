@@ -1522,3 +1522,5 @@ body.bgPause.titleAnim, body.bgPause .trav { animation-play-state: paused; }
 .boardImgPrev img { max-height: 56px; max-width: 120px; border: 1px solid var(--gold-dark); }
 @media (max-width: 700px) { .hdrRight { position: relative; } #tourMy { position: absolute; left: 15px; top: -8px; transform: translateX(-50%); z-index: 2; font-size: 10px; line-height: 12px; padding: 0 3px; border-radius: 6px; background: #7a1010; color: #fff; border: 1px solid #f0c040; white-space: nowrap; pointer-events: none; } } /* 2026-12-14: 휴대폰에서 대회가 열리면 상단 바 단추가 밀려나던 것 → 대회 상태(0/8·⏰시각)를 🏟 단추 위 작은 배지로 */
 
+
+.ofSep td { border-bottom: 1px solid rgba(217, 166, 46, 0.25); } /* 2026-12-16 기획자: 관직 창 네 자리마다 가볍게 구분선 */
