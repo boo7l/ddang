@@ -1536,12 +1536,13 @@ table.rank.ofTable th, table.rank.ofTable td, table.rank.ofTable .num { text-ali
 .qHead { display: flex; align-items: center; gap: 8px; min-height: 30px; }
 .qName { font-weight: bold; white-space: nowrap; }
 .qMeta { display: inline-flex; gap: 4px; flex-wrap: wrap; }
-.qTag { font-size: 13px; color: var(--dim); border: 1px solid #6b4a3a; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.qTag { font-size: 14px; color: #f0dfb8; background: rgba(0, 0, 0, .25); border: 1px solid var(--gold-dark, #a07a3a); border-radius: 4px; padding: 0 6px; white-space: nowrap; } /* 2026-12-17 기획자: 능력치·기한이 잘 안 보여서 밝게 */
 .qSide { margin-left: auto; white-space: nowrap; font-size: 13px; color: var(--dim); }
 .qSide.qOn { color: var(--title); }
 .qHead .qTake { margin-left: auto; padding: 3px 14px; white-space: nowrap; }
 .qGoal { line-height: 1.5; }
-.qRew { font-size: 13px; color: var(--dim); }
+.qRew { font-size: 14px; } /* 2026-12-17 기획자: 보상 줄이 잘 안 보여서 흐린 색·13px → 기본 색·14px */
+.qRewL { color: var(--title); }
 .qNote { color: var(--title); font-size: 14px; margin: 4px 0; }
 /* 재야 예약 칸: 능력 고정을 수련 단추 바로 위에 두려고 단추 격자를 둘로 나눴다 (2026-12-17) */
 .cmds.cg-etc + .cmds.cg-etc { margin-top: 6px; }
