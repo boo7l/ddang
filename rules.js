@@ -74,6 +74,21 @@ const RULES = {
   startGold: 500,           // 임시: 장수를 만들 때 가진 금
   // 재야 (2026-11-16 기획자, 시즌 8부터): 하야·해고·멸망한 장수는 세력 선택 화면 대신 그 성에 재야로 남아 재야 명령만 쓴다. 새 장수는 그대로 세력 선택 화면
   ronin: { fromSeason: 8, moveRange: 2, get quest() { return [100, 300]; } /* 2026-11-28 기획자: 시즌 9도 100~300 (100~200에서) */, get questFame() { return seasonNow() >= 9 ? 5 : 0; }, get questMeritOn() { return seasonNow() < 9; }, questMerit: 0.05, questMeritMax: 100, /* 2026-11-25 기획자: 시즌 9부터 의뢰 금 100~200 + 명성 +5, 명성 보너스 없음 (분기 수입이 없으니) */ get train() { return seasonNow() >= 9 ? { min: 40, max: 50 } : { min: 50, max: 70 }; } /* 2026-12-13 기획자: 시즌 9 재야도 40~50 (30~50에서). 2026-12-10 기획자: 시즌 9 재야도 30~50 */, get cmds() { return seasonNow() >= 9 ? ['move', 'explore', 'train', 'quest', 'enlist', 'draft', 'buyFood', 'raid', 'rise'] /* 2026-12-10 수련 부활 */ : ['move', 'explore', 'train', 'quest', 'enlist']; }, chat: '_ronin' }, // 2026-11-18 기획자: 의뢰 금에 명성 × 0.05 (최대 +100) 더함 (처음 0.02) (패치노트엔 안 씀). 이동(누구 땅이든 2칸)·탐색·수련(50~70)·의뢰(금 100~300)·임관(있는 성의 세력). 명성은 없음, 탐색·수련 금은 같음
+  // 재야 의뢰판 (2026-12-17 기획자, 지금 시즌부터): 성마다 의뢰 3장이 무작위로 뜨고 3개월(턴)마다 바뀐다. 한 번에 하나만 맡고, 포기하면 명성 -5.
+  // 같은 성 의뢰는 재야마다 따로 맡는다 (남이 맡아도 안 사라짐). 한 장수는 같은 의뢰를 한 번만. 의뢰를 끝낸 턴에는 새 의뢰를 못 맡는다 (1턴 1의뢰).
+  // turns: 기한 (맡은 턴부터 이만큼 지나면 사라짐, 벌칙 없음). dest: 목적지 성 거리 (재야 이동 칸 기준, 도착하면 자동). foe: 미니게임 상대 능력치
+  // 상단 호위 성공률 = 통솔 + 10 (%), 30~95 (기획자). 카드 종류는 같은 확률, 한 성 3장은 서로 다른 종류 (Claude 임시)
+  quest: {
+    period: 3, cards: 3, dropFame: 5,
+    kinds: {
+      carry: { name: '짐 나르기', icon: '📦', stat: null, gold: [100, 250], fame: 5, exp: 0, turns: 3, dest: 2 },
+      escort: { name: '상단 호위', icon: '🐎', stat: 'lea', gold: [200, 350], fame: 10, exp: 10, turns: 3, dest: 2, rate: { plus: 10, min: 30, max: 95 } },
+      letter: { name: '문서 전달', icon: '✉', stat: 'int', gold: [150, 300], fame: 5, exp: 5, turns: 3, dest: 2 },
+      persuade: { name: '설득', icon: '🗣', stat: 'int', gold: [300, 500], fame: 15, exp: 20, turns: 5, duel: 'debate', foe: [60, 70], foes: ['고집 센 향리', '깐깐한 호족 모사', '말 많은 서생', '늙은 현령'] },
+      bandit: { name: '산적 제압', icon: '⚔', stat: 'war', gold: [300, 500], fame: 15, exp: 20, turns: 5, duel: 'martial', foe: [60, 70], foes: ['산적 두목', '황건 잔당 두목', '흑산 도적 대장', '산채 두령'] },
+      search: { name: '수색', icon: '🔍', stat: null, gold: [300, 500], fame: 20, exp: 0, turns: 8 },
+    },
+  },
   // 2026-11-23 기획자 (시즌 9부터): 수련 잠정 폐지(재야 포함), 일반 장수 탐색 폐지(재야 탐색은 남김). 대신 모든 내정(농업·상업·축성·치안)마다 domExplore 확률로 탐색 이벤트(탐색표 그대로, 금 없음). 치안이 최대치여도 실패하지 않고 명성·경험치 보통.
   // 최대치 치안 = 첩자 색출: 우리 성에 적 세력 첩보가 걸려 있으면 counterSpy × 넘친 비율 확률로 그 정보망을 모두 끊는다 (같은 날 처음엔 치안만 30% 탐색 이벤트였다가 바꿈)
   s9cmd: { fromSeason: 9, domExplore: 0.10 /* 2026-12-13 기획자: 15% → 10% */, counterSpy: 0.4 /* 2026-12-07 기획자: 30% → 40% */, counterSpyMerit: 10 }, // counterSpyMerit: 첩자 색출 성공 명성 (2026-11-24 기획자) // domExplore 2026-11-23 같은 날 10% → 15%

@@ -20,7 +20,6 @@ function helpTopics() {
   // 병기 값 (2026-11-25 피드백): 기본 가격(SIEGE[t].price)을 먼저, 내 장수의 실제 구매가(siegePrice: 세력·장수 특성 할인)가 다르면 옆에 작게
   const myG = typeof me === 'function' && typeof S !== 'undefined' && S ? me() : null; // 세계를 아직 못 받았으면(첫 화면) 내 장수 없음 (2026-11-29: 일반 계정이 첫 화면에서 도움말을 열면 오류)
   const siegePriceText = t => { const base = SIEGE[t].price, mine = myG ? siegePrice(myG, t) : base; return fmt(base) + (mine !== base ? ` <span class="dim small">(내 구매가 ${fmt(mine)})</span>` : ''); };
-  const quest = `금 +${RN.quest[0]}~${RN.quest[1]}${RN.questFame ? `·명성 +${RN.questFame}` : ''}`;
   // 시즌 10 빈 땅 시작 (2026-12-17): 시즌이 열리면 emptyMode(). 열기 전에도 관리자가 미리 보게, 통일 뒤 올려 둔 지도에 세력이 없으면 같은 글로
   const EM = emptyMode() || !!(typeof S !== 'undefined' && S && S.unified && S.nextMap && !(S.nextMap.factions || []).length);
   const E = R.empty, CT = EM ? '군주' : '대도독', CTga = EM ? '군주가' : '대도독이', JC = EM ? JOIN_CAP_EMPTY : JOIN_CAP_BASE, riseMax = EM ? E.riseMax : RI.max;
@@ -277,7 +276,8 @@ function helpTopics() {
         + ul([`누구 땅이든 ${RN.moveRange}칸까지 이동해요.`, '<b>정기 금 수입이 없어요.</b> 의뢰·탐색·약탈로 직접 벌어요.', '재야끼리는 <b>재야 채팅</b>을 써요.', '재야 명령은 따로 있어요: 이동·탐색·수련·의뢰·모병·군량 구매·약탈·거병·임관.']), related: ['ronin.join'] },
       { id: 'quest', title: '탐색과 의뢰', keys: ['재야 탐색', '의뢰', '현인', '주민 돕기'], body: ul([
         `<b>탐색</b>: 금 ${R.myGoldCost.explore}. 금·현인(경험치)·주민 돕기(명성)·의병·장비·특성 주머니·보물을 찾거나 도적을 만나요. ${tbl('explore-ronin', '재야 확률표')}`,
-        `<b>의뢰</b>: 머무는 성에서 일을 맡아 ${quest}를 받아요. 금을 쓰지 않고 버는 명령이에요.`]), related: [] },
+        `<b>의뢰</b>: 즉시 실행의 [의뢰]에서 머무는 성의 의뢰 ${R.quest.cards}장 중 하나를 골라 맡아요. 맡기·포기는 턴을 쓰지 않아요. 의뢰판은 ${R.quest.period}개월마다 바뀌고, 한 번에 하나만 맡아요. 포기하면 명성 -${R.quest.dropFame}, 기한이 지나면 벌칙 없이 사라져요. 의뢰를 끝낸 턴에는 새 의뢰를 맡을 수 없어요.`,
+        ...Object.values(R.quest.kinds).map(Q => `${Q.icon} <b>${Q.name}</b>: 금 ${Q.gold[0]}~${Q.gold[1]} · 명성 +${Q.fame}${Q.exp ? ` · ${(STATS.find(x => x.key === Q.stat) || {}).name} 경험 +${Q.exp}` : ''} · 기한 ${Q.turns}개월 — ${Q.dest ? `${Q.dest}칸 안 목적지 성에 가면 ${Q.rate ? `성공률 통솔 + ${Q.rate.plus}%` : '성공'}` : Q.duel ? `${Q.duel === 'debate' ? '문관과 설전' : '산적 대장과 결투'} (상대 ${Q.stat === 'int' ? '지력' : '무력'} ${Q.foe[0]}~${Q.foe[1]}), 이기면 성공` : '주 이름만 알려 줘요. 그 주의 숨은 성에서 탐색하면 성공'}`)]), related: [] },
       { id: 'army', title: '모병과 개인 군량', keys: ['모병', '개인 군량', '재야 군량'], body: ul([
         `<b>모병</b>: 금 ${R.myGoldCost.draft}, 세력 장수 징병의 ${pct(RAr.draftRate)}%만 모여요. 기본 병종만, 성 치안은 깎지 않아요.`,
         `재야 병사는 <b>개인 군량</b>을 먹어요 (최대 ${fmt(RAr.foodMax)}). 수확 달(${R.harvestMonths.join('·')}월)마다 ${RAr.foodBase} + 통솔 × ${RAr.foodPerLea}이 들어오고, 군량 구매도 개인 군량으로 들어와요.`,

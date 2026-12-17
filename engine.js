@@ -476,7 +476,7 @@ function joinFaction(g, fid, cityId) {
   if (cap) return `${f.name} 세력은 장수가 많아서(${cap.n}/${cap.total}명, ${Math.round(cap.rate * 100)}% 이상) ${dateText(cap.until)}까지는 임관할 수 없어요.`;
   const picked = cityById(cityId);
   const home = picked && picked.faction === f.id ? picked : startCity(f.id);
-  g.faction = f.id; g.joinedAt = Date.now(); // joinedAt: 이 세력에 들어온 시각 (직위 동점 순서, 2026-12-11)
+  g.faction = f.id; g.joinedAt = Date.now(); questClear(g); // 맡은 의뢰는 사라진다 (2026-12-17) // joinedAt: 이 세력에 들어온 시각 (직위 동점 순서, 2026-12-11)
   g.joins = (g.joins || 0) + 1; // 세력에 들어간 횟수 (개국공신은 한 번만 들어간 장수)
   if (g.joins === 1) g.firstJoin = Date.now(); // 첫 임관 시각: 명성 1위가 동점일 때 먼저 임관한 장수가 받는다 (2026-11-02)
   delete g.fallen; // 멸망 알림은 새 세력에 들어가면 끝
@@ -602,6 +602,7 @@ function advance() {
     if (seasonNow() >= RULES.destroyMerit.heads.fromSeason) recordHeads(); // 멸망 보상용 장수 수 (명령 실행 전, 2026-11-19)
     if (emptyMode()) applyOfficeFx(); // 관직 효과 켜고 끄기 (명령 실행 전, 2026-12-16)
     runOrders(mark);
+    questTick(); // 재야 의뢰 기한 (2026-12-17)
     if (!S.joinCapOff && !emptyMode() && playable().length <= (RULES.joinCap.offAt || 2)) S.joinCapOff = true; // 임관 제한이 한번 꺼지면 이번 시즌엔 다시 안 켜진다 (2026-12-13 기획자, 거병으로 세력이 늘어도)
     trimDefense();
     // 개인 특성 기강 잡기 (2026-10-28): 기강 잡기 장수가 머무는 성은 매턴 치안 +2 (여럿이 있어도 성마다 한 번)
@@ -1255,7 +1256,7 @@ function soleFaction() {
 function absorbInto(g, fid, near) {
   const list = near ? (near.faction === fid ? [near] : nearestOwnCities(near, fid)) : [];
   const home = list.length ? list[randInt(0, list.length - 1)] : startCity(fid);
-  g.faction = fid; g.joinedAt = Date.now();
+  g.faction = fid; g.joinedAt = Date.now(); questClear(g); // 맡은 의뢰는 사라진다 (2026-12-17)
   // 저절로 들어간 것은 세력 변경으로 치지 않는다 (2026-11-22 기획자): joins를 올리지 않는다 (천통·남은 세력 하나일 때 재야 흡수, 멸망 뒤 남은 세력으로)
   delete g.fallen;
   g.city = home.id;
@@ -1864,6 +1865,7 @@ function runMove(g, o) {
     if (!roninReach(from.id, roninMoveOf(g)).includes(to)) return `${from.name}에서 ${to.name}까지 ${roninMoveOf(g)}칸이 넘음`;
     g.city = to.id;
     addLog(g, `${from.name}에서 ${josa(to.name, '으로')} 떠돌아 왔다.`);
+    questArrive(g); // 의뢰 목적지에 도착하면 자동 성공 (2026-12-17)
     if (o.join) arriveEnlist(g, o, to); // 도착하면 임관 (2026-12-15 기획자)
     else if (o.rise) arriveRise(g, o, to); // 도착하면 거병 (2026-12-16 기획자, 자유 거병 기간만)
     return '';
@@ -1916,6 +1918,7 @@ function runExplore(g, viaPeace = false) {
   const city = cityById(g.city), cs = S.cities[g.city];
   const why = viaPeace ? '' : pay(g, 'explore');
   if (why) return why;
+  if (!viaPeace && isRonin(g) && questSearch(g)) return ''; // 수색 의뢰 목표 성: 일반 탐색 대신 의뢰 성공 (2026-12-17)
   const table = isRonin(g) ? RONIN_EXPLORE : EXPLORE; // 재야는 따로 (2026-11-19)
   let e = rollExplore(table);
   const freeTreasures = freeTreasureNames();
@@ -2465,12 +2468,137 @@ function runSupply(g, o) {
 
 // ----- 재야 전용 (2026-11-16, 시즌 8부터) -----
 // 의뢰: 머무는 성에서 일을 맡아 금을 받는다. 시즌 8: 100~300 + 지닌 명성 × 0.05 (최대 +100), 명성 없음. 시즌 9부터 (2026-11-25 기획자): 100~200 + 명성 +5, 명성 보너스 없음
-function runQuest(g) {
-  if (!isRonin(g)) return '재야만 쓰는 명령';
-  const city = cityById(g.city), R = RULES.ronin, bonus = R.questMeritOn ? Math.min(R.questMeritMax, Math.floor((g.merit || 0) * R.questMerit)) : 0, got = earnGold(g, randInt(R.quest[0], R.quest[1]) + bonus); // 명성 × 0.05 (최대 +100, 2026-11-18 기획자, 시즌 8만)
-  const fame = R.questFame ? addMerit(g, R.questFame, true) : 0; // 의뢰 명성 (시즌 9부터)
-  const fameTxt = fame ? ` · 명성 +${fame}` : '';
-  addLog(g, got > 0 ? `📜 ${city.name}에서 의뢰를 맡아 해결했다. 금 +${fmt(got)}${fameTxt}` : `📜 ${city.name}에서 의뢰를 해결했지만, 금을 더 지닐 수 없었다.${fameTxt}`);
+function runQuest(g) { // 2026-12-17부터 의뢰는 [의뢰] 창(의뢰판)에서 맡는다. 예약해 둔 옛 의뢰는 실행하지 않는다
+  return '의뢰는 즉시 실행의 [의뢰] 창에서 맡아요';
+}
+// ----- 재야 의뢰판 (2026-12-17 기획자) -----
+// 성마다 의뢰 3장. 저장하지 않고 (시즌 비밀 값 S.questSeed, 성, 3개월 묶음)으로 늘 같게 만든다. 비밀 값은 화면에 안 보내서 수색 목표 성을 미리 알 수 없다
+const questPeriod = () => Math.floor(S.turn / RULES.quest.period);
+const questLeft = () => RULES.quest.period - (S.turn % RULES.quest.period); // 의뢰판이 바뀔 때까지 남은 턴
+function questRng(...parts) {
+  let h = 2166136261;
+  for (const ch of parts.join('|')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+// 성 cid의 지금 의뢰판: [{ i, k, to?, foe?, foeName?, region?, hide? }]. hide(수색 목표 성)는 서버만 쓴다
+function questBoard(cid, period = questPeriod()) {
+  if (!S.questSeed || !cityById(cid)) return [];
+  const R = RULES.quest, rnd = questRng(S.questSeed, S.season || 1, cid, period), pick = a => a[Math.floor(rnd() * a.length)];
+  const kinds = Object.keys(R.kinds), list = [];
+  while (list.length < R.cards && kinds.length) {
+    const k = kinds.splice(Math.floor(rnd() * kinds.length), 1)[0], Q = R.kinds[k], card = { i: list.length, k };
+    if (Q.dest) { const near = roninReach(cid, Q.dest); if (!near.length) continue; card.to = pick(near).id; }
+    if (Q.foe) { card.foe = Q.foe[0] + Math.floor(rnd() * (Q.foe[1] - Q.foe[0] + 1)); card.foeName = pick(Q.foes); }
+    if (k === 'search') { const c = pick(MAP.cities); card.hide = c.id; card.region = regionOf(c); }
+    list.push(card);
+  }
+  return list;
+}
+const questKey = (cid, i, period = questPeriod()) => `${cid}:${period}:${i}`;
+// 상단 호위 성공률 (%)
+const questRate = (g, Q) => Q.rate ? Math.max(Q.rate.min, Math.min(Q.rate.max, effStats(g)[Q.stat] + Q.rate.plus)) : 100;
+// 의뢰를 맡을 수 없는 이유 ('' = 됨)
+function questBlocked(g, cid, i) {
+  if (!isRonin(g)) return '재야만 맡을 수 있어요';
+  if (g.quest) return g.quest.key === questKey(cid, i) ? '맡는 중' : '이미 맡은 의뢰가 있어요';
+  if (g.questDoneTurn === S.turn) return '이번 턴엔 이미 의뢰를 끝냈어요';
+  if ((g.questTaken || []).includes(questKey(cid, i))) return '이미 맡았던 의뢰예요';
+  return '';
+}
+function questAccept(g, i) {
+  const cid = g.city, card = questBoard(cid).find(c => c.i === Number(i));
+  if (!card) return '없는 의뢰예요.';
+  const why = questBlocked(g, cid, card.i);
+  if (why) return why + '.';
+  const Q = RULES.quest.kinds[card.k], key = questKey(cid, card.i), per = `:${questPeriod()}:`;
+  g.questTaken = [...(g.questTaken || []).filter(x => x.includes(per)), key]; // 지난 의뢰판 기록은 버린다
+  g.quest = { k: card.k, key, from: cid, until: S.turn + Q.turns };
+  if (card.to) g.quest.to = card.to;
+  if (card.foe) { g.quest.foe = card.foe; g.quest.foeName = card.foeName; }
+  if (card.region) { g.quest.region = card.region; (S.questSecret = S.questSecret || {})[g.id] = card.hide; }
+  addLog(g, `📜 ${cityById(cid).name}에서 「${Q.name}」 의뢰를 맡았다. (${questGoalText(g.quest)} · ${Q.turns}개월 안)`);
+  return '';
+}
+function questGoalText(q) {
+  const Q = RULES.quest.kinds[q.k];
+  if (q.to) return `${cityById(q.to).name}에 가기`;
+  if (q.foe) return `${q.foeName}(${Q.stat === 'int' ? '지력' : '무력'} ${q.foe})과 ${Q.duel === 'debate' ? '설전' : '결투'}`;
+  if (q.region) return `${q.region} 어딘가의 성에서 탐색`;
+  return '';
+}
+function questClear(g) { if (!g) return; delete g.quest; if (S.questSecret) delete S.questSecret[g.id]; }
+// 의뢰 끝: ok면 보상. 돌려줌: 결과 글
+function questFinish(g, ok, why = '') {
+  const q = g.quest, Q = RULES.quest.kinds[q.k];
+  questClear(g);
+  g.questDoneTurn = S.turn;
+  if (!ok) { const t = `📜 「${Q.name}」 의뢰 실패${why ? ': ' + why : ''}`; addLog(g, t); addRecord(g, 'q_fail'); return t; }
+  const gold = earnGold(g, randInt(Q.gold[0], Q.gold[1])), fame = addMerit(g, Q.fame, true);
+  let exp = 0;
+  if (Q.exp && Q.stat) { exp = Q.exp; addStatExp(g, Q.stat, exp); }
+  addRecord(g, 'q_ok');
+  const t = `📜 「${Q.name}」 의뢰 성공! 금 +${fmt(gold)}${fame ? ` · 명성 +${fame}` : ''}${exp ? ` · ${statLabel(Q.stat)} 경험 +${exp}` : ''}${why ? ` (${why})` : ''}`;
+  addLog(g, t);
+  return t;
+}
+const statLabel = k => (STATS.find(s => s.key === k) || {}).name || k;
+// 이동해서 도착했을 때 (짐 나르기·상단 호위·문서 전달)
+function questArrive(g) {
+  const q = g.quest;
+  if (!q || !q.to || q.to !== g.city) return;
+  const Q = RULES.quest.kinds[q.k];
+  if (Q.rate) { const r = questRate(g, Q); if (Math.random() * 100 >= r) { questFinish(g, false, `가는 길에 도적을 만나 짐을 잃었다 (성공률 ${r}%)`); return; } }
+  questFinish(g, true);
+}
+// 탐색할 때 (수색): 목표 성이면 일반 탐색 대신 의뢰 성공. true = 처리함
+function questSearch(g) {
+  const q = g.quest;
+  if (!q || q.k !== 'search' || !S.questSecret || S.questSecret[g.id] !== g.city) return false;
+  questFinish(g, true, `${cityById(g.city).name}에서 찾던 물건을 찾았다`);
+  return true;
+}
+// 미니게임 (설득·산적 제압): 경기를 만든다. 경기 줄은 index.ts가 S.questDuels를 보고 만든다
+function questDuelStart(g) {
+  const q = g.quest, Q = q && RULES.quest.kinds[q.k];
+  if (!Q || !Q.duel) return '미니게임 의뢰를 맡고 있지 않아요.';
+  if (q.duel && (S.questDuels || {})[q.duel]) return '';
+  const id = 'q' + Date.now() + String(randInt(100, 999));
+  q.duel = id;
+  (S.questDuels = S.questDuels || {})[id] = { uid: g.id, names: [g.name, q.foeName], wars: [effStats(g)[Q.stat], q.foe], startAt: Date.now() + 4000, kind: Q.duel };
+  return '';
+}
+// 끝난 경기 결과 (tick). results = [{ id, win }]: 자리 0(장수)이 이기면 성공
+function questDuelApply(results) {
+  for (const r of results || []) {
+    const m = (S.questDuels || {})[r.id];
+    if (!m) continue;
+    delete S.questDuels[r.id];
+    const g = S.generals[m.uid];
+    if (!g || !g.quest || g.quest.duel !== r.id) continue;
+    const Q = RULES.quest.kinds[g.quest.k], ok = r.win === 0;
+    const text = questFinish(g, ok, ok ? '' : `${g.quest.foeName}에게 ${Q.duel === 'debate' ? '말로 졌다' : '졌다'}`);
+    g.questPop = { id: r.id, ok, text };
+  }
+}
+// 매 턴: 재야가 아니게 됐으면 의뢰를 지우고, 기한이 지났으면 사라진다 (벌칙 없음). 경기 중이면 기다린다
+function questTick() {
+  if (!S.questSeed) S.questSeed = randInt(1, 1e9);
+  for (const g of allGenerals()) {
+    if (!g.quest) continue;
+    if (!isRonin(g)) { questClear(g); continue; }
+    if (S.turn < g.quest.until || (g.quest.duel && (S.questDuels || {})[g.quest.duel])) continue;
+    const Q = RULES.quest.kinds[g.quest.k];
+    questClear(g);
+    addLog(g, `📜 「${Q.name}」 의뢰 기한이 지나 의뢰가 사라졌다.`);
+  }
+}
+function questDrop(g) {
+  if (!g.quest) return '맡은 의뢰가 없어요.';
+  if (g.quest.duel && (S.questDuels || {})[g.quest.duel]) return '미니게임이 진행 중이에요.';
+  const Q = RULES.quest.kinds[g.quest.k], lost = Math.min(g.merit || 0, RULES.quest.dropFame);
+  questClear(g);
+  g.merit = (g.merit || 0) - lost;
+  addLog(g, `📜 「${Q.name}」 의뢰를 포기했다.${lost ? ` 명성 -${lost}` : ''}`);
   return '';
 }
 // 재야 부대와 성을 지키는 한 부대의 싸움 (약탈·거병, 2026-11-25): 성벽 없이 rounds합. 지킨 쪽 병력·경험치·기록을 되돌려 적는다. 보고서 줄을 lines에
@@ -2659,7 +2787,7 @@ function runRise(g, o, mark, free = false) {
   S.riseCount = (S.riseCount || 0) + 1;
   applyExtraFactions();
   // 장수부터 새 세력에 넣고 (setOwner의 통일 판정 등이 장수를 보므로) 성을 차지한다
-  g.faction = fid; g.joinedAt = Date.now();
+  g.faction = fid; g.joinedAt = Date.now(); questClear(g); // 맡은 의뢰는 사라진다 (2026-12-17)
   g.joins = (g.joins || 0) + 1;
   if (g.joins === 1) g.firstJoin = Date.now();
   delete g.fallen; delete g.food; delete g.leftFaction;

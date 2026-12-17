@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>무술대회</title>
-<link rel="stylesheet" href="style.css?v=20261217223744">
+<link rel="stylesheet" href="style.css?v=20261217231613">
 <!-- 무술대회 대결 화면 (웹, 2026-11-14). 게임 화면(game.js tourOpenDuel)이 iframe으로 띄운다: duel.html#web&id=경기id
      lab/martial.html(연구용)에서 만들었다. 규칙은 duel_rules.js, 판정·손패는 서버(duel_core.js)가 한다.
      서버와는 부모 창(게임)의 로그인을 그대로 쓴다: parent.api('duelView'|'duelAct'), parent.sb(실시간 알림 'duel-경기id') -->
@@ -280,7 +280,7 @@
   </div>
 </div>
 
-<script src="duel_rules.js?v=20261217223744"></script>
+<script src="duel_rules.js?v=20261217231613"></script>
 <script>
 // ↓ game.js와 같은 글자 손질 (2026-11-15 기획자: 경기장·규칙 창에도 물결 내리기 적용). game.js 쪽을 바꾸면 여기도
 // 가운데 점 붙이기·물결 내리기 (2026-11-03, 삼국지3글꼴): 이 글꼴은 '·' 자체가 넓어서 양옆 띄어쓰기를 화면에서 뺀다 ("통솔 87 · 무력" → "통솔 87·무력").
@@ -340,6 +340,7 @@ if (DEBATE) document.documentElement.classList.add('debate');
 const DEBATE_FILL = { atk: '#a9dd9b', tec: '#a3c8f0', def: '#f2d77a' }; // 설전대회 카드 색 (위 CSS와 같게)
 if (DEBATE) document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('.nd[data-t]').forEach(n => { const t = T[n.dataset.t]; if (!t) return; n.querySelector('.ic').setAttribute('href', 'img/cards/d_' + n.dataset.t + '.png'); n.querySelector('.nm').textContent = t.name; const c = n.querySelector('circle'); if (c && DEBATE_FILL[n.dataset.t]) c.setAttribute('fill', DEBATE_FILL[n.dataset.t]); })); // 상성 삼각형도 논파·회유·도발 // 게임 화면 초상화 → 연습 경기 (2026-11-15): 컴퓨터와 무력 100 대 100
 const WEB = location.hash.startsWith('#web') ? { id: new URLSearchParams(location.hash.slice(5)).get('id') } : null;
+const QUEST_DUEL = !!(WEB && /^q/.test(WEB.id || '')); // 재야 의뢰 미니게임 (2026-12-17): 상대는 컴퓨터, 끝나면 [닫기]
 let LIVE = WEB ? { seat: 'w', names: ['', ''] } : location.hash.startsWith('#live') ? (() => { const q = new URLSearchParams(location.hash.slice(6)); const v = q.get('seat'); return { seat: v === '1' ? 1 : v === 'w' ? 'w' : 0, names: ['청군', '홍군'] }; })() : null;
 let VIEW = LIVE && LIVE.seat === 1 ? [1, 0] : [0, 1]; // 화면 왼쪽·오른쪽 = 서버의 몇 번 자리
 const SPECT = () => !!WATCH || (!!LIVE && LIVE.seat === 'w'); // 관전하는 중인가 (기록·결과를 이름으로)
@@ -752,7 +753,7 @@ function finish(wv = null, tie = '') { // wv: 이긴 쪽 (화면 왼쪽 0 · 오
       st.confetti = []; $('reveal').innerHTML = ''; bgmFade(); $('timer').style.width = '0%'; draw(); return;
     }
     st.confetti = [];
-    $('reveal').innerHTML = ''; $('resBox').innerHTML = `<button id="again" class="main resBtn">${location.hash === '#practice' ? '한 판 더' : '대진표로'}</button>`; // 승패 글자는 큰 띠(#banner)만 (2026-11-15 기획자: 결과 상자와 겹쳐서 상자는 단추만)
+    $('reveal').innerHTML = ''; $('resBox').innerHTML = `<button id="again" class="main resBtn">${location.hash === '#practice' ? '한 판 더' : QUEST_DUEL ? '닫기' : '대진표로'}</button>`; // 승패 글자는 큰 띠(#banner)만 (2026-11-15 기획자: 결과 상자와 겹쳐서 상자는 단추만)
     $('again').onclick = () => { if (location.hash === '#practice') { $('resBox').innerHTML = ''; $('start').click(); return; } try { parent.duelBridge.close(); } catch (e) { /* 혼자 열었다 */ } }; // 연습: 한 판 더
     bgmFade(); // 승패가 나면 결투 음악을 서서히 끈다 (2026-11-15, 그 전엔 낮추기만)
     $('timer').style.width = '0%'; draw();
@@ -984,7 +985,7 @@ function logRound(a, b, j) {
 const STAGE_NAME = { m0: '8강 1경기', m1: '8강 2경기', m2: '8강 3경기', m3: '8강 4경기', s0: '4강 1경기', s1: '4강 2경기', f: '결 승' };
 function showIntro(p) {
   const el = $('intro'), slot = String(WEB.id).split('-')[1];
-  el.innerHTML = `<div class="stg">${STAGE_NAME[slot] || (DEBATE ? '설전대회' : '무술대회')}</div><div class="row"><span class="a">${esc2(p.names[VIEW[0]])}</span><span class="v">VS</span><span class="b">${esc2(p.names[VIEW[1]])}</span></div>`;
+  el.innerHTML = `<div class="stg">${QUEST_DUEL ? (DEBATE ? '설득 의뢰' : '산적 제압 의뢰') : STAGE_NAME[slot] || (DEBATE ? '설전대회' : '무술대회')}</div><div class="row"><span class="a">${esc2(p.names[VIEW[0]])}</span><span class="v">VS</span><span class="b">${esc2(p.names[VIEW[1]])}</span></div>`;
   el.className = 'intro'; void el.offsetWidth; el.className = 'intro show';
   sfx('intro');
 }

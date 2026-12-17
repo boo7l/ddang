@@ -2479,17 +2479,79 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261217223744&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261217231613&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
+}
+// ===== 재야 의뢰판 (2026-12-17 기획자) =====
+// 성마다 의뢰 3장 (서버가 view.questBoard로 내 성 것만 보낸다). 맡기·포기는 턴을 쓰지 않고 바로
+const QUEST_POP_KEY = 'ddang-quest-pop';
+const questQ = k => RULES.quest.kinds[k];
+function questBtns(p, btn) {
+  if (!cmdOn('quest', p)) return '';
+  const q = p.quest, Q = q && questQ(q.k);
+  let h = btn('quest', '의뢰', Q ? `${Q.icon} ${Q.name}` : '3장 중 고르기');
+  if (Q && Q.duel) h += btn('questDuel', Q.duel === 'debate' ? '설득' : '산적 제압', esc(q.foeName));
+  return h;
+}
+function questGoal(c) { // 카드·맡은 의뢰의 성공 조건 한 줄
+  const Q = questQ(c.k), to = c.to && cityById(c.to);
+  if (c.k === 'carry') return `<b class="hi">${esc(to.name)}</b>에 가면 성공 (항상 성공)`;
+  if (c.k === 'escort') return `<b class="hi">${esc(to.name)}</b>에 가면 성공률 <b>${c.rate != null ? c.rate + '%' : '통솔 + 10%'}</b>`;
+  if (c.k === 'letter') return `<b class="hi">${esc(to.name)}</b>에 가면 성공`;
+  if (Q.duel) return `<b class="hi">${esc(c.foeName)}</b>(${Q.stat === 'int' ? '지력' : '무력'} ${c.foe})과 ${Q.duel === 'debate' ? '설전' : '결투'}, 이기면 성공`;
+  if (c.k === 'search') return `<b class="hi">${esc(c.region)}</b> 어딘가의 성에서 탐색하면 성공 (어느 성인지는 모름)`;
+  return '';
+}
+const questReward = Q => `금 ${Q.gold[0]}~${Q.gold[1]} · 명성 +${Q.fame}${Q.exp ? ` · ${statLabel(Q.stat)} 경험 +${Q.exp}` : ''}`;
+function questDialog() {
+  const p = me(), at = cityById(p.city), q = p.quest, board = S.questBoard || [];
+  const cur = q ? (() => { const Q = questQ(q.k), left = Math.max(0, q.until - S.turn); return `<div class="qCard qCur"><div class="qHead">${Q.icon} <b>${Q.name}</b> <span class="dim small">맡은 의뢰 · 기한 ${left}턴 남음</span></div>
+      <div>${questGoal({ ...q, rate: q.k === 'escort' ? Math.max(Q.rate.min, Math.min(Q.rate.max, effStats(p)[Q.stat] + Q.rate.plus)) : null })}</div><div class="dim small">보상: ${questReward(Q)}</div></div>`; })() : '';
+  const cards = board.map(c => { const Q = questQ(c.k); return `<div class="qCard"><div class="qHead">${Q.icon} <b>${Q.name}</b> <span class="dim small">${Q.stat ? statLabel(Q.stat) : '능력치 없음'} · 기한 ${Q.turns}개월</span>
+      ${c.why ? `<span class="qWhy dim small">${esc(c.why)}</span>` : `<button class="main qTake" data-i="${c.i}">수락</button>`}</div>
+      <div>${questGoal(c)}</div><div class="dim small">보상: ${questReward(Q)}</div></div>`; }).join('') || '<p class="dim">이 성에는 지금 의뢰가 없어요.</p>';
+  openModal(`<h2>📜 의뢰 <span class="dim small">· ${esc(at.name)} · ${S.questLeft || '-'}턴 뒤 의뢰판이 바뀌어요</span></h2>
+    ${cur}<p class="sub">${esc(at.name)} 의뢰판</p>${cards}
+    <p class="dim small">한 번에 하나만 맡아요. 맡기·포기는 턴을 쓰지 않아요. 포기하면 명성 -${RULES.quest.dropFame}.</p>
+    <div class="modalBtns" style="justify-content:space-between">${q ? '<button id="qDrop">포기</button>' : '<span></span>'}<button data-close>닫기</button></div>`, box => {
+    box.querySelectorAll('.qTake').forEach(b => { b.onclick = async () => { const i = +b.dataset.i; closeModal(); if (await call('questAccept', { i })) { renderAll(); questDialog(); } }; });
+    const d = box.querySelector('#qDrop');
+    if (d) d.onclick = async () => { if (!confirm(`맡은 의뢰를 포기할까요? 명성 -${RULES.quest.dropFame}`)) return; closeModal(); if (await call('questDrop')) renderAll(); };
+  });
+}
+async function questDuelGo() {
+  const p = me(), q = p.quest, Q = q && questQ(q.k);
+  if (!Q || !Q.duel) return;
+  if (!q.duel && !confirm(`${q.foeName}과 ${Q.duel === 'debate' ? '설전' : '결투'}을 시작할까요? 지면 의뢰는 실패해요.`)) return;
+  if (!(await call('questDuel'))) return;
+  const id = me().quest && me().quest.duel;
+  if (id) questOpenDuel(id, Q, q.foeName);
+}
+function questOpenDuel(id, Q, foe) {
+  tourCloseDuel();
+  const w = document.createElement('div');
+  w.id = 'duelWrap';
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261217231613&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
+  document.body.appendChild(w); fitDuel(w);
+  bgmHold(true);
+}
+function questPopCheck() {
+  const p = me(), pop = p && p.questPop;
+  if (!pop || !$('#modal').hidden || document.getElementById('duelWrap')) return;
+  let seen = ''; try { seen = localStorage.getItem(QUEST_POP_KEY) || ''; } catch (e) { /* 없음 */ }
+  if (seen === pop.id) return;
+  try { localStorage.setItem(QUEST_POP_KEY, pop.id); } catch (e) { /* 이번만 */ }
+  openModal(`<h2>${pop.ok ? '🎉 의뢰 성공!' : '💧 의뢰 실패'}</h2><p>${esc(pop.text)}</p><div class="modalBtns"><button class="main" data-close>확인</button></div>`);
 }
 // 무술대회 연습 경기 (2026-11-15 기획자 시험): 컴퓨터와 무력 100 대 100. 서버와 상관없고 기록·보상 없음
 function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습 (2026-11-15)
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261217223744&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261217231613&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2499,7 +2561,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261217223744&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261217231613&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -2932,7 +2994,7 @@ function meritTableDialog(back = null, backName = '도움말') {
     seasonNow() >= RULES.s9cmd.fromSeason ? row('첩자 색출', '+' + RULES.s9cmd.counterSpyMerit, '최대치 치안 내정에서') : row('탐색', '+' + M.explore),
     seasonNow() >= RULES.rise.fromSeason ? row('거병', '+' + RULES.rise.merit + ' / +' + RULES.rise.meritEmpty, '재야가 새 세력을 세우면 (도적군 성 / 공백지)') : '',
   ];
-  if (roninOn()) { const h = RONIN_EXPLORE.find(e => e.key === 'help'); if (RULES.ronin.questFame) gain.push(row('재야 의뢰', `+${RULES.ronin.questFame}`)); if (h) gain.push(row('재야 탐색: 주민 돕기', `+${h.min}~${h.max}`, RULES.ronin.questFame ? '재야는 의뢰·주민 돕기·거병 말고는 명성을 얻지 않아요' : '재야는 이것 말고는 명성을 얻지 않아요')); } // 의뢰 명성 (2026-11-25, 시즌 9부터)
+  if (roninOn()) { const h = RONIN_EXPLORE.find(e => e.key === 'help'); if (RULES.ronin.questFame) { const fs = Object.values(RULES.quest.kinds).map(Q => Q.fame); gain.push(row('재야 의뢰', `+${Math.min(...fs)}~${Math.max(...fs)}`, `포기하면 -${RULES.quest.dropFame}`)); } if (h) gain.push(row('재야 탐색: 주민 돕기', `+${h.min}~${h.max}`, RULES.ronin.questFame ? '재야는 의뢰·주민 돕기·거병 말고는 명성을 얻지 않아요' : '재야는 이것 말고는 명성을 얻지 않아요')); } // 의뢰 명성 (2026-11-25, 시즌 9부터)
   const lose = [
     row('스스로 하야', `-${Math.round(RULES.resignMeritCut * 100)}%`, '대도독에게 해고되면 없음'),
   ];
@@ -3268,6 +3330,7 @@ function renderAll() {
   // 성을 모두 잃어 세력이 없어졌으면 세력 선택부터 다시 (시즌 8부터 재야는 게임 화면 그대로, 2026-11-16)
   if (!me().faction && !isRonin(me())) { showJoin(); return; }
   if (isRonin(me()) && $('#modal').hidden) fallenDialog(); // 멸망해서 재야가 됐으면 한 번 알린다 (2026-11-16)
+  questPopCheck(); // 의뢰 미니게임 결과 팝업 (2026-12-17)
   renderGeneral();
   renderMembers();
   renderCommander();
@@ -3709,7 +3772,7 @@ const CMD_TIPS = {
   destroy: '적 성 방어를 깎아요', rumor: '적 성 치안을 깎아요', spy: '적 성 사정을 엿봐요', sorcery: '적 성에 재해를 일으켜요',
   explore: '주변을 둘러보며 금·보물 등을 찾아요', train: '능력치 경험을 쌓아요', buyFood: '금으로 군량을 사요', transport: '다른 우리 성과 군량을 주고받아요',
   gift: '우리 세력 장수에게 금·보물을 줘요', expand: '성을 한 단계 키워요', levy: '백성에게서 금을 거둬요 (치안 하락)', supply: '어디에 있든 우리 성끼리 군량을 옮겨요', adminPouch: '관리자 · 특성을 바로 뽑아요',
-  r_draft: '재야 병사를 모아요', quest: '의뢰를 맡아 금을 벌어요', raid: '성을 약탈해 금·군량을 빼앗아요', enlist: '이 성 세력에 들어가요', rise: '빈 땅이나 도적 성에서 새 세력을 세워요',
+  r_draft: '재야 병사를 모아요', quest: '이 성 의뢰판에서 의뢰를 골라 맡아요', questDuel: '맡은 의뢰의 대결을 바로 시작해요', raid: '성을 약탈해 금·군량을 빼앗아요', enlist: '이 성 세력에 들어가요', rise: '빈 땅이나 도적 성에서 새 세력을 세워요',
 };
 function renderCommands() {
   const p = me();
@@ -3757,11 +3820,11 @@ function renderCommands() {
     <p class="dim small">임관하려면 들어갈 세력의 성으로 가서 [임관]을 쓰세요.</p>
     <p class="sub subRow">📜 예약 명령<span style="display:inline-flex;gap:10px">${roninArmyOn() && roninLockUnit(p, slot) ? `<label class="lockSw" title="켜 두면 모병을 누르자마자 지금 병종으로 예약해요"><input type="checkbox" id="draftLock"${draftLock ? ' checked' : ''}> 병과 고정</label>` : ''}${lockStat && cmdOn('train', p) ? `<label class="lockSw" title="켜 두면 수련을 누르자마자 지금 능력치로 예약해요"><input type="checkbox" id="trainLock"${trainLock ? ' checked' : ''}> 능력 고정</label>` : ''}</span></p>
     <div class="cmds cg-etc">
-      ${btn('move', '이동', '')}${roninArmyOn() ? btn('draft', '모병', draftLock && roninLockUnit(p, slot) ? `${roninLockUnit(p, slot)} 고정` : `금 ${RULES.myGoldCost.draft}`) : ''}${btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`)}${btn('train', '수련', trainBlocked(p, slot) ? COOL : trainLock && lockStat ? `${statName(lockStat)} 고정` : `경험 ${RULES.ronin.train.min}~${RULES.ronin.train.max}`)}${btn('quest', '의뢰', `금 +${RULES.ronin.quest[0]}~${RULES.ronin.quest[1]}`)}${btn('raid', '약탈', `명성 -${RULES.raid.merit}`)}${roninArmyOn() ? btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`) : ''}${freeRise() ? '' : btn('rise', '거병', emptyMode() && p.rose ? '이미 거병함' : `금 ${fmt(RULES.rise.gold)}`, emptyMode() && p.rose)}
+      ${btn('move', '이동', '')}${roninArmyOn() ? btn('draft', '모병', draftLock && roninLockUnit(p, slot) ? `${roninLockUnit(p, slot)} 고정` : `금 ${RULES.myGoldCost.draft}`) : ''}${btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`)}${btn('train', '수련', trainBlocked(p, slot) ? COOL : trainLock && lockStat ? `${statName(lockStat)} 고정` : `경험 ${RULES.ronin.train.min}~${RULES.ronin.train.max}`)}${btn('raid', '약탈', `명성 -${RULES.raid.merit}`)}${roninArmyOn() ? btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`) : ''}${freeRise() ? '' : btn('rise', '거병', emptyMode() && p.rose ? '이미 거병함' : `금 ${fmt(RULES.rise.gold)}`, emptyMode() && p.rose)}
     </div>
     <p class="sub">⚡ 즉시 실행</p>
     <div class="cmds cg-now">
-      ${(() => { const here = cityById(p.city); return btn('enlist', '임관', here && here.faction ? esc(factionById(here.faction).name) : '빈 땅'); })()}${freeRise() ? btn('rise', '거병', p.rose ? '이미 거병함' : `금 ${fmt(RULES.empty.freeGold)}`, !!p.rose) : ''}
+      ${questBtns(p, btn)}${(() => { const here = cityById(p.city); return btn('enlist', '임관', here && here.faction ? esc(factionById(here.faction).name) : '빈 땅'); })()}${freeRise() ? btn('rise', '거병', p.rose ? '이미 거병함' : `금 ${fmt(RULES.empty.freeGold)}`, !!p.rose) : ''}
     </div>
     <div class="qBtnsM">${qBtns}</div>
 ` : `
@@ -3784,7 +3847,7 @@ function renderCommands() {
     <div class="cmds cg-now">${btn('levy', '갈취', levyLeft(p) ? `${levyLeft(p)}턴 뒤` : `금 ${levyRange(p).map(fmt).join('~')}`, !!levyLeft(p))}</div>` : ''}
     <div class="qBtnsM">${qBtns}</div>
 `;
-  const dialogs = { levy: levyNowConfirm, raid: raidDialog, rise: riseDialog, enlist: enlistDialog, expand: expandConfirm, adminPouch: async () => { if (await call('adminPouch')) pouchDialog(); }, buyFood: buyFoodDialog, transport: transportDialog, supply: supplyDialog, gift: giftDialog, sorcery: sorceryDialog, siege: siegeDialog, shop: shopDialog, draft: draftDialog, attack: attackDialog, move: moveDialog, spy: spyDialog, train: trainDialog, destroy: () => plotDialog('destroy'), rumor: () => plotDialog('rumor') };
+  const dialogs = { quest: questDialog, questDuel: questDuelGo, levy: levyNowConfirm, raid: raidDialog, rise: riseDialog, enlist: enlistDialog, expand: expandConfirm, adminPouch: async () => { if (await call('adminPouch')) pouchDialog(); }, buyFood: buyFoodDialog, transport: transportDialog, supply: supplyDialog, gift: giftDialog, sorcery: sorceryDialog, siege: siegeDialog, shop: shopDialog, draft: draftDialog, attack: attackDialog, move: moveDialog, spy: spyDialog, train: trainDialog, destroy: () => plotDialog('destroy'), rumor: () => plotDialog('rumor') };
   if ($('#draftLock')) $('#draftLock').onchange = e => {
     draftLock = e.target.checked;
     try { localStorage.setItem(DRAFT_LOCK_KEY, draftLock ? '1' : '0'); } catch (err) { /* 이번만 */ }
