@@ -80,7 +80,7 @@ function renderInfo() {
       <tr><th>지역</th><td>${regionOf(c) || '<span class="dim">-</span>'}</td></tr>
       <tr><th>세력</th><td>${f ? `<span class="swatch" style="background:${f.color}"></span>${f.name}` : '<span class="dim">공백지</span>'}</td></tr>
       <tr><th>규모</th><td>${GRADE_NAME[c.grade]} <span class="grade">${gradeStarText(c.grade)}</span></td></tr>
-      <tr class="wide2"><th>이웃</th><td>${(() => { const ns = neighbors(c).map(n => n.name); return ns.length > 3 ? `<span title="${ns.join(' · ')}">${ns.slice(0, 3).join(' · ')} <span class="dim">외 ${ns.length - 3}개</span></span>` : ns.join(' · '); })()}</td></tr>
+      <tr class="wide2"><th>이웃</th><td>${(() => { const ns = neighbors(c).map(n => n.name); return ns.length > 3 ? `<span title="${ns.join(' · ')}">${ns.slice(0, 3).join(' · ')} <span class="dim">외 ${ns.length - 3}곳</span></span>` : ns.join(' · '); })()}</td></tr>
       ${typeof recentCaptureRow === 'function' ? recentCaptureRow(c) : ''}
       ${cityDetailRows(c)}
     </table>`;
