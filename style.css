@@ -1551,3 +1551,13 @@ table.rank.ofTable th, table.rank.ofTable td, table.rank.ofTable .num { text-ali
 #info .stats tr.wide2 { grid-column: span 2; }
 .lockRow.lockBelow { margin: 4px 0 6px; } /* 재야: 능력 고정이 수련 단추 바로 아래 (2026-12-17) */
 .qHead .qReBtn { margin-left: auto; padding: 3px 10px; white-space: nowrap; } /* 맡은 의뢰: 자동 예약을 지웠을 때 다시 넣기 (2026-12-18) */
+/* 의뢰 종류마다 종이색 살짝 다르게 (2026-12-18 기획자: 너무 밝지 않게 구분만) */
+.qCard.qk-carry    { background: #3a2a18; border-left: 4px solid #b08a4a; }
+.qCard.qk-letter   { background: #34302a; border-left: 4px solid #c8bfa8; }
+.qCard.qk-escort   { background: #22303a; border-left: 4px solid #6a96b8; }
+.qCard.qk-teach    { background: #24331f; border-left: 4px solid #7fa860; }
+.qCard.qk-persuade { background: #2f2438; border-left: 4px solid #9a7cc0; }
+.qCard.qk-bandit   { background: #3e1c1a; border-left: 4px solid #c0584a; }
+.qCard.qk-search   { background: #2b2b2b; border-left: 4px solid #9a9a9a; }
+.qCard.qk-raid     { background: #161214; border-left: 4px solid #5a4a50; }
+.qCard.qCur { border-color: var(--title); box-shadow: 0 0 0 1px var(--title) inset; }
