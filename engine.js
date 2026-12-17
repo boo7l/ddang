@@ -2512,7 +2512,7 @@ function questBoard(cid, period = questPeriod()) {
 const questRerollOf = cid => (S.questReroll || {})[cid] || 0;
 const questKey = (cid, i, period = questPeriod()) => `${cid}:${period}:${questRerollOf(cid) ? questRerollOf(cid) + ':' : ''}${i}`;
 // 상단 호위 성공률 (%)
-const questRate = (g, Q) => Q.rate ? Math.max(Q.rate.min, Math.min(Q.rate.max, effStats(g)[Q.stat] + Q.rate.plus)) : 100;
+const questRate = (g, Q) => Q.rate ? Math.max(Q.rate.min, Math.min(Q.rate.max, Math.round(effStats(g)[Q.stat] + Q.rate.plus + (Q.rate.perTroop ? (g.troops || 0) * Q.rate.perTroop : 0)))) : 100; // perTroop: 대상단 호위 병력 보너스
 // 의뢰를 맡을 수 없는 이유 ('' = 됨)
 function questBlocked(g, cid, i, admin = false, k = null) { // admin: 관리자는 한 턴에 여러 의뢰 (2026-12-17 기획자, 시험용)
   if (!isRonin(g)) return '재야만 맡을 수 있어요';
