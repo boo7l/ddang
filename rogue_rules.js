@@ -97,15 +97,15 @@ function drawCardR(f, block = []) {
 }
 function refillR(f) { while (f.hand.length < handMaxR(f)) f.hand.push(drawCardR(f, blocked(f))); sortHand(f); }
 // hp: 이어온 체력 (없으면 가득)
-function newFighterR(m, hp) { const f = { m, war: m.war, hp: hp ?? m.hpMax, hpMax: m.hpMax, hand: [], used: {}, shuffleLeft: m.shuffle, shuffledRound: 0, revived: false }; refillR(f); return f; }
+function newFighterR(m, hp) { const f = { m, war: m.war, hp: hp ?? m.hpMax, hpMax: m.hpMax, hand: [], used: {}, shuffleLeft: m.shuffle, shuffledRound: 0, revived: false, guardCd: 0 }; refillR(f); return f; }
 function doShuffleR(f, round) { f.shuffleLeft--; f.shuffledRound = round; f.used.shuffle = f.shuffleLeft <= 0; f.hand = []; refillR(f); }
-function useActR(f, a) { if (a.i != null && f.hand[a.i]) { f.hand.splice(a.i, 1); refillR(f); } }
+function useActR(f, a) { if (a.k === 'guard') f.guardCd = 1; else if (f.guardCd > 0) f.guardCd--; if (a.i != null && f.hand[a.i]) { f.hand.splice(a.i, 1); refillR(f); } }
 // 피해: (기본 + 종류 보너스) × 무력 배율, 필살은 (25 + 필살 보너스) × 필살 배율 × 무력 배율. 그 뒤 받는 쪽 철갑만큼 빼고 최소 1
 // round: 몇 번째 합인지 (기선 제압: 1~3합에 이기면 +earlyDmg, 필살도 포함 — 2026-11-17 기획자)
-function dmgOf(f, o, how, t, s, round = 99) {
+function dmgOf(f, o, how, t, s, round = 99, rate = 1) { // rate: 방어면 0.5 (2026-12-17 기획자: 50%를 먼저, 철갑은 그 뒤에)
   const early = round <= 3 ? (f.m.earlyDmg || 0) : 0;
   const base = (how === 'kill' ? (KILL_DMG + f.m.killDmg) * f.m.killMul : DMG[s] + f.m.typeDmg[t]) + early;
-  return Math.max(1, Math.round(base * mult(f.war, o.war)) - o.m.armor);
+  return Math.max(1, Math.round(base * mult(f.war, o.war) * rate) - o.m.armor);
 }
 function judgeR(a, b, fa, fb, round) {
   if (a.k === 'magic' || b.k === 'magic') { // 요술
@@ -113,11 +113,13 @@ function judgeR(a, b, fa, fb, round) {
     const mi = a.k === 'magic' ? 0 : 1, other = mi === 0 ? b : a;
     if (other.k === 'dodge') return { win: null, dmg: 0, how: 'dodged', dodger: 1 - mi }; // 회피에 막힘
     if (other.k === 'kill') return { win: null, dmg: 0, how: 'tie' }; // 필살과 비김
+    if (other.k === 'guard') return { win: mi, dmg: Math.round(MAGIC_DMG * GUARD_RATE), how: 'magic' }; // 방어: 요술 피해도 절반 (회복은 그대로, 2026-12-17)
     return { win: mi, dmg: MAGIC_DMG, how: 'magic' }; // 일반 카드·역공은 모두 이김 (역공은 일반 카드에만 통한다, 2026-12-17)
   }
   const j = judge(a, b, fa, fb); // 승패·방식은 원래 규칙 그대로, 피해만 다시 계산
   if (j.win === null) return j;
   const f = j.win === 0 ? fa : fb, o = j.win === 0 ? fb : fa, act = j.win === 0 ? a : b;
+  if (j.how === 'guarded') { j.dmg = dmgOf(f, o, j.kill ? 'kill' : 'card', act.c && act.c.t, act.c && act.c.s, round, GUARD_RATE); return j; } // 방어: 절반 → 철갑
   if (j.how === 'counter') { const c = (j.win === 0 ? b : a).c; j.dmg = Math.max(1, Math.round(dmgOf(o, f, 'card', c.t, c.s, round) * COUNTER_RATE)); return j; } // 역공: 내가 받을 피해(강화·철갑 반영)의 50%
   j.dmg = j.how === 'kill' ? dmgOf(f, o, 'kill', null, null, round) : dmgOf(f, o, 'card', act.c.t, act.c.s, round);
   return j;
@@ -170,6 +172,7 @@ function readAct(me, op) {
   if (id >= 0 && (Math.random() < 0.25 || me.hp <= 30)) return { k: 'dodge', i: id };
   const ic = me.hand.findIndex(c => c.t === 'counter');
   if (ic >= 0 && op.hand.filter(isSp).length === 0 && Math.random() < 0.4) return { k: 'counter', i: ic }; // 상대 손에 흰 카드가 없으면 역공 (2026-12-17)
+  if (canGuard(me) && (op.hand.filter(isSp).length >= 2 || me.hp > op.hp + 25) && Math.random() < 0.3) return { k: 'guard' }; // 방어: 상대 흰 카드가 많거나 체력에서 앞설 때 가끔
   const n = me.hand.map((c, i) => [c, i]).filter(([c]) => !isSp(c));
   if (!n.length) return actOf(me, [ik, id, ic, im].find(x => x >= 0));
   const cnt = { atk: 0, tec: 0, def: 0 }; op.hand.forEach(c => { if (!isSp(c)) cnt[c.t]++; });

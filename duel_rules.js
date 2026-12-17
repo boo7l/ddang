@@ -1,7 +1,7 @@
 'use strict';
 // 무술대회 카드 대결 규칙 (2026-11-14). 연습 화면(lab/martial.html), 연습 서버(lab/duel_server.js), 실제 서버(supabase/build.sh가 duel.js로 묶음)가 같이 쓴다.
 // 숫자를 바꾸면 둘 다 바뀐다. 기획 내용은 martial.html 맨 위 설명 참고
-const T = { atk: { name: '속공', ic: '⚡' }, tec: { name: '강타', ic: '💪' }, def: { name: '견제', ic: '🗡' }, kill: { name: '필살', ic: '💥' }, dodge: { name: '회피', ic: '💨' }, counter: { name: '역공', ic: '🔄' } }; // 2026-12-17 기획자: 역습 → 견제, 특수 카드 역공 추가 // 2026-11-14 기획자: 공격·기술·방어 → 속공·강타·역습. 필살·회피는 흰 특수 카드
+const T = { atk: { name: '속공', ic: '⚡' }, tec: { name: '강타', ic: '💪' }, def: { name: '견제', ic: '🗡' }, kill: { name: '필살', ic: '💥' }, dodge: { name: '회피', ic: '💨' }, counter: { name: '역공', ic: '🔄' }, guard: { name: '방어', ic: '🛡' } }; // guard: 카드가 아닌 단추 (2026-12-17) // 2026-12-17 기획자: 역습 → 견제, 특수 카드 역공 추가 // 2026-11-14 기획자: 공격·기술·방어 → 속공·강타·역습. 필살·회피는 흰 특수 카드
 const TYPES = ['atk', 'tec', 'def'];
 const SPECIAL = ['kill', 'dodge', 'counter'];
 const isSp = c => SPECIAL.includes(c.t);
@@ -9,7 +9,10 @@ const BEATS = { atk: 'tec', tec: 'def', def: 'atk' }; // 속공 > 강타 > 견�
 const SIZE_NAME = ['소', '중', '대'], DMG = [10, 15, 20]; // 2026-11-14 기획자 시험: 10·15·20 · 필살 25 (그 전 10·16·22 · 필살 30)
 // 카드 한 장 뽑을 때 확률 (%) (2026-11-14 기획자): 유형마다 소 12 · 중 9 · 대 7 (유형 합 28 × 3 = 84) + 필살 6 · 회피 10 (특수 16). 손에 쥐는 장수 제한 없음
 const SIZE_P = [12, 10, 7], KILL_P = 5, DODGE_P = 4, COUNTER_P = 4; // 2026-12-17 기획자: 필살 5 · 회피 4 · 역공 4
-const COUNTER_RATE = 0.5; // 역공: 일반 카드에 내가 받을 피해의 50%를 상대에게 (나는 피해 없음) // 2026-11-14 기획자: 12·10·7 / 필살 6 · 회피 7 (그 전 12·9·7 / 6·10)
+const COUNTER_RATE = 0.5;
+// 방어 (2026-12-17 기획자): 손패와 상관없이 카드 대신 내는 단추. 일반 카드·필살 피해 50%만 받음, 회피·역공·방어엔 아무 일 없음. 쓴 다음 합은 못 씀 (1합에 쓰면 3합부터 다시)
+const GUARD_RATE = 0.5;
+const canGuard = f => !(f.guardCd > 0); // 역공: 일반 카드에 내가 받을 피해의 50%를 상대에게 (나는 피해 없음) // 2026-11-14 기획자: 12·10·7 / 필살 6 · 회피 7 (그 전 12·9·7 / 6·10)
 const KILL_DMG = 25, HP = 100, MAX_ROUND = 15, TIME = 10;
 const SHUFFLE_N = 2; // 재정비: 경기마다 2번, 같은 합에 두 번은 안 됨 (2026-11-14 기획자)
 const handMax = w => w < 80 ? 4 : w < 95 ? 5 : w < 110 ? 6 : 7; // 2026-11-15 기획자: ~79 4 · 80~94 5 · 95~109 6 · 110~ 7 (그 전 같은 날 85·100 기준, 그 전 90 미만 4). 2026-11-14 기획자: 최소 4장 (그 전엔 80 미만 3장). 특수 카드도 이 칸을 차지한다
@@ -29,7 +32,7 @@ function drawCard(block = []) {
   for (const [c, p] of pool) { r -= p; if (r < 0) return { ...c }; }
   return { ...pool[0][0] };
 }
-function newFighter(war) { const f = { war, hp: HP, hand: [], used: {}, shuffleLeft: SHUFFLE_N, shuffledRound: 0 }; refill(f); return f; }
+function newFighter(war) { const f = { war, hp: HP, hand: [], used: {}, shuffleLeft: SHUFFLE_N, shuffledRound: 0, guardCd: 0 }; refill(f); return f; }
 // 손패 정렬: 속공 소·중·대 → 강타 소·중·대 → 견제 소·중·대 → 필살 → 회피 → 역공 (2026-11-14 기획자)
 const ORDER = [...TYPES, ...SPECIAL];
 const sortHand = f => f.hand.sort((x, y) => ORDER.indexOf(x.t) - ORDER.indexOf(y.t) || (x.s || 0) - (y.s || 0));
@@ -46,7 +49,7 @@ function refill(f) { while (f.hand.length < handMax(f.war)) f.hand.push(drawCard
 const canShuffle = (f, round) => f.shuffleLeft > 0 && f.shuffledRound !== round;
 function doShuffle(f, round) { f.shuffleLeft--; f.shuffledRound = round; f.used.shuffle = f.shuffleLeft <= 0; f.hand = []; refill(f); }
 const cardText = c => isSp(c) ? `${T[c.t].ic}${T[c.t].name}` : `${T[c.t].ic}${T[c.t].name}(${SIZE_NAME[c.s]})`;
-const actText = a => SPECIAL.includes(a.k) ? `${T[a.k].ic}${T[a.k].name}` : `${T[a.c.t].ic}${T[a.c.t].name}(${SIZE_NAME[a.c.s]})`; // 기록창용: 💪강타(대) (2026-11-14 기획자 형식)
+const actText = a => SPECIAL.includes(a.k) || a.k === 'guard' ? `${T[a.k].ic}${T[a.k].name}` : `${T[a.c.t].ic}${T[a.c.t].name}(${SIZE_NAME[a.c.s]})`; // 기록창용: 💪강타(대) (2026-11-14 기획자 형식)
 // 손패 i번째 카드를 내는 수: 일반 카드 { k: 'card', i, c } · 필살 { k: 'kill', i } · 회피 { k: 'dodge', i }
 const actOf = (f, i) => { const c = f.hand[i]; return isSp(c) ? { k: c.t, i } : { k: 'card', i, c }; };
 
@@ -60,6 +63,13 @@ function judge(a, b, fa, fb) {
   }
   if (a.k === 'kill' && b.k === 'kill') return { win: null, dmg: 0, how: 'tie' };
   // 역공 (2026-12-17 기획자): 필살에는 진다(아래 필살 줄), 회피에는 아무 일 없음(위 회피 줄), 역공끼리는 헛수
+  // 방어: 일반 카드·필살 피해 50%, 역공·방어와는 헛수 (회피와는 위 회피 줄에서 헛수)
+  if (a.k === 'guard' || b.k === 'guard') {
+    const g = a.k === 'guard' ? 0 : 1, x = g === 0 ? b : a, fx = g === 0 ? fb : fa, fg = g === 0 ? fa : fb;
+    if (x.k !== 'card' && x.k !== 'kill') return { win: null, dmg: 0, how: 'idle', dodger: null, guard: g };
+    const base = x.k === 'kill' ? KILL_DMG : DMG[x.c.s];
+    return { win: 1 - g, dmg: Math.round(base * mult(fx.war, fg.war) * GUARD_RATE), how: 'guarded', kill: x.k === 'kill', guard: g };
+  }
   if (a.k === 'counter' && b.k === 'counter') return { win: null, dmg: 0, how: 'idle', dodger: null };
   if (a.k === 'kill') return { win: 0, dmg: Math.round(KILL_DMG * mult(fa.war, fb.war)), how: 'kill' };
   if (b.k === 'kill') return { win: 1, dmg: Math.round(KILL_DMG * mult(fb.war, fa.war)), how: 'kill' };
@@ -88,6 +98,7 @@ function aiAct(me, op) {
   if (ik >= 0 && (Math.random() < 0.35 || op.hp <= KILL_DMG * mult(me.war, op.war))) return { k: 'kill', i: ik };
   if (id >= 0 && (Math.random() < 0.25 || me.hp <= 30)) return { k: 'dodge', i: id };
   if (ic >= 0 && Math.random() < 0.3) return { k: 'counter', i: ic };
+  if (canGuard(me) && Math.random() < (me.hp > op.hp + 25 ? 0.25 : 0.08)) return { k: 'guard' }; // 방어: 가끔, 체력에서 앞서면 더 자주
   const n = me.hand.map((c, i) => [c, i]).filter(([c]) => !isSp(c));
   if (!n.length) return actOf(me, ik >= 0 ? ik : id >= 0 ? id : ic); // 특수 카드만 남았으면 그걸 낸다
   let tot = n.reduce((a, [c]) => a + 1 + c.s, 0), r = Math.random() * tot;
@@ -97,6 +108,7 @@ function aiAct(me, op) {
 // 시간이 다 됐을 때: 일반 카드 중 무작위 (없으면 아무 카드)
 function randomAct(f) { const n = f.hand.map((c, i) => i).filter(i => !isSp(f.hand[i])); const i = n.length ? n[rnd(n.length)] : rnd(f.hand.length); return actOf(f, i); }
 function useAct(f, a) { // 낸 카드는 손에서 빼고 다시 받는다 (특수 카드도 같음)
+  if (a.k === 'guard') f.guardCd = 1; else if (f.guardCd > 0) f.guardCd--; // 방어 쿨타임: 쓴 다음 합만 못 씀
   if (a.i != null && f.hand[a.i]) { f.hand.splice(a.i, 1); refill(f); }
 }
 // 컴퓨터끼리 한 경기: 0 / 1 / null(무승부)
@@ -132,6 +144,7 @@ function rulesHtml(tour, kind) {
     <li>${T.counter.ic} <b>${T.counter.name}</b> (흰 카드): 상대의 일반 카드를 받아쳐서, 내가 받을 ${DB ? '기세 피해' : '피해'}의 ${Math.round(COUNTER_RATE * 100)}%를 상대에게 돌려주고 나는 피해를 입지 않아요. ${T.kill.name}에는 지고, ${T.dodge.name}에는 아무 일도 없어요.</li>
     <li>${T.dodge.ic} <b>${T.dodge.name}</b> (흰 카드): 상대의 모든 카드와 ${T.kill.name}을 피해요.</li>
     <li>특수 카드(흰 카드)는 종류마다 ${SP_SAME_MAX}장까지 손에 들 수 있어요.</li>
+    <li>${T.guard.ic} <b>${T.guard.name}</b> (단추): 손패와 상관없이 카드 대신 내요. 상대의 일반 카드와 ${T.kill.name} 피해를 ${Math.round(GUARD_RATE * 100)}%만 받아요. ${T.dodge.name}·${T.counter.name}에는 아무 일도 없어요. 쓴 다음 합에는 쓸 수 없어요 (1합에 쓰면 3합부터).</li>
     <li>🔀 <b>재정비</b>: 손패를 모두 새로 받아요. 경기마다 ${SHUFFLE_N}번, 같은 합에는 한 번만. 재정비한 합에도 카드를 낼 수 있어요.</li>
     <li>상대 손패는 종류(색)만 보이고 크기는 안 보여요. 흰 카드는 ${T.kill.name}·${T.dodge.name}·${T.counter.name} 중 무엇인지 몰라요. 재정비는 상대도 알아요.</li>
   </ul></section>`;
@@ -147,4 +160,4 @@ function rulesHtml(tour, kind) {
   return h;
 }
 
-if (typeof module !== 'undefined') module.exports = { T, TYPES, SPECIAL, isSp, BEATS, SIZE_NAME, SIZE_P, KILL_P, DODGE_P, COUNTER_P, COUNTER_RATE, DMG, KILL_DMG, HP, MAX_ROUND, TIME, SHUFFLE_N, handMax, SP_MAX, SP_SAME_MAX, blocked, MULT_PER, mult, rnd, drawCard, newFighter, sortHand, refill, canShuffle, doShuffle, cardText, actText, actOf, judge, aiShuffle, aiAct, randomAct, useAct, simMatch };
+if (typeof module !== 'undefined') module.exports = { T, TYPES, SPECIAL, isSp, BEATS, SIZE_NAME, SIZE_P, KILL_P, DODGE_P, COUNTER_P, COUNTER_RATE, GUARD_RATE, canGuard, DMG, KILL_DMG, HP, MAX_ROUND, TIME, SHUFFLE_N, handMax, SP_MAX, SP_SAME_MAX, blocked, MULT_PER, mult, rnd, drawCard, newFighter, sortHand, refill, canShuffle, doShuffle, cardText, actText, actOf, judge, aiShuffle, aiAct, randomAct, useAct, simMatch };

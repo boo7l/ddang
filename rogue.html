@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>맹장집결</title>
-<link rel="stylesheet" href="style.css?v=20261217205057">
+<link rel="stylesheet" href="style.css?v=20261217211330">
 <!-- 무술대회 카드 대결 연구용 (2026-11-14). 로컬 전용: tools/make_web.sh 목록에 없어서 웹에 올라가지 않는다.
      규칙 (기획자 2026-11-14 확정):
      - 동시 제출. 카드 9종 = 속공·강타·역습 × 소·중·대 (2026-11-14 공격·기술·방어에서 이름 바꿈). 상성 속공 > 강타 > 역습 > 속공. 같은 종류면 대 > 중 > 소, 같으면 비김
@@ -65,6 +65,7 @@
   .lab h2 { margin: 0 0 6px; font-size: 18px; font-weight: normal; color: var(--title); }
   .tabs { display: flex; gap: 6px; margin-bottom: 6px; }
   .tabs button.on { background: var(--gold); color: #2a0604; }
+  #bGuard.on { background: var(--gold); color: #2a0604; } /* 방어를 고름 (2026-12-17) */
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; }
   .row input[type=number] { width: 64px; }
   #cv { display: block; width: 100%; max-width: 608px; margin: 0 auto; /* 2026-11-14: 한 화면에 다 들어오게 조금 줄임 (320×180의 1.9배, 2026-11-14 544 → 608) */ image-rendering: pixelated; border: 2px solid var(--gold-dark); background: #000; }
@@ -297,6 +298,7 @@
     </div>
     <div class="acts"><!-- 2026-11-14: 재정비(왼쪽, 작게)와 제출(가운데, 크게)을 떨어뜨려 잘못 누르지 않게. 필살·회피는 손패의 흰 카드 -->
       <button id="bShuffle">🔀 재정비</button>
+      <button id="bGuard">🛡 방어</button>
       <button id="bSubmit" class="main">제출</button>
     </div>
     <div class="sideCol"><!-- 오른쪽 칸 (2026-11-14): 소리 조절 한 줄 + 기록창. 소리 단추가 설정 줄에 있으면 폭에 따라 줄이 자꾸 바뀌어서 옮김 -->
@@ -330,14 +332,15 @@
         <li>💥 필살 (흰 카드): 모든 카드를 이기고 피해 25 × 무력 배율. 회피에만 막혀요.</li>
         <li>💨 회피 (흰 카드): 상대의 모든 카드와 필살을 피해요. 둘 다 회피면 헛수.</li>
         <li>🔄 역공 (흰 카드): 상대의 일반 카드를 받아쳐서, 내가 받을 피해의 50%를 상대에게 돌려주고 나는 피해를 입지 않아요. 필살에는 지고, 회피에는 아무 일도 없어요.</li>
+        <li>🛡 방어 (단추): 손패와 상관없이 카드 대신 내요. 상대의 일반 카드·필살·요술 피해를 50%만 받아요 (철갑은 그 뒤에 빼요). 회피·역공에는 아무 일도 없어요. 쓴 다음 합에는 쓸 수 없어요 (1합에 쓰면 3합부터).</li>
         <li>카드 한 장 뽑을 확률: 유형마다 소 12% · 중 10% · 대 7%, 필살 5%, 회피 4%, 역공 4%. 특수 카드도 손패 칸을 차지해요. 특수 카드는 종류마다 1장까지 손에 들 수 있어요.</li>
         <li>상대 손패는 일반 카드는 유형(색)만, 특수 카드는 흰 뒷면만 보여요 (필살·회피·역공 중 무엇인지 몰라요).</li></ul></li>
     </ul>
   </div>
 </div>
 
-<script src="duel_rules.js?v=20261217205057"></script>
-<script src="rogue_rules.js?v=20261217205057"></script>
+<script src="duel_rules.js?v=20261217211330"></script>
+<script src="rogue_rules.js?v=20261217211330"></script>
 <!-- 인트로 소리 (파일로 열어도 되게 글자로) -->
 <script>
 'use strict';
@@ -591,9 +594,10 @@ async function animate(j, a, b) {
   }
   const def = 1 - atk, hit = atk === 0 ? HOME[1] - REACH : HOME[0] + REACH;
   if (j.how === 'kill') { const blue = atk === 0; say('필살!', HOME[atk], blue ? '#6ab0ff' : '#ff5a3a', 50); st.flashRGB = blue ? '40,120,255' : '255,60,30'; st.bigFlash = 1; // 필살 깜빡임: 나(왼쪽·파랑)는 파랑, 상대는 빨강 (2026-11-14)
-  sfx('kill'); await sleep(350); } else if (j.how === 'magic') { say('요술!', HOME[atk], '#d48cff', 50); st.flashRGB = '170,80,255'; st.bigFlash = 1; sfx('kill'); await sleep(350); } else if (j.how === 'counter') { const lunge = def === 0 ? HOME[0] + REACH / 2 : HOME[1] - REACH / 2; st.fr[def] = 1; sfx('gallop'); await tween(def, lunge, 200); sfx('clash'); st.shake = 1; say('역공!', HOME[atk], '#ffd84a', 50); await sleep(250); await tween(def, HOME[def], 120); } else sfx('gallop'); // 역공 (2026-12-17)
+  sfx('kill'); await sleep(350); } else if (j.how === 'magic') { say('요술!', HOME[atk], '#d48cff', 50); st.flashRGB = '170,80,255'; st.bigFlash = 1; sfx('kill'); await sleep(350); } else if (j.how === 'guarded' && j.kill) { say('필살!', HOME[atk], '#ff5a3a', 50); st.bigFlash = 1; sfx('kill'); await sleep(350); } else if (j.how === 'counter') { const lunge = def === 0 ? HOME[0] + REACH / 2 : HOME[1] - REACH / 2; st.fr[def] = 1; sfx('gallop'); await tween(def, lunge, 200); sfx('clash'); st.shake = 1; say('역공!', HOME[atk], '#ffd84a', 50); await sleep(250); await tween(def, HOME[def], 120); } else sfx('gallop'); // 역공 (2026-12-17)
   st.fr[atk] = 1; await tween(atk, hit, j.how === 'kill' ? 160 : 240);
   st.fr[atk] = 2; st.flash[def] = 1; st.shake = j.how === 'kill' ? 5 : 2; if (j.how !== 'kill') sfx('hit');
+  if (j.how === 'guarded') { say('방어!', HOME[def], '#9fd8ff', 50); sfx('clash'); } // 방어 (2026-12-17)
   say(`-${j.dmg}`, HOME[def], '#ff6a4a', 78);
   await tween(def, HOME[def] + (def === 1 ? 10 : -10), 100);
   await sleep(300); st.fr[atk] = 1;
@@ -620,9 +624,9 @@ function markReveal(j) {
     else el.classList.add('lost');
   });
 }
-function actEl(a) { return a.k === 'card' ? cardEl(a.c, 'big') : SPECIAL.includes(a.k) ? cardEl({ t: a.k }, 'big') : `<div class="card big spc"><span class="ic">${a.k === 'kill' ? '💥' : '💨'}</span>${a.k === 'kill' ? '필살' : '회피'}</div>`; }
+function actEl(a) { if (a.k === 'guard') return `<div class="card big sp guard"><span class="ic">${cardIc('guard')}</span>방어<b>&nbsp;</b></div>`; return a.k === 'card' ? cardEl(a.c, 'big') : SPECIAL.includes(a.k) ? cardEl({ t: a.k }, 'big') : `<div class="card big spc"><span class="ic">${a.k === 'kill' ? '💥' : '💨'}</span>${a.k === 'kill' ? '필살' : '회피'}</div>`; }
 // 재정비도 공개 (2026-11-14 기획자: 상대 손패 색이 보이면 어차피 드러나서). 양쪽 다 재정비 · 필살 · 회피
-function spText(f) { const n = f.shuffleLeft ?? 0; return n > 0 ? `재정비 ${n}` : '<s>재정비</s>'; } // 2026-11-14: 필살·회피는 카드라 재정비 남은 횟수만
+function spText(f) { const n = f.shuffleLeft ?? 0; return (n > 0 ? `재정비 ${n}` : '<s>재정비</s>') + ' · ' + (canGuard(f) ? '방어' : '<s>방어</s>'); } // 방어 가능 여부 (2026-12-17) // 2026-11-14: 필살·회피는 카드라 재정비 남은 횟수만
 // 상성 표시 (2026-11-14): 커서를 올린 카드(없으면 고른 카드) 기준으로 상성 삼각형과 상대 손패에 테두리.
 // 이기는 상대 = 초록, 지는 상대 = 빨강, 같은 유형은 표시 없음
 let hoverT = null;
@@ -655,6 +659,7 @@ function draw() {
   markMatchup();
   $('bShuffle').textContent = `🔀 재정비 (${m.shuffleLeft ?? 0})`;
   $('bShuffle').disabled = busy || over || !canShuffle(m, round); // 경기마다 2번, 같은 합에 한 번만
+  $('bGuard').classList.toggle('on', !!pick && pick.k === 'guard'); $('bGuard').disabled = busy || over || !canGuard(m) || paused; // 방어: 쓴 다음 합은 못 씀
   $('bSubmit').disabled = busy || over || !pick;
 }
 function startRound() {
@@ -690,7 +695,7 @@ async function showRound(a, b, j) {
   let msg = `${round}합 ${actTextR(a)} vs ${actTextR(b)} → `; // 한 합 = 기록 한 줄
   // 결과는 내 쪽에서 본 말: 승 (피해 20) · 패 (피해 20) · 필살 승/패 · 회피 · 상대 회피 · 비김 · 헛수. 관전은 이름으로
   if (j.win === null) msg += j.how === 'dodged' ? (SPECT() ? `${NAME()[j.dodger]} 회피` : j.dodger === 0 ? '회피' : '상대 회피') : j.how === 'idle' ? '헛수' : '비김';
-  else msg += SPECT() ? `${NAME()[j.win]} ${j.how === 'kill' ? '필살 ' : j.how === 'counter' ? '역공 ' : ''}승 (피해 ${j.dmg})` : `${j.how === 'kill' ? '필살 ' : j.how === 'counter' ? '역공 ' : ''}${j.win === 0 ? '승' : '패'} (피해 ${j.dmg})`;
+  else msg += SPECT() ? `${NAME()[j.win]} ${j.how === 'kill' ? '필살 ' : j.how === 'counter' ? '역공 ' : j.how === 'guarded' ? (j.kill ? '필살 ' : '') + '방어 ' : ''}승 (피해 ${j.dmg})` : `${j.how === 'kill' ? '필살 ' : j.how === 'counter' ? '역공 ' : j.how === 'guarded' ? (j.kill ? '필살 ' : '') + '방어 ' : ''}${j.win === 0 ? '승' : '패'} (피해 ${j.dmg})`;
   if (LIVE && (a.auto || b.auto)) msg += ' ⏱';
   log(msg);
 }
@@ -732,6 +737,8 @@ function finish() {
     $('timer').style.width = '0%'; draw();
 }
 $('bSubmit').onclick = submit;
+$('bGuard').onclick = () => { if (busy || over || paused || !canGuard(F[0])) return; pick = { k: 'guard' }; sfx('pick'); draw(); }; // 방어 고르기 (제출로 낸다)
+$('bGuard').ondblclick = () => { if (busy || over || paused || !canGuard(F[0])) return; pick = { k: 'guard' }; submit(); };
 $('bShuffle').onclick = () => {
   if (paused) return;
   if (busy || over || !canShuffle(F[0], round)) return;
@@ -810,13 +817,13 @@ $('start').onclick = () => {
 runUi();
 function setPause(on) {
   paused = on; $('pauseCover').hidden = !on; bgmDuck(on); document.body.classList.toggle('paused', on); // 멈춘 동안 두 손패를 가린다 (2026-11-17 기획자)
-  $('bSubmit').disabled = on || busy || over || !pick; $('bShuffle').disabled = on || busy || over || !F || !canShuffle(F[0], round);
+  $('bSubmit').disabled = on || busy || over || !pick; $('bShuffle').disabled = on || busy || over || !F || !canShuffle(F[0], round); $('bGuard').disabled = on || busy || over || !F || !canGuard(F[0]);
 }
 $('pauseBtn').onclick = () => setPause(true);
 $('resumeBtn').onclick = () => setPause(false);
 document.querySelector('#titleCover .sub').textContent = '삼국지의 맹장들을 꺾고 최강의 무장이 되어라'; // 2026-11-17 기획자 문구
 $('tcRules').onclick = () => $('rulesBtn').click();
-$('bSubmit').disabled = $('bShuffle').disabled = true; // 시작 전에는 못 누르게
+$('bSubmit').disabled = $('bShuffle').disabled = $('bGuard').disabled = true; // 시작 전에는 못 누르게
 $('tcStart').onclick = () => { $('titleCover').hidden = true; $('pauseBtn').hidden = false; MUS.allowed = true; ac(); bgmPlay(); $('start').click(); }; // 음악은 [시작]을 눌러야 나온다 (2026-11-17 기획자)
 // 서버와 주고받기: 게임 창 안(iframe)에서 열렸을 때만 (game.js window.miniBridge)
 const BRIDGE = (() => { try { return window.parent !== window && window.parent.miniBridge ? window.parent.miniBridge : null; } catch (e) { return null; } })();
