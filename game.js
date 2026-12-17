@@ -2479,7 +2479,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261217233123&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261217233340&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2501,20 +2501,25 @@ function questGoal(c) { // 카드·맡은 의뢰의 성공 조건 한 줄
   if (c.k === 'escort') return `<b class="hi">${esc(to.name)}</b>에 가면 성공률 <b>${c.rate != null ? c.rate + '%' : '통솔 + 10%'}</b>`;
   if (c.k === 'letter') return `<b class="hi">${esc(to.name)}</b>에 가면 성공`;
   if (Q.duel) return `<b class="hi">${esc(c.foeName)}</b>(${Q.stat === 'int' ? '지력' : '무력'} ${c.foe})과 ${Q.duel === 'debate' ? '설전' : '결투'}, 이기면 성공`;
-  if (c.k === 'search') return `<b class="hi">${esc(c.region)}</b> 어딘가의 성에서 탐색하면 성공 (어느 성인지는 모름)`;
+  if (c.k === 'search') return `<b class="hi">${esc(c.region)}</b>의 숨은 성에서 탐색하면 성공`;
   return '';
 }
-const questReward = Q => `금 ${Q.gold[0]}~${Q.gold[1]} · 명성 +${Q.fame}${Q.exp ? ` · ${statLabel(Q.stat)} 경험 +${Q.exp}` : ''}`;
+const questReward = Q => `🎁 금 ${Q.gold[0]}~${Q.gold[1]} · 명성 +${Q.fame}${Q.exp ? ` · ${statLabel(Q.stat)} 경험 +${Q.exp}` : ''}`;
 function questDialog() {
   const p = me(), at = cityById(p.city), q = p.quest, board = S.questBoard || [];
-  const cur = q ? (() => { const Q = questQ(q.k), left = Math.max(0, q.until - S.turn); return `<div class="qCard qCur"><div class="qHead">${Q.icon} <b>${Q.name}</b> <span class="dim small">맡은 의뢰 · 기한 ${left}턴 남음</span></div>
-      <div>${questGoal({ ...q, rate: q.k === 'escort' ? Math.max(Q.rate.min, Math.min(Q.rate.max, effStats(p)[Q.stat] + Q.rate.plus)) : null })}</div><div class="dim small">보상: ${questReward(Q)}</div></div>`; })() : '';
-  const cards = board.map(c => { const Q = questQ(c.k); return `<div class="qCard"><div class="qHead">${Q.icon} <b>${Q.name}</b> <span class="dim small">${Q.stat ? statLabel(Q.stat) : '능력치 없음'} · 기한 ${Q.turns}개월</span>
-      ${c.why ? `<span class="qWhy dim small">${esc(c.why)}</span>` : `<button class="main qTake" data-i="${c.i}">수락</button>`}</div>
-      <div>${questGoal(c)}</div><div class="dim small">보상: ${questReward(Q)}</div></div>`; }).join('') || '<p class="dim">이 성에는 지금 의뢰가 없어요.</p>';
-  openModal(`<h2>📜 의뢰 <span class="dim small">· ${esc(at.name)} · ${S.questLeft || '-'}턴 뒤 의뢰판이 바뀌어요</span></h2>
-    ${cur}<p class="sub">${esc(at.name)} 의뢰판</p>${cards}
-    <p class="dim small">한 번에 하나만 맡아요. 맡기·포기는 턴을 쓰지 않아요. 포기하면 명성 -${RULES.quest.dropFame}.</p>
+  // 모든 카드에 같은 이유(맡은 의뢰가 있음·이번 턴에 끝냄)는 위에 한 번만, 카드에는 짧은 표시만 (2026-12-17 기획자: 줄바꿈·정돈)
+  const doneNow = board.some(c => /이번 턴/.test(c.why || ''));
+  const note = q ? '' : doneNow ? '이번 턴엔 의뢰를 끝냈어요. 다음 턴부터 맡을 수 있어요.' : '';
+  const meta = (Q, extra) => `<span class="qMeta">${Q.stat ? `<span class="qTag">${statLabel(Q.stat)}</span>` : ''}<span class="qTag">${extra}</span></span>`;
+  const cur = q ? (() => { const Q = questQ(q.k), left = Math.max(0, q.until - S.turn); return `<div class="qCard qCur"><div class="qHead"><span class="qName">${Q.icon} ${Q.name}</span>${meta(Q, `${left}턴 남음`)}<span class="qSide qOn">맡은 의뢰</span></div>
+      <div class="qGoal">${questGoal({ ...q, rate: q.k === 'escort' ? Math.max(Q.rate.min, Math.min(Q.rate.max, effStats(p)[Q.stat] + Q.rate.plus)) : null })}</div><div class="qRew">${questReward(Q)}</div></div>`; })() : '';
+  const side = c => c.why === '맡는 중' ? '<span class="qSide qOn">맡는 중</span>' : /맡았던/.test(c.why || '') ? '<span class="qSide">끝난 의뢰</span>' : `<button class="main qTake" data-i="${c.i}"${c.why ? ' disabled' : ''}>수락</button>`;
+  const cards = board.map(c => { const Q = questQ(c.k); return `<div class="qCard"><div class="qHead"><span class="qName">${Q.icon} ${Q.name}</span>${meta(Q, `기한 ${Q.turns}개월`)}${side(c)}</div>
+      <div class="qGoal">${questGoal(c)}</div><div class="qRew">${questReward(Q)}</div></div>`; }).join('') || '<p class="dim">이 성에는 지금 의뢰가 없어요.</p>';
+  openModal(`<h2>📜 의뢰 <span class="dim small">· ${esc(at.name)}</span></h2>
+    ${cur}<p class="sub subRow"><span>${esc(at.name)} 의뢰판</span><span class="dim small">${S.questLeft || '-'}턴 뒤 바뀜</span></p>
+    ${note ? `<p class="qNote">${note}</p>` : ''}${cards}
+    <p class="dim small">하나만 맡음 · 맡기·포기는 턴 안 씀 · 포기 시 명성 -${RULES.quest.dropFame}</p>
     <div class="modalBtns" style="justify-content:space-between">${q ? '<button id="qDrop">포기</button>' : '<span></span>'}<button data-close>닫기</button></div>`, box => {
     box.querySelectorAll('.qTake').forEach(b => { b.onclick = async () => { const i = +b.dataset.i; closeModal(); if (await call('questAccept', { i })) { renderAll(); questDialog(); } }; });
     const d = box.querySelector('#qDrop');
@@ -2533,7 +2538,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261217233123&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261217233340&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2551,7 +2556,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261217233123&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261217233340&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2561,7 +2566,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261217233123&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261217233340&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }

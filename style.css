@@ -1530,12 +1530,19 @@ table.rank.ofTable th, table.rank.ofTable td, table.rank.ofTable .num { text-ali
 .ofPopBox { width: 340px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 48px); overflow-y: auto; }
 .ofPopBox .adminScroll { max-height: 360px; }
 .ofFilled td, .ofFilled select { color: #fff2b0; } /* 2026-12-16 기획자: 관직이 채워진 행은 글자만 옅은 노란색 */
-/* 재야 의뢰판 (2026-12-17) */
-.qCard { border: 1px solid var(--line, #555); border-radius: 6px; padding: 8px 10px; margin: 6px 0; display: flex; flex-direction: column; gap: 3px; }
+/* 재야 의뢰판 (2026-12-17, 같은 날 정돈: 이름·태그·단추 한 줄, 조건·보상 따로) */
+.qCard { border: 1px solid #6b4a3a; border-radius: 6px; padding: 8px 10px; margin: 6px 0; display: flex; flex-direction: column; gap: 4px; }
 .qCard.qCur { border-color: var(--title); }
-.qHead { display: flex; align-items: center; gap: 6px; }
-.qHead .qTake, .qHead .qWhy { margin-left: auto; }
-.qHead .qTake { padding: 3px 14px; }
+.qHead { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.qName { font-weight: bold; white-space: nowrap; }
+.qMeta { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.qTag { font-size: 13px; color: var(--dim); border: 1px solid #6b4a3a; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.qSide { margin-left: auto; white-space: nowrap; font-size: 13px; color: var(--dim); }
+.qSide.qOn { color: var(--title); }
+.qHead .qTake { margin-left: auto; padding: 3px 14px; white-space: nowrap; }
+.qGoal { line-height: 1.5; }
+.qRew { font-size: 13px; color: var(--dim); }
+.qNote { color: var(--title); font-size: 14px; margin: 4px 0; }
 /* 재야 예약 칸: 능력 고정을 수련 단추 바로 위에 두려고 단추 격자를 둘로 나눴다 (2026-12-17) */
 .cmds.cg-etc + .cmds.cg-etc { margin-top: 6px; }
 .lockRow { margin: 6px 0 2px; }
