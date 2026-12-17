@@ -1536,3 +1536,6 @@ table.rank.ofTable th, table.rank.ofTable td, table.rank.ofTable .num { text-ali
 .qHead { display: flex; align-items: center; gap: 6px; }
 .qHead .qTake, .qHead .qWhy { margin-left: auto; }
 .qHead .qTake { padding: 3px 14px; }
+/* 재야 예약 칸: 능력 고정을 수련 단추 바로 위에 두려고 단추 격자를 둘로 나눴다 (2026-12-17) */
+.cmds.cg-etc + .cmds.cg-etc { margin-top: 6px; }
+.lockRow { margin: 6px 0 2px; }
