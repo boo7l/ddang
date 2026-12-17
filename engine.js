@@ -2519,8 +2519,6 @@ function questBlocked(g, cid, i, admin = false, k = null) { // admin: 관리자�
   if (g.quest) return g.quest.key === questKey(cid, i) ? '맡는 중' : '이미 맡은 의뢰가 있어요';
   if (g.questDoneTurn === S.turn && !admin) return '이번 턴엔 이미 의뢰를 끝냈어요';
   if ((g.questTaken || []).includes(questKey(cid, i))) return '이미 맡았던 의뢰예요';
-  // 예약류: 첫 칸이 차 있으면 한 칸씩 밀리는데, 마지막 칸까지 차 있으면 그 명령이 지워지므로 막는다 (2026-12-18 버그 신고)
-  if (k && RULES.quest.kinds[k] && RULES.quest.kinds[k].reserve && g.queue && g.queue[0] && g.queue[RULES.queueSize - 1]) return '예약 칸 가득 참';
   return '';
 }
 function questAccept(g, i, admin = false) {
@@ -2535,9 +2533,9 @@ function questAccept(g, i, admin = false) {
   if (card.foe) { g.quest.foe = card.foe; g.quest.foeName = card.foeName; }
   if (card.region) { g.quest.region = card.region; (S.questSecret = S.questSecret || {})[g.id] = card.hide; }
   if (card.fac) g.quest.fac = card.fac;
-  if (Q.reserve) { // 다음 턴 예약 칸에 '의뢰(이름)' (2026-12-18 기획자). 칸이 차 있으면 뒤로 한 칸씩 민다
+  if (Q.reserve) { // 다음 턴 예약 칸에 '의뢰(이름)' (2026-12-18 기획자)
     const o = { cmd: 'questDo', type: card.k };
-    if (!g.queue[0]) g.queue[0] = o; else if (!g.queue[RULES.queueSize - 1]) { g.queue.splice(0, 0, o); g.queue.length = RULES.queueSize; }
+    g.queue[0] = o; // 첫 칸을 덮어씌운다 (2026-12-18 기획자: 밀지 않고 단순하게)
   }
   addLog(g, `📜 ${cityById(cid).name}에서 「${Q.name}」 의뢰를 맡았다. (${questGoalText(g.quest)} · ${Q.turns}개월 안)`);
   return '';
