@@ -2549,7 +2549,8 @@ function questGoalText(q) {
   if (Q.reserve) return '다음 턴 예약 명령으로 수행';
   return '';
 }
-function questClear(g) { if (!g) return; delete g.quest; if (S.questSecret) delete S.questSecret[g.id]; }
+function questClear(g) { if (!g) return; delete g.quest; if (g.queue) g.queue = g.queue.map(o => o && o.cmd === 'questDo' ? null : o); // 남은 의뢰 예약도 지운다 (2026-12-18 기획자: 포기하면 예약도)
+  if (S.questSecret) delete S.questSecret[g.id]; }
 // 의뢰 끝: ok면 보상. 돌려줌: 결과 글
 function questFinish(g, ok, why = '') {
   const q = g.quest, Q = RULES.quest.kinds[q.k];
