@@ -77,9 +77,10 @@ function renderInfo() {
     + `
     <table class="stats">
       <tr><th>이름</th><td>${c.name}${typeof recentCaptureIcon === 'function' ? recentCaptureIcon(c) : ''}</td></tr>
+      <tr><th>지역</th><td>${regionOf(c) || '<span class="dim">-</span>'}</td></tr>
       <tr><th>세력</th><td>${f ? `<span class="swatch" style="background:${f.color}"></span>${f.name}` : '<span class="dim">공백지</span>'}</td></tr>
       <tr><th>규모</th><td>${GRADE_NAME[c.grade]} <span class="grade">${gradeStarText(c.grade)}</span></td></tr>
-      <tr class="wide"><th>이웃</th><td>${neighbors(c).map(n => n.name).join(' · ')}</td></tr>
+      <tr class="wide2"><th>이웃</th><td>${neighbors(c).map(n => n.name).join(' · ')}</td></tr>
       ${typeof recentCaptureRow === 'function' ? recentCaptureRow(c) : ''}
       ${cityDetailRows(c)}
     </table>`;

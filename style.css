@@ -1546,3 +1546,5 @@ table.rank.ofTable th, table.rank.ofTable td, table.rank.ofTable .num { text-ali
 /* 재야 예약 칸: 능력 고정을 수련 단추 바로 위에 두려고 단추 격자를 둘로 나눴다 (2026-12-17) */
 .cmds.cg-etc + .cmds.cg-etc { margin-top: 6px; }
 .lockRow { margin: 6px 0 2px; }
+/* 성 정보 (2026-12-17 기획자): 이름·지역·세력 / 규모·이웃 — 이웃은 남은 두 칸을 차지 */
+#info .stats tr.wide2 { grid-column: span 2; }
