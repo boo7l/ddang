@@ -1550,3 +1550,4 @@ table.rank.ofTable th, table.rank.ofTable td, table.rank.ofTable .num { text-ali
 /* 성 정보 (2026-12-17 기획자): 이름·지역·세력 / 규모·이웃 — 이웃은 남은 두 칸을 차지 */
 #info .stats tr.wide2 { grid-column: span 2; }
 .lockRow.lockBelow { margin: 4px 0 6px; } /* 재야: 능력 고정이 수련 단추 바로 아래 (2026-12-17) */
+.qHead .qReBtn { margin-left: auto; padding: 3px 10px; white-space: nowrap; } /* 맡은 의뢰: 자동 예약을 지웠을 때 다시 넣기 (2026-12-18) */
