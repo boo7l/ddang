@@ -89,7 +89,7 @@ const RULES = {
       teach: { name: '글자 교육', icon: '📚', stat: 'int', gold: [200, 350], fame: 10, exp: 20, turns: 3, reserve: true, rate: { plus: 10, min: 30, max: 95 }, weight: 15 },
       persuade: { name: '설득', icon: '🗣', stat: 'int', gold: [300, 500], fame: 15, exp: 30, turns: 3, duel: 'debate', foe: [60, 80], foes: ['고집 센 향리', '깐깐한 호족 모사', '말 많은 서생', '늙은 현령'], weight: 10 },
       bandit: { name: '산적 제압', icon: '⚔', stat: 'war', gold: [300, 500], fame: 15, exp: 30, turns: 3, duel: 'martial', foe: [60, 80], foes: ['산적 두목', '황건 잔당 두목', '흑산 산적 대장', '산채 두령'], weight: 10 },
-      search: { name: '수색', icon: '🔍', stat: null, gold: [400, 600], fame: 25, exp: 0, expAll: 15, turns: 8, near: 4, weight: 10 },
+      search: { name: '수색', icon: '🔍', stat: null, gold: [400, 700] /* 2026-12-18 기획자: 최대 600 → 700 */, fame: 25, exp: 0, expAll: 15, turns: 8, near: 4, weight: 10 },
       // 약탈 청부: 2026-12-18 기획자 삭제 (약탈 삭제와 함께)
     },
   },
