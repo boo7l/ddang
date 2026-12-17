@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>무술대회</title>
-<link rel="stylesheet" href="style.css?v=20261217201203">
+<link rel="stylesheet" href="style.css?v=20261217202823">
 <!-- 무술대회 대결 화면 (웹, 2026-11-14). 게임 화면(game.js tourOpenDuel)이 iframe으로 띄운다: duel.html#web&id=경기id
      lab/martial.html(연구용)에서 만들었다. 규칙은 duel_rules.js, 판정·손패는 서버(duel_core.js)가 한다.
      서버와는 부모 창(게임)의 로그인을 그대로 쓴다: parent.api('duelView'|'duelAct'), parent.sb(실시간 알림 'duel-경기id') -->
@@ -229,13 +229,13 @@
     <div class="opHand" id="opHand"></div>
     <div class="playRow">
       <!-- 상성 삼각형 (2026-11-14): 화살표가 가리키는 쪽을 이긴다. 카드를 고르면 이기는 상대(초록)·지는 상대(빨강)가 빛난다 -->
-      <svg class="tri" viewBox="0 0 170 152" aria-label="상성: 속공은 강타를, 강타는 역습을, 역습은 속공을 이긴다">
+      <svg class="tri" viewBox="0 0 170 152" aria-label="상성: 속공은 강타를, 강타는 견제를, 견제는 속공을 이긴다">
         <defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#ffd860"/></marker></defs>
         <path d="M101 55 L123 92" class="ar" marker-end="url(#ah)"/><path d="M108 124 L64 124" class="ar" marker-end="url(#ah)"/><path d="M46 94 L68 57" class="ar" marker-end="url(#ah)"/>
         <text x="128" y="68" class="win">이김</text><text x="86" y="145" class="win">이김</text><text x="42" y="68" class="win">이김</text>
         <g class="nd" data-t="atk"><circle cx="85" cy="28" r="25" fill="#a3c8f0"/><image x="74" y="8" width="22" height="22" class="ic" href="img/cards/atk.png"/><text x="85" y="42" class="nm">속공</text></g>
         <g class="nd" data-t="tec"><circle cx="138" cy="120" r="25" fill="#f4a39b"/><image x="127" y="100" width="22" height="22" class="ic" href="img/cards/tec.png"/><text x="138" y="134" class="nm">강타</text></g>
-        <g class="nd" data-t="def"><circle cx="32" cy="120" r="25" fill="#a9dd9b"/><image x="21" y="100" width="22" height="22" class="ic" href="img/cards/def.png"/><text x="32" y="134" class="nm">역습</text></g>
+        <g class="nd" data-t="def"><circle cx="32" cy="120" r="25" fill="#a9dd9b"/><image x="21" y="100" width="22" height="22" class="ic" href="img/cards/def_jab.png"/><text x="32" y="134" class="nm">견제</text></g>
       </svg>
       <div class="hand" id="hand"></div>
       <div></div>
@@ -261,10 +261,10 @@
   <div id="pRule" hidden style="color:var(--text); font-size: 17px; line-height: 1.8">
     <ul>
       <li>둘이 <b>동시에</b> 카드를 내요. 제한 시간 10초, 넘기면 손패에서 무작위 한 장.</li>
-      <li>카드 9종: ⚡ 속공 · 💪 강타 · 🔄 역습 × 소 · 중 · 대. 상성: 속공 &gt; 강타 &gt; 역습 &gt; 속공.</li>
+      <li>카드 9종: ⚡ 속공 · 💪 강타 · 🗡 견제 × 소 · 중 · 대. 상성: 속공 &gt; 강타 &gt; 견제 &gt; 속공.</li>
       <li>같은 종류면 큰 쪽 승, 크기까지 같으면 비김.</li>
       <li>이긴 쪽이 공격: 피해 = 낸 카드 크기 (소 10 · 중 15 · 대 20) × 무력 배율. 배율은 두 장수의 무력 차이 1점마다 1%씩: 높은 쪽은 오르고 낮은 쪽은 내려요 (10점 차이면 1.1배 · 0.9배). 같은 무력이면 둘 다 1배.</li>
-      <li>낸 카드만큼 무작위로 다시 받아요 (종류마다 소 12% · 중 10% · 대 7%, 필살 6% · 회피 7%).</li>
+      <li>낸 카드만큼 무작위로 다시 받아요 (종류마다 소 12% · 중 10% · 대 7%, 필살 5% · 회피 4% · 역공 4%).</li>
       <li>최대 손패: 무력 80 미만 4 (최소 4장) · 80~94 5 · 95~109 6 · 110 이상 7.</li>
       <li>체력 100. 15합이 지나면 체력 많은 쪽 승리 (같으면 무력이 낮은 쪽 승리).</li>
       <li>특수 카드와 재정비 (2026-11-14)
@@ -278,7 +278,7 @@
   </div>
 </div>
 
-<script src="duel_rules.js?v=20261217201203"></script>
+<script src="duel_rules.js?v=20261217202823"></script>
 <script>
 // ↓ game.js와 같은 글자 손질 (2026-11-15 기획자: 경기장·규칙 창에도 물결 내리기 적용). game.js 쪽을 바꾸면 여기도
 // 가운데 점 붙이기·물결 내리기 (2026-11-03, 삼국지3글꼴): 이 글꼴은 '·' 자체가 넓어서 양옆 띄어쓰기를 화면에서 뺀다 ("통솔 87 · 무력" → "통솔 87·무력").
@@ -331,9 +331,9 @@ const WATCH = location.hash.startsWith('#watch') ? (() => { const q = new URLSea
 // 설전대회 (2026-11-15): duel.html?kind=debate. 규칙은 무술대회와 같고 그림·카드 이름·글자(무력→지력, 체력→기세)·연출·음악만 다르다
 const DEBATE = new URLSearchParams(location.search).get('kind') === 'debate';
 const STN = DEBATE ? '지력' : '무력', HPN = DEBATE ? '기세' : '체력';
-if (DEBATE) { Object.assign(T.atk, { name: '논파', ic: '📜' }); Object.assign(T.tec, { name: '회유', ic: '🤝' }); Object.assign(T.def, { name: '도발', ic: '🔥' }); Object.assign(T.kill, { name: '대갈', ic: '📢' }); Object.assign(T.dodge, { name: '무시', ic: '😑' }); document.title = '설전대회'; }
+if (DEBATE) { Object.assign(T.atk, { name: '논파', ic: '📜' }); Object.assign(T.tec, { name: '회유', ic: '🤝' }); Object.assign(T.def, { name: '도발', ic: '🔥' }); Object.assign(T.kill, { name: '대갈', ic: '📢' }); Object.assign(T.dodge, { name: '무시', ic: '😑' }); Object.assign(T.counter, { name: '반박', ic: '💬' }); document.title = '설전대회'; }
 const PRACTICE = location.hash === '#practice';
-const cardIc = t => `<img class="pi" src="img/cards/${DEBATE ? 'd_' : ''}${t}.png" alt="">`; // 카드 그림: 이모지 대신 도트 그림 (2026-11-16 기획자, img/cards. 설전은 d_)
+const cardIc = t => `<img class="pi" src="img/cards/${DEBATE ? 'd_' + t : t === 'def' ? 'def_jab' : t}.png" alt="">`; // 견제 = def_jab (2026-12-17, 방패 def.png는 맹장집결용으로 남김) // 카드 그림: 이모지 대신 도트 그림 (2026-11-16 기획자, img/cards. 설전은 d_)
 if (DEBATE) document.documentElement.classList.add('debate');
 const DEBATE_FILL = { atk: '#a9dd9b', tec: '#a3c8f0', def: '#f2d77a' }; // 설전대회 카드 색 (위 CSS와 같게)
 if (DEBATE) document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('.nd[data-t]').forEach(n => { const t = T[n.dataset.t]; if (!t) return; n.querySelector('.ic').setAttribute('href', 'img/cards/d_' + n.dataset.t + '.png'); n.querySelector('.nm').textContent = t.name; const c = n.querySelector('circle'); if (c && DEBATE_FILL[n.dataset.t]) c.setAttribute('fill', DEBATE_FILL[n.dataset.t]); })); // 상성 삼각형도 논파·회유·도발 // 게임 화면 초상화 → 연습 경기 (2026-11-15): 컴퓨터와 무력 100 대 100
@@ -591,6 +591,7 @@ async function animateDebate(j, a, b) {
   if (j.how === 'dodged') { const d = j.dodger, o = 1 - d; st.fr[o] = 1; st.fr[d] = 6; await nudge(o, 10); sfx('dodge'); /* 무시한 쪽은 팔짱 끼고 고개 돌림 (2026-11-15 기획자) */ say(`${T.dodge.name}!`, st.x[d], '#9fe8ff'); await sleep(500); await tween(o, HOME[o], 200); st.fr = [0, 0]; return; }
   const atk = j.win, def = 1 - atk;
   if (j.how === 'kill') { const blue = atk === 0; say(`${T.kill.name}!`, HOME[atk], blue ? '#6ab0ff' : '#ff5a3a', 50); st.flashRGB = blue ? '40,120,255' : '255,60,30'; st.bigFlash = 1; sfx('kill'); st.fr[atk] = 2; await sleep(350); }
+  else if (j.how === 'counter') { st.fr[def] = 1; await nudge(def, 10); sfx('clash'); say(`${T.counter.name}!`, HOME[atk], '#ffd84a', 50); st.fr[atk] = 1; await tween(def, HOME[def], 120); } // 역공 (2026-12-17): 상대가 먼저 나오고 받아친다
   else st.fr[atk] = 1;
   await nudge(atk, j.how === 'kill' ? 16 : 10);
   st.fr[def] = 5; st.shake = j.how === 'kill' ? 5 : 2; sfx('hit'); say(`-${j.dmg}`, HOME[def], '#ff6a4a', 78);
@@ -626,7 +627,7 @@ async function animate(j, a, b) {
   }
   const def = 1 - atk, hit = atk === 0 ? HOME[1] - REACH : HOME[0] + REACH;
   if (j.how === 'kill') { const blue = atk === 0; say('필살!', HOME[atk], blue ? '#6ab0ff' : '#ff5a3a', 50); st.flashRGB = blue ? '40,120,255' : '255,60,30'; st.bigFlash = 1; // 필살 깜빡임: 나(왼쪽·파랑)는 파랑, 상대는 빨강 (2026-11-14)
-  sfx('kill'); await sleep(350); } else sfx('gallop');
+  sfx('kill'); await sleep(350); } else if (j.how === 'counter') { const lunge = def === 0 ? HOME[0] + REACH / 2 : HOME[1] - REACH / 2; st.fr[def] = 1; sfx('gallop'); await tween(def, lunge, 200); sfx('clash'); st.shake = 1; say(`${T.counter.name}!`, HOME[atk], '#ffd84a', 50); await sleep(250); await tween(def, HOME[def], 120); } else sfx('gallop'); // 역공 (2026-12-17): 상대가 달려들다 막히고 받아친다
   st.fr[atk] = 1; await tween(atk, hit, j.how === 'kill' ? 160 : 240);
   st.fr[atk] = 2; st.flash[def] = 1; st.shake = j.how === 'kill' ? 5 : 2; if (j.how !== 'kill') sfx('hit');
   say(`-${j.dmg}`, HOME[def], '#ff6a4a', 78);
@@ -653,7 +654,7 @@ function markReveal(j) {
     else el.classList.add('lost');
   });
 }
-function actEl(a) { return a.k === 'card' ? cardEl(a.c, 'big') : a.k === 'kill' || a.k === 'dodge' ? cardEl({ t: a.k }, 'big') : `<div class="card big spc"><span class="ic">${a.k === 'kill' ? '💥' : '💨'}</span>${a.k === 'kill' ? '필살' : '회피'}</div>`; }
+function actEl(a) { return a.k === 'card' ? cardEl(a.c, 'big') : SPECIAL.includes(a.k) ? cardEl({ t: a.k }, 'big') : `<div class="card big spc"><span class="ic">${a.k === 'kill' ? '💥' : '💨'}</span>${a.k === 'kill' ? '필살' : '회피'}</div>`; }
 // 재정비도 공개 (2026-11-14 기획자: 상대 손패 색이 보이면 어차피 드러나서). 양쪽 다 재정비 · 필살 · 회피
 function spText(f) { const n = f.shuffleLeft ?? 0; return n > 0 ? `재정비 ${n}` : '<s>재정비</s>'; } // 2026-11-14: 필살·회피는 카드라 재정비 남은 횟수만
 // 상성 표시 (2026-11-14): 커서를 올린 카드(없으면 고른 카드) 기준으로 상성 삼각형과 상대 손패에 테두리.
@@ -662,7 +663,7 @@ let hoverT = null;
 function markMatchup() {
   const sel = hoverT || (pick ? (pick.k === 'card' ? pick.c.t : pick.k) : null); // kill·dodge도 들어온다
   document.querySelectorAll('.tri .nd').forEach(n => { const t = n.dataset.t; n.classList.toggle('me', t === sel); n.classList.toggle('win', !!sel && BEATS[sel] === t); n.classList.toggle('lose', !!sel && BEATS[t] === sel); });
-  document.querySelectorAll('#opHand .card.oc').forEach(c => { const t = TYPES.find(x => c.classList.contains(x)); c.classList.toggle('mWin', !!sel && !!t && (sel === 'kill' || BEATS[sel] === t)); c.classList.toggle('mLose', !!sel && BEATS[t] === sel); });
+  document.querySelectorAll('#opHand .card.oc').forEach(c => { const t = TYPES.find(x => c.classList.contains(x)); c.classList.toggle('mWin', !!sel && !!t && (sel === 'kill' || sel === 'counter' || BEATS[sel] === t)); c.classList.toggle('mLose', !!sel && BEATS[t] === sel); });
 }
 // 재정비 연출 (2026-11-14): 촤르륵 소리 + 그 장수 머리 위 '재정비' + 손패가 한 장씩 다시 깔림. v = 화면 왼쪽(0)·오른쪽(1)
 let fxDeal = [false, false];
@@ -712,7 +713,7 @@ async function showRound(a, b, j) {
   let msg = `${round}합 ${actText(a)} vs ${actText(b)} → `; // 한 합 = 기록 한 줄
   // 결과는 내 쪽에서 본 말: 승 (피해 20) · 패 (피해 20) · 필살 승/패 · 회피 · 상대 회피 · 비김 · 헛수. 관전은 이름으로
   if (j.win === null) msg += j.how === 'dodged' ? (SPECT() ? `${NAME()[j.dodger]} ${T.dodge.name}` : j.dodger === 0 ? T.dodge.name : `상대 ${T.dodge.name}`) : j.how === 'idle' ? '헛수' : '비김';
-  else msg += SPECT() ? `${NAME()[j.win]} ${j.how === 'kill' ? T.kill.name + ' ' : ''}승 (피해 ${j.dmg})` : `${j.how === 'kill' ? T.kill.name + ' ' : ''}${j.win === 0 ? '승' : '패'} (피해 ${j.dmg})`;
+  else msg += SPECT() ? `${NAME()[j.win]} ${j.how === 'kill' || j.how === 'counter' ? T[j.how].name + ' ' : ''}승 (피해 ${j.dmg})` : `${j.how === 'kill' || j.how === 'counter' ? T[j.how].name + ' ' : ''}${j.win === 0 ? '승' : '패'} (피해 ${j.dmg})`;
   if (LIVE && (a.auto || b.auto)) msg += ' ⏱';
   log(msg);
 }
@@ -968,7 +969,7 @@ async function webApply(p) {
 function logRound(a, b, j) {
   let msg = `${round}합 ${actText(a)} vs ${actText(b)} → `;
   if (j.win === null) msg += j.how === 'dodged' ? (SPECT() ? `${NAME()[j.dodger]} ${T.dodge.name}` : j.dodger === 0 ? T.dodge.name : `상대 ${T.dodge.name}`) : j.how === 'idle' ? '헛수' : '비김';
-  else msg += SPECT() ? `${NAME()[j.win]} ${j.how === 'kill' ? T.kill.name + ' ' : ''}승 (피해 ${j.dmg})` : `${j.how === 'kill' ? T.kill.name + ' ' : ''}${j.win === 0 ? '승' : '패'} (피해 ${j.dmg})`;
+  else msg += SPECT() ? `${NAME()[j.win]} ${j.how === 'kill' || j.how === 'counter' ? T[j.how].name + ' ' : ''}승 (피해 ${j.dmg})` : `${j.how === 'kill' || j.how === 'counter' ? T[j.how].name + ' ' : ''}${j.win === 0 ? '승' : '패'} (피해 ${j.dmg})`;
   log(msg);
 }
 // 시작 인트로: "8강 1경기" + 왼쪽 이름(파랑) VS 오른쪽 이름(빨강). 단계 이름은 경기 id 끝 (m0 … f)
