@@ -147,7 +147,8 @@ const RULES = {
   trainDecay: { fromSeason: 8, until: 8, free: 50, step: 10, cut: 0.1, min: 0.4 }, // 수련 효율 (2026-11-16 기획자, 시즌 8부터): 이번 시즌 1~50번째 100%, 51~60번째 90%, 61~70번째 80% … 101번째부터 40%로 끝. 뒤에 숨어 수련만 몰아 하는 플레이 대책
   // 임관 상한 (2026-11-15 기획자): 시즌 시작부터 turns턴까지, 세력에 든 장수(관리자 장수 포함, 테스트 장수만 제외)의 rate 이상이 된 세력에는 새로 임관 못 함.
   // minTotal: 세력에 든 장수가 이만큼 될 때부터 센다 (시즌 첫 장수들이 막히지 않게, 임시값). 이미 들어간 장수는 그대로
-  joinCap: { steps: [{ turns: 60, rate: 0.3 }, { turns: 120, rate: 0.5 }], minTotal: 5, offAt: 3 }, // 2026-12-13 기획자: 60턴까지 30%, 120턴까지 50% (두 단계). 그 전 // 2026-11-26 기획자: 40% → 30%, 성 있는 세력이 offAt개 이하면 끔 (2 → 3). 선두 한두 세력의 성장 속도만 늦추는 목적 // 2026-11-20 기획자: S8 도중 50% → 40%, 10명부터 → 5명부터
+  get joinCap() { return emptyMode() ? JOIN_CAP_EMPTY : JOIN_CAP_BASE; }, // 2026-12-17 기획자: 빈 땅 시작 시즌(S10)은 따로 (JOIN_CAP_EMPTY)
+  // 예전 (S9까지) joinCap: // 2026-12-13 기획자: 60턴까지 30%, 120턴까지 50% (두 단계). 그 전 // 2026-11-26 기획자: 40% → 30%, 성 있는 세력이 offAt개 이하면 끔 (2 → 3). 선두 한두 세력의 성장 속도만 늦추는 목적 // 2026-11-20 기획자: S8 도중 50% → 40%, 10명부터 → 5명부터
   // 대도독 (2026-11-13, 시즌 7부터, 기획서 "대도독 · 동맹"): 세력마다 한 명. 자격이 되는 장수가 직접 수락해야 오른다
   commander: { policyFx: { from: 9, delay: 3, def: 0.03, atk: 0.03 }, /* 2026-11-27 기획자 (시즌 9부터): 방침 효과 = 🛡 방어할 성 수비 쪽 받는 피해 -3% · 🗡 공격 목표로 출진(야전 포함) 공격력 +3%. 방침을 바꾸면 3턴 뒤에 켜진다. 대도독이 없으면 방침도 사라진다 */ perkFromSeason: 9, perkTroops: 1000, perkGold: 0.05, resignWait: 6, /* 2026-11-23 기획자 (시즌 9부터): 대도독 혜택 = 병력 상한 +1,000 · 금 수입 +5%. 직접 반납하면 resignWait턴 동안 다시 못 맡음 (위임은 제외) */ fromSeason: 7, supplyFromSeason: 8 /* 보급 (2026-11-16 기획자): 대도독만, 어디에 있든 우리 성 A → B 군량 (A·B는 우리 땅 2칸 안), 수송과 같은 양·명성, 한 턴 쓰는 명령 */, minMerit: 500, minMembers: 5, offline: 12 * 60 * 60 * 1000, handWait: 60 * 60 * 1000, seenEvery: 10 * 60 * 1000, noticeLen: 80, allyMin: 12, allyMax: 48 /* 2026-11-16 기획자: 36 → 48 */, allyMax2: 2, allyEnemyFromSeason: 9 /* 2026-11-22 기획자: 시즌 9부터 동맹을 맺어도 양쪽 모두 적대 세력(동맹 아닌 살아 있는 세력)이 하나 이상 남아야 한다 */, allyBreakTurns: 5, allyBreakMerit: 30, allyBreakMeritCmd: 50 /* 2026-11-15 기획자: 80 → 50 (2026-11-19 잠깐 80으로 했다가 50 유지로 되돌림) */, fireOffline: 18 * HOUR /* 2026-11-16 기획자: 24 → 18시간 */ }, // 동맹 (2026-11-13): 기간 12~36턴, 세력당 2개, 파기하면 5턴 뒤 풀림 + 파기한 세력 장수 명성 -30 · 대도독 -80(포함, 2026-11-13 100 → 80) // noticeLen: 공지 글자 수 // offline: 이만큼(실제 시간) 접속이 없으면 자리를 잃는다. handWait: 넘겨받을 장수가 수락할 시간. seenEvery: 마지막 접속 시각을 적는 간격
   get meritIncome() { return seasonNow() >= 9 ? 0.00004 : seasonNow() >= 7 ? 0.00005 : 0.0001; }, // 2026-11-22 기획자: 시즌 9부터 명성 250마다 1%. // 2026-11-12 시즌 7부터 명성 200마다 1% (기획자). 명성 보너스: 명성 100마다 수입 1% 더 (1,000이면 10%. 2026-10-25 0.0001 → 0.0002, 2026-10-31 다시 0.0001)
@@ -397,6 +398,9 @@ const tourStatName = T => (tourKind(T) === 'debate' ? '지력' : '무력');
 const tourHpName = T => (tourKind(T) === 'debate' ? '기세' : '체력');
 const dateText = (turn, year) => { const d = dateOf(turn, year); return `${yearText(d.year)} ${d.month}월`; };
 // 임관 제한 단계 (2026-12-13): 그 턴에 걸리는 단계 { turns, rate } (없으면 제한 끝)
+const JOIN_CAP_BASE = { steps: [{ turns: 60, rate: 0.3 }, { turns: 120, rate: 0.5 }], minTotal: 5, offAt: 3 };
+// 빈 땅 시작 시즌 (2026-12-17 기획자): 3년간 30%, 4년째 40%, 5년째 50%, 6년 1월부터 해제. 장수 free명 이하 세력은 늘 임관 가능. 세력 수가 적어도 꺼지지 않는다 (offAt 0)
+const JOIN_CAP_EMPTY = { steps: [{ turns: 35, rate: 0.3 }, { turns: 47, rate: 0.4 }, { turns: 59, rate: 0.5 }], minTotal: 0, offAt: 0, free: 2 };
 const joinCapStep = turn => (RULES.joinCap.steps || []).find(s => turn <= s.turns) || null;
 const joinCapText = () => RULES.joinCap.steps.map(s => `${dateText(s.turns)}까지 ${Math.round(s.rate * 100)}%`).join(', ');
 
