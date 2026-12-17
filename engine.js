@@ -2500,17 +2500,17 @@ const questKey = (cid, i, period = questPeriod()) => `${cid}:${period}:${questRe
 // 상단 호위 성공률 (%)
 const questRate = (g, Q) => Q.rate ? Math.max(Q.rate.min, Math.min(Q.rate.max, effStats(g)[Q.stat] + Q.rate.plus)) : 100;
 // 의뢰를 맡을 수 없는 이유 ('' = 됨)
-function questBlocked(g, cid, i) {
+function questBlocked(g, cid, i, admin = false) { // admin: 관리자는 한 턴에 여러 의뢰 (2026-12-17 기획자, 시험용)
   if (!isRonin(g)) return '재야만 맡을 수 있어요';
   if (g.quest) return g.quest.key === questKey(cid, i) ? '맡는 중' : '이미 맡은 의뢰가 있어요';
-  if (g.questDoneTurn === S.turn) return '이번 턴엔 이미 의뢰를 끝냈어요';
+  if (g.questDoneTurn === S.turn && !admin) return '이번 턴엔 이미 의뢰를 끝냈어요';
   if ((g.questTaken || []).includes(questKey(cid, i))) return '이미 맡았던 의뢰예요';
   return '';
 }
-function questAccept(g, i) {
+function questAccept(g, i, admin = false) {
   const cid = g.city, card = questBoard(cid).find(c => c.i === Number(i));
   if (!card) return '없는 의뢰예요.';
-  const why = questBlocked(g, cid, card.i);
+  const why = questBlocked(g, cid, card.i, admin);
   if (why) return why + '.';
   const Q = RULES.quest.kinds[card.k], key = questKey(cid, card.i), per = `:${questPeriod()}:`;
   g.questTaken = [...(g.questTaken || []).filter(x => x.includes(per)), key]; // 지난 의뢰판 기록은 버린다
