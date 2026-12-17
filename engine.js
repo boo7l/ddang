@@ -550,7 +550,7 @@ const meritRanking = () => allGenerals()
 // 기능 스위치가 꺼진 명령인지
 const FEATURE_OF = { tech: 'tech', siege: 'siege', spy: 'spy', explore: 'explore', shop: 'shop', buy: 'shop' };
 // 시즌 9부터 없어진 명령 (2026-11-23): 수련은 모두, 탐색은 재야만 남김. g가 없으면 일반 장수로 본다
-const cmdGone = (cmd, g) => (cmd === 'raid' && seasonNow() < RULES.raid.fromSeason) || (cmd === 'rise' && seasonNow() < RULES.rise.fromSeason) || (cmd === 'gift' && seasonNow() < RULES.gift.fromSeason) || (seasonNow() >= RULES.s9cmd.fromSeason && cmd === 'explore' && !isRonin(g)) /* 2026-12-10: 수련은 시즌 9에 다시 */; // 약탈·거병은 시즌 9부터 (2026-11-25)
+const cmdGone = (cmd, g) => (cmd === 'raid' && (RULES.raid.off || seasonNow() < RULES.raid.fromSeason)) || (cmd === 'rise' && seasonNow() < RULES.rise.fromSeason) || (cmd === 'gift' && seasonNow() < RULES.gift.fromSeason) || (seasonNow() >= RULES.s9cmd.fromSeason && cmd === 'explore' && !isRonin(g)) /* 2026-12-10: 수련은 시즌 9에 다시 */; // 약탈·거병은 시즌 9부터 (2026-11-25)
 const cmdOn = (cmd, g) => (!FEATURE_OF[cmd] || RULES.features[FEATURE_OF[cmd]]) && !cmdGone(cmd, g);
 // 뽑을 수 있는 특성 (시즌마다 off로 빠지는 것 제외, 2026-11-23)
 const traitIds = () => Object.keys(GENERAL_TRAITS).filter(k => !GENERAL_TRAITS[k].off);
@@ -2627,7 +2627,7 @@ function questTick() {
     if (!g.quest) continue;
     if (!isRonin(g)) { questClear(g); continue; }
     if (S.turn < g.quest.until || (g.quest.duel && (S.questDuels || {})[g.quest.duel])) continue;
-    const Q = RULES.quest.kinds[g.quest.k];
+    const Q = RULES.quest.kinds[g.quest.k] || { name: '의뢰' }; // 없앤 종류(약탈 청부 등)도 기한이 지나면 정리
     questClear(g);
     addLog(g, `📜 「${Q.name}」 의뢰 기한이 지나 의뢰가 사라졌다.`);
   }
@@ -2725,7 +2725,7 @@ function runRaid(g, o, mark) {
 }
 // ===== 토벌 (2026-12-14 기획자, RULES.raid.suppress) =====
 // S.raidBy[성 id][재야 장수 id] = 약탈한 턴. 토벌 대상 = 그 성에 머무는, window턴 안에 그 성을 턴, 병력 있는 재야
-const suppressOn = () => seasonNow() >= RULES.raid.fromSeason;
+const suppressOn = () => !RULES.raid.off && seasonNow() >= RULES.raid.fromSeason; // 2026-12-18 기획자: 토벌 삭제
 function raidRecord(g, c) {
   const W = RULES.raid.suppress.window, by = (S.raidBy = S.raidBy || {});
   for (const cid of Object.keys(by)) { for (const [id, t] of Object.entries(by[cid])) if (S.turn - t > W) delete by[cid][id]; if (!Object.keys(by[cid]).length) delete by[cid]; } // 지난 기록은 지운다

@@ -2479,7 +2479,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218080305&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218081516&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2544,7 +2544,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218080305&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218081516&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2562,7 +2562,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218080305&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218081516&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2572,7 +2572,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218080305&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218081516&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3011,7 +3011,7 @@ function meritTableDialog(back = null, backName = '도움말') {
   ];
   if (RULES.fallenMeritLoss > 0) lose.push(row('세력 멸망', `-${Math.round(RULES.fallenMeritLoss * 100)}%`));
   if (seasonNow() >= B.fromSeason) lose.push(row('도적에게 성을 잃음', `-${B.merit}`, `그 세력 장수 모두 · 대도독 -${B.meritCmd}`));
-  if (seasonNow() >= RULES.raid.fromSeason) lose.push(row('약탈 (재야)', `-${RULES.raid.merit}`, '시도할 때마다')); // 2026-11-25
+  if (!RULES.raid.off && seasonNow() >= RULES.raid.fromSeason) lose.push(row('약탈 (재야)', `-${RULES.raid.merit}`, '시도할 때마다')); // 2026-11-25
   if (commanderOn()) lose.push(row('동맹 파기', `-${C.allyBreakMerit}`, `파기한 세력 장수 모두 · 대도독 -${C.allyBreakMeritCmd}`));
   openModal(`<h2>📋 명성표</h2>
     <p class="dim">한 턴에 얻는 명성은 최대 ${RULES.meritTurnMax}이에요. (정복 보상은 예외)</p>
@@ -3039,7 +3039,7 @@ function expTableDialog(back = null, backName = '도움말') {
     seasonNow() >= 9 ? row('승급 (정예 병종)', '+' + R.tier2.upExp, '병종의 능력치') : '',
     row('증축', exKeys.map(k => '+' + ex[k]).join(' / '), `세 능력치 모두 · ${exKeys.map(k => gName[k]).join(' / ')}`),
     sec('⚔ 전투'),
-    row('싸움 (출진 · 수비 · 약탈)', '+' + X.battle, '병종의 능력치'),
+    row(RULES.raid.off ? '싸움 (출진 · 수비)' : '싸움 (출진 · 수비 · 약탈)', '+' + X.battle, '병종의 능력치'),
     row('적 장수 부대를 물리침', '+' + X.win, '하나마다 · 병종의 능력치'),
     row('성 점령 · 거병', '+' + X.capture, '통솔 · 함께 공격한 우리 장수도'),
     row('단기접전 승리', '+' + R.duel.exp, '무력'),
@@ -3831,7 +3831,7 @@ function renderCommands() {
     <p class="dim small">임관하려면 들어갈 세력의 성으로 가서 [임관]을 쓰세요.</p>
     <p class="sub subRow">📜 예약 명령<span style="display:inline-flex;gap:10px">${roninArmyOn() && roninLockUnit(p, slot) ? `<label class="lockSw" title="켜 두면 모병을 누르자마자 지금 병종으로 예약해요"><input type="checkbox" id="draftLock"${draftLock ? ' checked' : ''}> 병과 고정</label>` : ''}</span></p>
     <div class="cmds cg-etc">
-      ${btn('move', '이동', '')}${roninArmyOn() ? btn('draft', '모병', draftLock && roninLockUnit(p, slot) ? `${roninLockUnit(p, slot)} 고정` : `금 ${RULES.myGoldCost.draft}`) : ''}${btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`)}${roninArmyOn() ? btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`) : ''}${btn('raid', '약탈', `명성 -${RULES.raid.merit}`)}${btn('train', '수련', trainBlocked(p, slot) ? COOL : trainLock && lockStat ? `${statName(lockStat)} 고정` : `경험 ${RULES.ronin.train.min}~${RULES.ronin.train.max}`)}
+      ${btn('move', '이동', '')}${roninArmyOn() ? btn('draft', '모병', draftLock && roninLockUnit(p, slot) ? `${roninLockUnit(p, slot)} 고정` : `금 ${RULES.myGoldCost.draft}`) : ''}${btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`)}${roninArmyOn() ? btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`) : ''}${(RULES.raid.off ? '' : btn('raid', '약탈', `명성 -${RULES.raid.merit}`))}${btn('train', '수련', trainBlocked(p, slot) ? COOL : trainLock && lockStat ? `${statName(lockStat)} 고정` : `경험 ${RULES.ronin.train.min}~${RULES.ronin.train.max}`)}
     </div>
     ${lockStat && cmdOn('train', p) ? `<p class="sub subRow lockRow lockBelow" style="justify-content:flex-end"><label class="lockSw" title="켜 두면 수련을 누르자마자 지금 능력치로 예약해요"><input type="checkbox" id="trainLock"${trainLock ? ' checked' : ''}> 능력 고정</label></p>` : ''}
     ${freeRise() ? '' : `<div class="cmds cg-etc">${btn('rise', '거병', emptyMode() && p.rose ? '이미 거병함' : `금 ${fmt(RULES.rise.gold)}`, emptyMode() && p.rose)}</div>`}
@@ -4434,7 +4434,7 @@ const KEY_ACTIONS = [ // [이름, 기본 키, 그룹]
   ['destroy', '파괴', 'KeyT', '계략'], ['rumor', '유언', 'KeyY', '계략'], ['spy', '첩보', 'KeyU', '계략'], ['plotExtra', '추가 명령', 'KeyI', '계략'], // 2026-12-07 기획자: 계략 추가 명령 = 요술 (보물)
   ['train', '수련', 'KeyG', '기타'], ['gift', '증여', 'KeyH', '기타'], ['buyFood', '군량 구매', 'KeyK', '기타'], ['transport', '군량 수송', 'KeyJ', '기타'], ['expand', '증축', 'KeyB', '기타'], ['extra', '추가 명령', 'KeyN', '기타'], /* 2026-12-10 기획자: 수련 G·증여 H·군량 구매 K·수송 J·증축 B·추가 N (단추 순서, 음악은 M 그대로) */ /* 2026-11-28 기획자: 기타 GHJKL = 단추 순서 (군량 구매·수송·증여·증축·추가 명령) */ // 2026-11-28 기획자: 기타 GHJK (시즌 9에 없어진 탐색·수련은 단축키 항목에서 뺌) // 특성으로 생기는 명령 (지금은 갈취). 새로 생기면 EXTRA_CMDS에 넣는다
   ['r_move', '이동', 'KeyQ', '재야'], ['r_draft', '모병', 'KeyW', '재야'], ['r_explore', '탐색', 'KeyE', '재야'], ['r_train', '수련', 'KeyR', '재야'], ['r_quest', '의뢰', 'KeyT', '재야'], // 재야 전용 (2026-11-25 기획자: QWERASDF, 2026-11-28 단추 순서 바꿈, 2026-12-10 수련 R 껴넣고 의뢰 T)
-  ['r_raid', '약탈', 'KeyA', '재야'], ['r_buyFood', '군량 구매', 'KeyS', '재야'], ['r_enlist', '임관', 'KeyD', '재야'], ['r_rise', '거병', 'KeyF', '재야'],
+  ...(RULES.raid.off ? [] : [['r_raid', '약탈', 'KeyA', '재야']]), ['r_buyFood', '군량 구매', 'KeyS', '재야'], ['r_enlist', '임관', 'KeyD', '재야'], ['r_rise', '거병', 'KeyF', '재야'],
   ['home', '내 성 보기', 'Space', '기타 화면'], ['chat', '채팅 입력', 'Slash', '기타 화면'], ['letter', '외교 서신', 'Quote', '기타 화면'], ['music', '음악 켜기·끄기', 'KeyM', '기타 화면'], // 2026-11-22 기획자
 ];
 const KEY_GROUP = Object.fromEntries(KEY_ACTIONS.map(a => [a[0], a[3]]));

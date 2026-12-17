@@ -32,7 +32,7 @@ function helpTopics() {
       { id: 'create', title: '장수 만들기', keys: ['능력치', '주사위', '생성', '금낭'], body: `<p>이름·얼굴을 정하고 <b>통솔·무력·지력</b>을 굴려요 (한 항목 ${ROLL.min}~${ROLL.max}, 합 ${ROLL.total}). 그다음 장수 <b>특성</b>을 3장 중에서 하나 골라요.</p>
         ${ul(['<b>세 능력치 모두 전투에 쓰여요.</b> 통솔은 보병, 무력은 기병, 지력은 궁병 계열의 힘이에요. 주력 능력치에 맞는 병종을 고르세요.', '전투 밖에서는 통솔은 징병·치안, 무력은 축성, 지력은 농업·상업·계략에 쓰여요.', '셋의 평균이 높을수록 거느릴 수 있는 병력이 많아요.'])}`, related: ['general.stats', 'general.trait'] },
       { id: 'join', title: '세력 고르기와 재야', keys: ['임관', '세력 선택', '재야'], body: `${EM ? `<p>장수를 만든 뒤 지도에서 시작할 곳을 골라요. <b>공백지</b>를 고르면 <b>재야</b>로 시작하고, 세력의 성을 고르면 그 세력에 임관해서 시작해요.</p><p>처음 ${E.freeTurns}턴(${Math.ceil(E.freeTurns / 12)}년)은 <b>자유 거병 기간</b>이에요. 재야는 공백지에서 조건 없이 바로 거병해 ${CTga} 될 수 있어요. ${link('ronin.rise', '거병')}</p>` : ''}<p>${EM ? '세력 성을 골라 임관할 때' : '장수를 만들면 들어갈 <b>세력</b>을 골라 임관해요.'} 처음 ${JC.steps[JC.steps.length - 1].turns}턴 동안은 장수가 너무 많이 모인 세력은 고를 수 없어요.</p>
-        <p>세력을 떠나면(하야) <b>재야</b>가 돼요. 재야는 세력 없이 의뢰·약탈·거병으로 살아가는 독립된 길이에요.</p>`, related: ['faction.join', 'ronin.basic'] },
+        <p>세력을 떠나면(하야) <b>재야</b>가 돼요. 재야는 세력 없이 ${R.raid.off ? '의뢰·거병' : '의뢰·약탈·거병'}으로 살아가는 독립된 길이에요.</p>`, related: ['faction.join', 'ronin.basic'] },
       { id: 'turn', title: '턴과 명령 예약', keys: ['턴', '예약', '예약표', '시간', '밤'], body: `${ul([
         `<b>1턴은 게임 속 1달</b>이에요.`,
         `<b>턴 길이</b> (실제 시간)${ul([...(R.openSlow && seasonNow() >= R.openSlow.fromSeason ? [`첫 1년(${R.openSlow.turns}턴): <b>${R.openSlow.turnLength / MIN}분</b> (예약표에 연갈색으로 보여요)`] : []), `낮 시간: <b>${R.turnLength / MIN}분</b>`, `밤 시간(${R.night.from}~${R.night.to}시): <b>${R.night.turnLength / MIN}분</b>`])}`,
@@ -41,7 +41,7 @@ function helpTopics() {
         '실행할 때 조건이 안 맞으면(금 부족 등) 그 턴은 <b>실패 → 대기</b>예요. 결과는 <b>기록</b> 창에서 봐요.'])}`, related: [] },
       { id: 'first', title: '첫 행동', keys: ['처음', '초보', '뭐부터'], body: `<p><b>세력 장수</b></p>${ul(['<b>내정</b>으로 머무는 성을 키워요. 금·군량 수입이 늘어요.', '<b>징병</b>으로 병사를 모아요.', '세력 상황을 보고 <b>방어 모드</b>로 성을 지키거나, <b>출진</b>으로 이웃 적 성을 공격해요.'])}
         <p class="dim">처음에는 머무는 성의 농업·상업을 살펴보세요. 병력이 부족하면 징병으로 모으고, 싸울 준비가 됐다면 이웃 성의 수비 상황을 확인한 뒤 출진하세요.${R.openProtect && seasonNow() >= R.openProtect.fromSeason ? ` 시즌 시작 ${R.openProtect.turns}턴 동안은 다른 세력 성을 공격할 수 없으니 공백지부터 노려 보세요.` : ''}</p>
-        <p><b>재야 장수</b></p>${ul([...(EM ? [`자유 거병 기간(처음 ${E.freeTurns}턴)이면 공백지에서 <b>바로 거병</b>해 새 세력을 세울 수 있어요 (금 ${fmt(E.freeGold)}).`] : []), '<b>의뢰</b>·<b>탐색</b>으로 금과 명성을 모아요.', '필요하면 <b>모병</b>으로 병사를 모아 약탈·거병을 노려요.'])}`, related: ['city.domestic', 'army.draft', 'battle.defense', 'ronin.quest'] },
+        <p><b>재야 장수</b></p>${ul([...(EM ? [`자유 거병 기간(처음 ${E.freeTurns}턴)이면 공백지에서 <b>바로 거병</b>해 새 세력을 세울 수 있어요 (금 ${fmt(E.freeGold)}).`] : []), '<b>의뢰</b>·<b>탐색</b>으로 금과 명성을 모아요.', `필요하면 <b>모병</b>으로 병사를 모아 ${R.raid.off ? '거병을' : '약탈·거병을'} 노려요.`])}`, related: ['city.domestic', 'army.draft', 'battle.defense', 'ronin.quest'] },
       { id: 'map', title: '지도 보기', keys: ['지도', '성 정보', '공백지', '색'], body: `${ul([
         '성 칸의 색은 그 성의 세력이에요. 색이 없는 칸은 <b>공백지</b>(주인 없는 땅), 회색은 <b>도적군</b>이 차지한 성이에요.',
         '성 이름 아래 ★ 수는 성 크기예요. 소성·중성·대도시·수도 순으로 커요.',
@@ -61,7 +61,7 @@ function helpTopics() {
         + `<p>행동마다 얻는 경험치와 능력치별 필요 경험치는 ${tbl('exp', '경험치표')}에서 볼 수 있어요.</p>`,
         detail: `<p><b>성장 보너스</b>: 시즌 ${CU.afterTurn}턴이 지나면, 명성 ${CU.minMerit} 이상 장수끼리 능력치 합(장비·보물 제외)을 비교해서 낮은 쪽이 경험치를 더 받아요.</p>`
           + table(['능력치 합 순위', '경험치'], CU.tiers.map(([p, m], i) => [`하위 ${i ? pct(CU.tiers[i - 1][0]) + '~' : ''}${pct(p)}%`, `×${m}`])), related: [] },
-      { id: 'fame', title: '명성', keys: ['명성', '공적', '명성표'], body: `<p>장수의 활동과 업적을 나타내는 점수예요. 명령을 하거나 싸우면 쌓이고, 하야·약탈 같은 일로 줄어요. ${tbl('merit', '명성표')}</p>`
+      { id: 'fame', title: '명성', keys: ['명성', '공적', '명성표'], body: `<p>장수의 활동과 업적을 나타내는 점수예요. 명령을 하거나 싸우면 쌓이고, ${R.raid.off ? '하야 같은' : '하야·약탈 같은'} 일로 줄어요. ${tbl('merit', '명성표')}</p>`
         + ul([`금 수입이 늘어요 (명성 ${fmt(Math.round(0.01 / R.meritIncome))}마다 +1%).`, `징병량이 늘어요 (명성 ${fmt(Math.round(1 / R.draftPerMerit))}마다 +1명${isFinite(R.draftMeritMax) ? `, 최대 ${fmt(R.draftMeritMax)}명` : ""}).`, EM ? `거병은 명성 ${fmt(RI.minMerit)} 이상이어야 해요 (자유 거병 기간은 조건 없음). ${link('faction.office', '관직')}도 명성에 따라 정해져요.` : `대도독은 명성 ${fmt(C.minMerit)}, 거병은 명성 ${fmt(RI.minMerit)} 이상이어야 해요.`, `한 턴에 얻는 명성은 최대 ${R.meritTurnMax}이에요 (정복 보상은 예외).`]), related: ['general.medal'] },
       { id: 'medal', title: '훈장', keys: ['훈장', '시즌 보상'], body: `<p>시즌이 끝날 때 세력과 상관없이 명성 상위 ${R.heroCount}명(<b>오호대장</b>)이 받아요.${seasonNow() >= R.underdogMedalFrom ? ` ${R.heroCount}명이 모두 통일 세력 소속이면, 다른 세력 소속 중 명성 1위 1명(<b>호적수</b>)도 받아요. 소속은 그 시즌에 가장 오래 몸담은 세력이에요.` : ''} 하나마다 다음 시즌부터 통솔·무력·지력 +${R.medalBonus}로 시작해요 (최대 +${R.medalBonusMax}).</p>`, related: ['extras.hall'] },
       { id: 'trait', title: '특성', keys: ['특성', '세력 특성', '특성 주머니', 'SSR'], body: `${ul([
@@ -80,7 +80,7 @@ function helpTopics() {
         '<b>군량</b>은 성마다 따로 있어요. 그 성에 머무는 우리 세력 장수들의 병사가 함께 먹어요.',
         `<b>재야</b>는 성 군량 대신 <b>개인 군량</b>을 써요. ${link('ronin.army', '재야 모병')}`]), related: [] },
       { id: 'gold', title: '금 수입', keys: ['금 수입', '수입', '상업'], body: `<p>${R.goldMonths.join('·')}월에 들어와요. 내가 있는 성의 상업과 우리 세력 평균 상업을 ${pct(R.goldFloor.own)}:${pct(R.goldFloor.avg)}로 섞어서 정해요.</p>`
-        + ul([`명성 ${fmt(Math.round(0.01 / R.meritIncome))}마다 +1%·세력 성 하나마다 +${Math.round(R.goldFloor.perCity * 1000) / 10}% (최대 +${pct(R.goldFloor.cityMax)}%)`, `대도독 +${pct(C.perkGold)}%·수도가 있는 세력 +${pct(CP.gold)}%`, `치안이 낮으면 줄고(${link('city.peace', '치안')}), 한 성에 장수가 정원보다 많으면 줄어요(${link('city.size', '성 크기')}).`, `최대 ${fmt(R.playerGoldMax)}까지 가질 수 있어요.`, '<b>재야는 정기 금 수입이 없어요.</b> 의뢰·탐색·약탈로 직접 벌어요.']),
+        + ul([`명성 ${fmt(Math.round(0.01 / R.meritIncome))}마다 +1%·세력 성 하나마다 +${Math.round(R.goldFloor.perCity * 1000) / 10}% (최대 +${pct(R.goldFloor.cityMax)}%)`, `대도독 +${pct(C.perkGold)}%·수도가 있는 세력 +${pct(CP.gold)}%`, `치안이 낮으면 줄고(${link('city.peace', '치안')}), 한 성에 장수가 정원보다 많으면 줄어요(${link('city.size', '성 크기')}).`, `최대 ${fmt(R.playerGoldMax)}까지 가질 수 있어요.`, `<b>재야는 정기 금 수입이 없어요.</b> ${R.raid.off ? '의뢰·탐색' : '의뢰·탐색·약탈'}로 직접 벌어요.`]),
         detail: R.lateGold ? `<p><b>중도 참가 지원금</b>: 시즌 도중에 이번 시즌 첫 장수를 만들면, 시즌이 시작한 뒤 ${R.lateGold.perTurns}턴마다 금 ${R.lateGold.gold}씩 쳐서 받고 시작해요 (최대 ${fmt(R.lateGold.max)}).</p>` : '', related: [] },
       { id: 'spend', title: '금 쓰는 곳', keys: ['지출', '비용'], body: table(['쓰는 곳', '금'], [
         ['징병', `${R.myGoldCost.draft} (정예 병종 ${fmt(T2.gold)})`], ['승급', `1,000명당 ${T2.upPer1000}`],
@@ -160,8 +160,8 @@ function helpTopics() {
         + '<p>정예 병종은 상위 호환이 아니라, 금을 더 쓰는 대신 특기가 붙은 병종이에요.</p>',
         // 정예 효과의 적용 범위 (2026-11-25 전투 코드 rules.js attackPower·defensePower·fightRounds와 대조). 이름·수치는 UNIT_TYPES에서 읽는다 (효과 종류 dmgCut·dmgUp·charge·scheme로 문장을 고른다)
         detail: ul(elite.map(t => { const u = UNIT_TYPES[t], head = `<b>${u.desc}</b>(${t})`;
-          if (u.dmgCut && u.dmgUp) return `${head}: 서로 맞붙는 보통 합(공성·수비·야전·약탈 교전)에서 주고받는 병력 피해에만 붙어요. 단기접전·책략·돌격·벽력거 사격, 성벽을 공격하거나 깎을 때, 도적·포위·굶주림으로 잃는 병력에는 붙지 않아요.`; // 중기병 (2026-12-05)
-          if (u.dmgCut) return `${head}: 서로 맞붙는 보통 합(공성·수비·야전·약탈 교전)에서 받는 병력 피해에만 붙어요. 단기접전·책략·돌격·벽력거 사격, 성벽을 공격할 때 잃는 병력, 도적·포위·굶주림으로 잃는 병력에는 붙지 않아요.`;
+          if (u.dmgCut && u.dmgUp) return `${head}: 서로 맞붙는 보통 합(공성·수비·야전${R.raid.off ? '' : '·약탈 교전'})에서 주고받는 병력 피해에만 붙어요. 단기접전·책략·돌격·벽력거 사격, 성벽을 공격하거나 깎을 때, 도적·포위·굶주림으로 잃는 병력에는 붙지 않아요.`; // 중기병 (2026-12-05)
+          if (u.dmgCut) return `${head}: 서로 맞붙는 보통 합(공성·수비·야전${R.raid.off ? '' : '·약탈 교전'})에서 받는 병력 피해에만 붙어요. 단기접전·책략·돌격·벽력거 사격, 성벽을 공격할 때 잃는 병력, 도적·포위·굶주림으로 잃는 병력에는 붙지 않아요.`;
           if (u.dmgUp) return `${head}: 보통 합에서 주는 병력 피해에만 붙어요. 단기접전·책략·돌격·벽력거 사격, 성벽(방어) 깎기에는 붙지 않아요.`;
           if (u.charge || u.chargeDmg) return `${head}: 돌격에만 붙어요. 무력이 돌격 조건(${R.charge.minWar})에 못 미치면 효과가 없어요.`;
           if (u.scheme || u.schemeDmg) return `${head}: 책략에만 붙어요. 지력이 책략 조건(${R.scheme.minInt})에 못 미치면 효과가 없어요.`;
@@ -190,13 +190,13 @@ function helpTopics() {
         `우리 땅으로 이어진 ${R.moveRange}칸 안의 <b>우리 성</b>으로 옮겨요. 금·군량 없이 1턴을 쓰고 명성 +${R.merit.move}.`,
         '적 성이나 공백지를 지나서는 갈 수 없어요. 병력은 그대로 데려가요.']),
         detail: ul(['옮겨 간 성에 방어 모드 장수가 이미 가득이면 내 방어 모드는 꺼져요.', '특성에 따라 더 멀리 가거나, 우리 땅이 끊겨도 갈 수 있어요.', `재야는 누구 땅이든 ${RN.moveRange}칸까지 이동해요.`]), related: ['battle.march', 'ronin.basic'] },
-      { id: 'march', title: '출진', keys: ['출진', '공격', '먼 길', '쿨타임', '시즌 시작 보호', '토벌'], body: ul([
+      { id: 'march', title: '출진', keys: ['출진', '공격', '먼 길', '쿨타임', '시즌 시작 보호'], body: ul([
         `이웃 성을 공격해요. 금 = 병력 1,000명당 ${R.attackGold.per1000}, 군량 = 병력의 ${pct(R.marchFoodRate)}% (출발한 성에서${R.statV1.leaMarchFood ? ', 통솔이 높으면 덜 써요' : ''}).`,
         `출진하면 ${R.attackCooldown}턴 뒤에 다시 출진할 수 있어요 (예약 칸도 막혀요).`,
         `<b>먼 길</b>(출진 창에 "(먼 길)"이 붙은 성)로 공격하면 금·군량 ×${R.farMarch.mult}.`,
         ...(seasonNow() >= (R.farMarch.twoTurnFrom || 99) ? ['먼 길 출진은 <b>2턴</b>: 첫 턴에 출발하고(다음 칸은 행군 칸으로 잠김), 다음 턴에 도착해 싸워요. 행군 중엔 원래 성 수비에 끼지 않고, 상대 세력은 진군을 미리 알아요. 성을 못 빼앗으면 그 턴에 바로 돌아와요.', `먼 길 쿨타임: 1 먼 길 출진 → 2 행군(전투) → 3 출진 불가 → 4 출진 가능.`] : []),
         '공백지는 싸우지 않고 들어가요. 동맹 세력의 성은 공격할 수 없어요.',
-        ...(seasonNow() >= R.raid.fromSeason ? [`<b>토벌</b>: 내가 머무는 우리 성을 ${R.raid.suppress.window}턴 안에 약탈한 재야 부대가 아직 그 성에 있으면, 출진 창에서 그 부대를 골라 칠 수 있어요 (부대마다 선택지가 생겨요). 성벽 없이 ${R.raid.suppress.rounds}합 · 금·군량 절반 · 쿨타임은 출진과 같아요. 재야 부대를 <b>전멸</b>시키면 토벌돼서, 그 재야는 명성 -${R.raid.suppress.meritLoss} · ${R.raid.suppress.ban}턴 동안 모병·약탈을 할 수 없어요.`] : []), // 토벌 (2026-12-14 기획자)
+        ...(!R.raid.off && seasonNow() >= R.raid.fromSeason ? [`<b>토벌</b>: 내가 머무는 우리 성을 ${R.raid.suppress.window}턴 안에 약탈한 재야 부대가 아직 그 성에 있으면, 출진 창에서 그 부대를 골라 칠 수 있어요 (부대마다 선택지가 생겨요). 성벽 없이 ${R.raid.suppress.rounds}합 · 금·군량 절반 · 쿨타임은 출진과 같아요. 재야 부대를 <b>전멸</b>시키면 토벌돼서, 그 재야는 명성 -${R.raid.suppress.meritLoss} · ${R.raid.suppress.ban}턴 동안 모병·약탈을 할 수 없어요.`] : []), // 토벌 (2026-12-14 기획자)
         `<b>시즌 시작 보호</b>: 시즌이 시작되고 ${R.openProtect.turns}턴 동안은 다른 세력의 성을 공격할 수 없어요 (공백지·도적군 성은 돼요).`]), related: [] },
       { id: 'field', title: '야전', keys: ['야전', '맞출진'], body: ul([
         '같은 턴에 두 성이 <b>서로를 향해 출진</b>하면 들판에서 먼저 1:1로 맞붙어요 (예약 순서대로).',
@@ -271,9 +271,9 @@ function helpTopics() {
         '멸망시킨 세력의 장수 모두 명성·금·경험치 보상을 받아요. 망한 세력 장수가 많을수록 크고, 우리 세력 인원이 많을수록 줄어요.',
         EM ? `세력이 둘 이상 생긴 뒤 하나만 남고, 그 세력이 지도 전체 성의 절반(올림) 이상을 가지면 <b>천하통일</b>로 시즌이 끝나요. 하나만 남아도 절반이 안 되면 계속 넓혀야 해요. 통일되면 남은 도적군 성과 재야는 통일 세력으로 흡수돼요.` : '세력이 하나만 남으면 <b>천하통일</b>로 시즌이 끝나요. 남은 도적군 성은 저절로 흡수돼요.']), related: ['general.medal'] },
     ] },
-    { id: 'ronin', icon: '🏴', title: '재야 생활', blurb: '의뢰·모병·약탈·거병', subs: [
+    { id: 'ronin', icon: '🏴', title: '재야 생활', blurb: R.raid.off ? '의뢰·모병·거병' : '의뢰·모병·약탈·거병', subs: [
       { id: 'basic', title: '재야의 기본', keys: ['재야', '재야 채팅'], body: `<p>재야는 세력에 들지 않고 혼자 살아가는 <b>독립된 플레이</b>예요. ${EM ? '공백지를 골라 재야로 시작할 수 있고, ' : ''}하야·해고·멸망하면 그 성에 재야로 남아요.</p>`
-        + ul([`누구 땅이든 ${RN.moveRange}칸까지 이동해요.`, '<b>정기 금 수입이 없어요.</b> 의뢰·탐색·약탈로 직접 벌어요.', '재야끼리는 <b>재야 채팅</b>을 써요.', '재야 명령은 따로 있어요: 이동·탐색·수련·의뢰·모병·군량 구매·약탈·거병·임관.']), related: ['ronin.join'] },
+        + ul([`누구 땅이든 ${RN.moveRange}칸까지 이동해요.`, `<b>정기 금 수입이 없어요.</b> ${R.raid.off ? '의뢰·탐색' : '의뢰·탐색·약탈'}로 직접 벌어요.`, '재야끼리는 <b>재야 채팅</b>을 써요.', `재야 명령은 따로 있어요: 이동·탐색·수련·의뢰·모병·군량 구매·${R.raid.off ? '' : '약탈·'}거병·임관.`]), related: ['ronin.join'] },
       { id: 'quest', title: '탐색과 의뢰', keys: ['재야 탐색', '의뢰', '현인', '주민 돕기'], body: ul([
         `<b>탐색</b>: 금 ${R.myGoldCost.explore}. 금·현인(경험치)·주민 돕기(명성)·의병·장비·특성 주머니·보물을 찾거나 도적을 만나요. ${tbl('explore-ronin', '재야 확률표')}`,
         `<b>의뢰</b>: 즉시 실행의 [의뢰]에서 머무는 성의 의뢰 ${R.quest.cards}장 중 하나를 골라 맡아요. 맡기·포기는 턴을 쓰지 않아요. 의뢰판은 ${R.quest.period}개월마다 바뀌고, 한 번에 하나만 맡아요. 포기하면 명성 -${R.quest.dropFame}, 기한이 지나면 벌칙 없이 사라져요. 의뢰를 끝낸 턴에는 새 의뢰를 맡을 수 없어요.`,
@@ -283,9 +283,10 @@ function helpTopics() {
         `<b>모병</b>: 금 ${R.myGoldCost.draft}, 세력 장수 징병의 ${pct(RAr.draftRate)}%만 모여요. 기본 병종만, 성 치안은 깎지 않아요.`,
         `재야 병사는 <b>개인 군량</b>을 먹어요 (최대 ${fmt(RAr.foodMax)}). 수확 달(${R.harvestMonths.join('·')}월)마다 ${RAr.foodBase} + 통솔 × ${RAr.foodPerLea}이 들어오고, 군량 구매도 개인 군량으로 들어와요.`,
         `모자라면 그달 병력의 ${pct(R.starveLoss)}%가 흩어져요. 재야가 될 때 개인 군량 ${RAr.startFood}로 시작해요.`]), related: [] },
+      ...(R.raid.off ? [] : [ // 2026-12-18 기획자: 약탈 삭제
       { id: 'raid', title: '약탈', keys: ['약탈', '토벌'], body: `<p>머무는 성에서 금과 군량을 빼앗아요. <b>성은 차지하지 않아요.</b></p>`
         + ul([`병력 ${fmt(RA.minTroops)}명 이상. <b>시도할 때마다 명성 -${RA.merit}</b>.`, `얻는 것: 금 ≈ 그 성 상업 × ${RA.gold}, 군량 ≈ 농업 × ${RA.food} (개인 군량 빈자리까지).`, `지키는 부대가 있으면 ${pct(RA.fightChance)}% 확률로 ${RA.rounds}합을 싸워요. <b>전멸하면 실패</b>.`, ...(RA.suppress ? [`<b>토벌</b>: 약탈한 뒤 ${RA.suppress.window}턴 안에 그 성에 남아 있으면, 그 성의 세력 장수가 출진해 쳐들어올 수 있어요 (성벽 없이 ${RA.suppress.rounds}합). 부대가 <b>전멸하면 토벌당해 명성 -${RA.suppress.meritLoss}</b>, ${RA.suppress.ban}턴 동안 모병·약탈을 할 수 없어요.`] : [])]), // 토벌 (2026-12-14 기획자)
-        detail: ul([`얻는 양은 ±${pct(RA.spread)}% 오르내려요. 약탈 창에 예상 범위가 나와요.`, `같은 성은 ${RA.cityWait}턴에 한 번만 털 수 있어요.`, `털린 성: 농업·상업 -${pct(RA.dmg[0])}~${pct(RA.dmg[1])}%, 치안 -${RA.peace[0]}~${RA.peace[1]}. 그 세력 장수들에게 알려져요.`, '지키는 쪽은 방어 모드 장수 중 병력이 가장 많은 장수, 없으면 수비대예요. 성벽 효과는 없어요.']), related: [] },
+        detail: ul([`얻는 양은 ±${pct(RA.spread)}% 오르내려요. 약탈 창에 예상 범위가 나와요.`, `같은 성은 ${RA.cityWait}턴에 한 번만 털 수 있어요.`, `털린 성: 농업·상업 -${pct(RA.dmg[0])}~${pct(RA.dmg[1])}%, 치안 -${RA.peace[0]}~${RA.peace[1]}. 그 세력 장수들에게 알려져요.`, '지키는 쪽은 방어 모드 장수 중 병력이 가장 많은 장수, 없으면 수비대예요. 성벽 효과는 없어요.']), related: [] }]),
       { id: 'rise', title: '거병', keys: ['거병', '건국', '새 세력'], body: `<p><b>공백지</b>나 <b>도적군 성</b>에서 새 세력을 세우고 ${CTga} 돼요.</p>`
         + (EM ? `<p><b>자유 거병 기간</b> (처음 ${E.freeTurns}턴, ${dateText(E.freeTurns)} 전까지): 명성·병력·군량 조건 없이 <b>공백지</b>에서 금 ${fmt(E.freeGold)}만 내고 <b>바로</b> 거병해요 (턴을 쓰지 않아요, 먼저 누른 사람이 그 성을 가져요). 재야 이동을 예약할 때 마지막 칸에서 <b>도착하면 거병</b>을 고를 수도 있어요. 이렇게 세운 세력은 ${E.freeProtect}턴 동안 다른 세력을 공격하지도, 공격받지도 않아요 (공백지·도적군 성으로는 출진할 수 있어요). 그 뒤로는 아래 조건대로 거병해요.</p>` : '')
         + table(['조건', ''], [['명성', `${fmt(RI.minMerit)} 이상`], ['병력', `${fmt(RI.minTroops)}명 이상`], ['금', `${fmt(RI.gold)} (시도할 때 내요)`], ['군량', `병력 × ${RI.foodRate} (개인 군량에서, 시도할 때 써요)`], ['하야 대기', '끝나야 해요'], ['횟수', `한 시즌에 성공 ${riseMax}번까지${EM ? ' (멸망한 세력도 셈)' : ''} (남은 횟수는 거병 창에)`], ...(EM ? [['장수마다', '한 시즌에 한 번만 (세력이 망하거나 쫓겨나도 다시 못 해요)']] : [])])
