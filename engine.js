@@ -2483,7 +2483,7 @@ function questRng(...parts) {
 // 성 cid의 지금 의뢰판: [{ i, k, to?, foe?, foeName?, region?, hide? }]. hide(수색 목표 성)는 서버만 쓴다
 function questBoard(cid, period = questPeriod()) {
   if (!S.questSeed || !cityById(cid)) return [];
-  const R = RULES.quest, rnd = questRng(S.questSeed, S.season || 1, cid, period), pick = a => a[Math.floor(rnd() * a.length)];
+  const R = RULES.quest, rr = questRerollOf(cid), rnd = questRng(S.questSeed, S.season || 1, cid, period, ...(rr ? [rr] : [])), pick = a => a[Math.floor(rnd() * a.length)];
   const kinds = Object.keys(R.kinds), list = [];
   while (list.length < R.cards && kinds.length) {
     const k = kinds.splice(Math.floor(rnd() * kinds.length), 1)[0], Q = R.kinds[k], card = { i: list.length, k };
@@ -2494,7 +2494,9 @@ function questBoard(cid, period = questPeriod()) {
   }
   return list;
 }
-const questKey = (cid, i, period = questPeriod()) => `${cid}:${period}:${i}`;
+// 관리자 의뢰 새로고침 (2026-12-17 기획자, 시험용): 성마다 횟수를 더해 그 성 의뢰판만 바꾼다. 맡았던 기록도 새 판으로 따로
+const questRerollOf = cid => (S.questReroll || {})[cid] || 0;
+const questKey = (cid, i, period = questPeriod()) => `${cid}:${period}:${questRerollOf(cid) ? questRerollOf(cid) + ':' : ''}${i}`;
 // 상단 호위 성공률 (%)
 const questRate = (g, Q) => Q.rate ? Math.max(Q.rate.min, Math.min(Q.rate.max, effStats(g)[Q.stat] + Q.rate.plus)) : 100;
 // 의뢰를 맡을 수 없는 이유 ('' = 됨)
