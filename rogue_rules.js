@@ -13,7 +13,7 @@ const REGEN = 40; // 이기면 체력 40 회복 (최대 체력은 넘지 않음)
 // spr: 전용 그림 (lab/img/<spr>0~4.png, 없으면 기본 빨간 장수). m: 상대 강화 (아래 강화와 같은 이름). 예: hpMax 체력 최대치, typeDmg 종류별 피해 +, dodgeP 회피 뽑힐 확률 +%p
 const STAGES = [ // 2026-11-17 기획자: 체력 장합부터 110·110·120·125·130, 특징 바꿈
   { name: '무안국', war: 78, m: {}, note: '' },
-  { name: '엄안', war: 83, m: { typeDmg: { def: 3 } }, note: '역습 피해 +3' }, // 2026-11-17 기획자
+  { name: '엄안', war: 83, m: { typeDmg: { def: 3 } }, note: '견제 피해 +3' }, // 2026-11-17 기획자
   { name: '능통', war: 87, m: { typeDmg: { tec: 5 } }, note: '강타 피해 +5' }, // 2026-11-17 기획자: +3 → +5
   { name: '장합', war: 90, m: { hpMax: 110, killDmg: 5 }, note: '필살 피해 +5' },
   { name: '황충', war: 93, m: { hpMax: 110, dodgeP: 4 }, note: '회피를 잘 뽑음' },
@@ -23,7 +23,7 @@ const STAGES = [ // 2026-11-17 기획자: 체력 장합부터 110·110·120·125
 ];
 
 // ===== 강화 =====
-// tier: N(흰) R(파랑) SR(금) SSR(보라). once: 한 번만 고를 수 있음. type: 'any'면 보여 줄 때 속공·강타·역습 중 하나를 정한다
+// tier: N(흰) R(파랑) SR(금) SSR(보라). once: 한 번만 고를 수 있음. type: 'any'면 보여 줄 때 속공·강타·견제 중 하나를 정한다
 const TIER_P = { N: 51, R: 32, SR: 13, SSR: 4 }; // 한 칸마다 등급 확률 (%). 2026-11-18 기획자: SSR 5 → 4 (빠진 1은 N에). 2026-11-17 기획자 엑셀 2차 50·32·13·5 (그 전 45·35·15·5, 처음 55·30·12·3)
 const SURE_SR = [3, 6]; // 이 단계를 이기면 세 칸 중 한 칸은 SR 이상
 const TIER_ORDER = ['N', 'R', 'SR', 'SSR'];
@@ -36,7 +36,7 @@ const BOONS = [
   { id: 'early', tier: 'N', name: '기선 제압', desc: '1~3합에 이기면 피해 +5', once: true, fx: m => { m.earlyDmg += 5; } }, // 2026-11-17 기획자 추가, 중복 불가
   { id: 'atk2', tier: 'N', name: '속공 단련', desc: '⚡속공으로 이기면 피해 +3', fx: m => { m.typeDmg.atk += 3; } },
   { id: 'tec2', tier: 'N', name: '강타 단련', desc: '💪강타로 이기면 피해 +3', fx: m => { m.typeDmg.tec += 3; } },
-  { id: 'def2', tier: 'N', name: '역습 단련', desc: '🔄역습으로 이기면 피해 +3', fx: m => { m.typeDmg.def += 3; } },
+  { id: 'def2', tier: 'N', name: '견제 단련', desc: '🗡견제로 이기면 피해 +3', fx: m => { m.typeDmg.def += 3; } },
   { id: 'war6', tier: 'R', name: '무력 상승(중)', desc: '무력 +4', fx: m => { m.war += 4; } },
   { id: 'kill6', tier: 'R', name: '약점 포착', desc: '💥필살 피해 +5', fx: m => { m.killDmg += 5; } },
   { id: 'regen', tier: 'R', name: '회복력', desc: '판 사이 회복 +5', fx: m => { m.regen += 5; } }, // 2026-11-17 기획자: 5로 확정 (10 했다가 되돌림)
@@ -71,7 +71,7 @@ function enemyMods(s) { return newMods({ war: s.war, hpMax: s.m.hpMax ?? 100, sh
 // 일반 카드를 모두 이기고 상대 체력 -20 · 내 체력 +20 (항상 고정, 최대 체력은 넘지 않음). 필살과는 비기고, 회피에는 막힌다
 const MAGIC_P = 5, MAGIC_DMG = 15, MAGIC_HEAL = 15; // 2026-11-17 기획자: 피해·회복 20 → 15
 T.magic = { name: '요술', ic: '🔮' };
-if (!SPECIAL.includes('magic')) SPECIAL.push('magic'); // 흰(특수) 카드로 다룬다: 손패 칸 차지, 특수 카드 제한(3장·같은 종류 2장)에 들어감
+if (!SPECIAL.includes('magic')) SPECIAL.push('magic'); // 흰(특수) 카드로 다룬다: 손패 칸 차지, 특수 카드 제한(종류마다 1장, 2026-12-17)에 들어감
 if (typeof ORDER !== 'undefined' && !ORDER.includes('magic')) ORDER.push('magic');
 const actTextR = a => a.k === 'card' ? actText(a) : `${T[a.k].ic}${T[a.k].name}`; // 기록창 글 (요술 포함) // 손패 정렬: 맨 끝 (브라우저에서만 보임)
 
@@ -83,12 +83,13 @@ function drawCardR(f, block = []) {
   const sz = [...SIZE_P];
   if (m.bigP) { let take = Math.min(m.bigP, sz[0] + sz[1]); sz[2] += take; const half = take / 2, a = Math.min(sz[0], half), b = Math.min(sz[1], take - a); sz[0] -= a; sz[1] -= b; if (a + b < take) sz[0] -= Math.min(sz[0], take - a - b); }
   // 필살 단련·회피 단련 (2026-11-17 기획자): 그 카드는 정확히 +%p, 늘어난 만큼 일반 카드 9종에서 똑같이 나눠 뺀다 (0 밑으로는 안 감)
-  // 요술 (2026-11-17 기획자: 가장 위 판정이라) 5%는 다른 카드 11종(일반 9 + 필살 + 회피)에서 똑같이 뺀다
-  const mCut = m.magic ? MAGIC_P / 11 : 0;
+  // 요술 (2026-11-17 기획자: 가장 위 판정이라) 5%는 다른 카드 12종(일반 9 + 필살 + 회피 + 역공, 2026-12-17)에서 똑같이 뺀다
+  const mCut = m.magic ? MAGIC_P / 12 : 0;
   const spAdd = (m.killP || 0) + (m.dodgeP || 0), cut = spAdd / 9 + mCut;
   for (const t of TYPES) sz.forEach((p, s) => pool.push([{ t, s }, Math.max(0, p - cut)]));
   if (!block.includes('kill')) pool.push([{ t: 'kill' }, Math.max(0, KILL_P + m.killP - mCut)]);
   if (!block.includes('dodge')) pool.push([{ t: 'dodge' }, Math.max(0, DODGE_P + m.dodgeP - mCut)]);
+  if (!block.includes('counter')) pool.push([{ t: 'counter' }, Math.max(0, COUNTER_P - mCut)]); // 역공 (2026-12-17 기획자, 대회와 같은 규칙)
   if (m.magic && !block.includes('magic')) pool.push([{ t: 'magic' }, MAGIC_P]);
   let r = Math.random() * pool.reduce((a, x) => a + x[1], 0);
   for (const [c, p] of pool) { r -= p; if (r < 0) return { ...c }; }
@@ -112,11 +113,12 @@ function judgeR(a, b, fa, fb, round) {
     const mi = a.k === 'magic' ? 0 : 1, other = mi === 0 ? b : a;
     if (other.k === 'dodge') return { win: null, dmg: 0, how: 'dodged', dodger: 1 - mi }; // 회피에 막힘
     if (other.k === 'kill') return { win: null, dmg: 0, how: 'tie' }; // 필살과 비김
-    return { win: mi, dmg: MAGIC_DMG, how: 'magic' }; // 일반 카드는 모두 이김
+    return { win: mi, dmg: MAGIC_DMG, how: 'magic' }; // 일반 카드·역공은 모두 이김 (역공은 일반 카드에만 통한다, 2026-12-17)
   }
   const j = judge(a, b, fa, fb); // 승패·방식은 원래 규칙 그대로, 피해만 다시 계산
   if (j.win === null) return j;
   const f = j.win === 0 ? fa : fb, o = j.win === 0 ? fb : fa, act = j.win === 0 ? a : b;
+  if (j.how === 'counter') { const c = (j.win === 0 ? b : a).c; j.dmg = Math.max(1, Math.round(dmgOf(o, f, 'card', c.t, c.s, round) * COUNTER_RATE)); return j; } // 역공: 내가 받을 피해(강화·철갑 반영)의 50%
   j.dmg = j.how === 'kill' ? dmgOf(f, o, 'kill', null, null, round) : dmgOf(f, o, 'card', act.c.t, act.c.s, round);
   return j;
 }
@@ -166,8 +168,10 @@ function readAct(me, op) {
   const ik = me.hand.findIndex(c => c.t === 'kill'), id = me.hand.findIndex(c => c.t === 'dodge');
   if (ik >= 0 && (Math.random() < 0.35 || op.hp <= (KILL_DMG + me.m.killDmg) * me.m.killMul * mult(me.war, op.war))) return { k: 'kill', i: ik };
   if (id >= 0 && (Math.random() < 0.25 || me.hp <= 30)) return { k: 'dodge', i: id };
+  const ic = me.hand.findIndex(c => c.t === 'counter');
+  if (ic >= 0 && op.hand.filter(isSp).length === 0 && Math.random() < 0.4) return { k: 'counter', i: ic }; // 상대 손에 흰 카드가 없으면 역공 (2026-12-17)
   const n = me.hand.map((c, i) => [c, i]).filter(([c]) => !isSp(c));
-  if (!n.length) return actOf(me, ik >= 0 ? ik : id);
+  if (!n.length) return actOf(me, [ik, id, ic, im].find(x => x >= 0));
   const cnt = { atk: 0, tec: 0, def: 0 }; op.hand.forEach(c => { if (!isSp(c)) cnt[c.t]++; });
   const tot = cnt.atk + cnt.tec + cnt.def || 1;
   // 내 카드마다 기대 점수: 이길 확률 × 피해 - 질 확률 × 상대 평균 피해
