@@ -21,13 +21,18 @@ function helpTopics() {
   const myG = typeof me === 'function' && typeof S !== 'undefined' && S ? me() : null; // 세계를 아직 못 받았으면(첫 화면) 내 장수 없음 (2026-11-29: 일반 계정이 첫 화면에서 도움말을 열면 오류)
   const siegePriceText = t => { const base = SIEGE[t].price, mine = myG ? siegePrice(myG, t) : base; return fmt(base) + (mine !== base ? ` <span class="dim small">(내 구매가 ${fmt(mine)})</span>` : ''); };
   const quest = `금 +${RN.quest[0]}~${RN.quest[1]}${RN.questFame ? `·명성 +${RN.questFame}` : ''}`;
+  // 시즌 10 빈 땅 시작 (2026-12-17): 시즌이 열리면 emptyMode(). 열기 전에도 관리자가 미리 보게, 통일 뒤 올려 둔 지도에 세력이 없으면 같은 글로
+  const EM = emptyMode() || !!(typeof S !== 'undefined' && S && S.unified && S.nextMap && !(S.nextMap.factions || []).length);
+  const E = R.empty, CT = EM ? '군주' : '대도독', CTga = EM ? '군주가' : '대도독이', JC = EM ? JOIN_CAP_EMPTY : JOIN_CAP_BASE, riseMax = EM ? E.riseMax : RI.max;
+  const OF = R.office10, ofxText = fx => [fx.lea && `통솔 +${fx.lea}`, fx.war && `무력 +${fx.war}`, fx.int && `지력 +${fx.int}`, fx.troops && `병력 상한 +${fmt(fx.troops)}`].filter(Boolean).join(' · ');
+  const jcText = JC.steps.map((x, i) => `${i ? `${JC.steps[i - 1].turns + 1}~` : '처음 '}${x.turns}턴${EM ? `(${Math.ceil((x.turns + 1) / 12)}년째까지)` : ''}은 전체 장수의 ${pct(x.rate)}% 이상`).join(', ');
   return [
     { id: 'start', icon: '🎯', title: '처음 시작하기', blurb: '목표·첫 행동·예약', subs: [
-      { id: 'goal', title: '게임 목표', keys: ['천하통일', '목표'], body: `<p>장수 한 명을 키우며 여러 유저와 함께 하는 턴제 전략 게임이에요. 다른 세력이 모두 멸망하고 우리 세력만 남으면 <b>천하통일</b>로 시즌이 끝나요. 공백지는 모두 차지하지 않아도 돼요.</p>
+      { id: 'goal', title: '게임 목표', keys: ['천하통일', '목표'], body: `<p>장수 한 명을 키우며 여러 유저와 함께 하는 턴제 전략 게임이에요. ${EM ? `이번 시즌은 <b>모든 성이 공백지</b>인 빈 땅에서 시작해요. 세력이 둘 이상 생긴 뒤 다른 세력이 모두 멸망하고, 남은 우리 세력이 <b>지도 전체 성의 절반(올림) 이상</b>을 가지면 <b>천하통일</b>로 시즌이 끝나요.` : '다른 세력이 모두 멸망하고 우리 세력만 남으면 <b>천하통일</b>로 시즌이 끝나요. 공백지는 모두 차지하지 않아도 돼요.'}</p>
         <p>세력에 들어가 통일을 돕는 길도 있고, 세력 밖의 <b>재야</b>로 독립해서 살아가는 길도 있어요.</p>`, related: ['faction.unify', 'ronin.basic'] },
       { id: 'create', title: '장수 만들기', keys: ['능력치', '주사위', '생성', '금낭'], body: `<p>이름·얼굴을 정하고 <b>통솔·무력·지력</b>을 굴려요 (한 항목 ${ROLL.min}~${ROLL.max}, 합 ${ROLL.total}). 그다음 장수 <b>특성</b>을 3장 중에서 하나 골라요.</p>
         ${ul(['<b>세 능력치 모두 전투에 쓰여요.</b> 통솔은 보병, 무력은 기병, 지력은 궁병 계열의 힘이에요. 주력 능력치에 맞는 병종을 고르세요.', '전투 밖에서는 통솔은 징병·치안, 무력은 축성, 지력은 농업·상업·계략에 쓰여요.', '셋의 평균이 높을수록 거느릴 수 있는 병력이 많아요.'])}`, related: ['general.stats', 'general.trait'] },
-      { id: 'join', title: '세력 고르기와 재야', keys: ['임관', '세력 선택', '재야'], body: `<p>장수를 만들면 들어갈 <b>세력</b>을 골라 임관해요. 처음 ${R.joinCap.steps[R.joinCap.steps.length - 1].turns}턴 동안은 장수가 너무 많이 모인 세력은 고를 수 없어요.</p>
+      { id: 'join', title: '세력 고르기와 재야', keys: ['임관', '세력 선택', '재야'], body: `${EM ? `<p>장수를 만든 뒤 지도에서 시작할 곳을 골라요. <b>공백지</b>를 고르면 <b>재야</b>로 시작하고, 세력의 성을 고르면 그 세력에 임관해서 시작해요.</p><p>처음 ${E.freeTurns}턴(${Math.ceil(E.freeTurns / 12)}년)은 <b>자유 거병 기간</b>이에요. 재야는 공백지에서 조건 없이 바로 거병해 ${CTga} 될 수 있어요. ${link('ronin.rise', '거병')}</p>` : ''}<p>${EM ? '세력 성을 골라 임관할 때' : '장수를 만들면 들어갈 <b>세력</b>을 골라 임관해요.'} 처음 ${JC.steps[JC.steps.length - 1].turns}턴 동안은 장수가 너무 많이 모인 세력은 고를 수 없어요.</p>
         <p>세력을 떠나면(하야) <b>재야</b>가 돼요. 재야는 세력 없이 의뢰·약탈·거병으로 살아가는 독립된 길이에요.</p>`, related: ['faction.join', 'ronin.basic'] },
       { id: 'turn', title: '턴과 명령 예약', keys: ['턴', '예약', '예약표', '시간', '밤'], body: `${ul([
         `<b>1턴은 게임 속 1달</b>이에요.`,
@@ -37,7 +42,7 @@ function helpTopics() {
         '실행할 때 조건이 안 맞으면(금 부족 등) 그 턴은 <b>실패 → 대기</b>예요. 결과는 <b>기록</b> 창에서 봐요.'])}`, related: [] },
       { id: 'first', title: '첫 행동', keys: ['처음', '초보', '뭐부터'], body: `<p><b>세력 장수</b></p>${ul(['<b>내정</b>으로 머무는 성을 키워요. 금·군량 수입이 늘어요.', '<b>징병</b>으로 병사를 모아요.', '세력 상황을 보고 <b>방어 모드</b>로 성을 지키거나, <b>출진</b>으로 이웃 적 성을 공격해요.'])}
         <p class="dim">처음에는 머무는 성의 농업·상업을 살펴보세요. 병력이 부족하면 징병으로 모으고, 싸울 준비가 됐다면 이웃 성의 수비 상황을 확인한 뒤 출진하세요.${R.openProtect && seasonNow() >= R.openProtect.fromSeason ? ` 시즌 시작 ${R.openProtect.turns}턴 동안은 다른 세력 성을 공격할 수 없으니 공백지부터 노려 보세요.` : ''}</p>
-        <p><b>재야 장수</b></p>${ul(['<b>의뢰</b>·<b>탐색</b>으로 금과 명성을 모아요.', '필요하면 <b>모병</b>으로 병사를 모아 약탈·거병을 노려요.'])}`, related: ['city.domestic', 'army.draft', 'battle.defense', 'ronin.quest'] },
+        <p><b>재야 장수</b></p>${ul([...(EM ? [`자유 거병 기간(처음 ${E.freeTurns}턴)이면 공백지에서 <b>바로 거병</b>해 새 세력을 세울 수 있어요 (금 ${fmt(E.freeGold)}).`] : []), '<b>의뢰</b>·<b>탐색</b>으로 금과 명성을 모아요.', '필요하면 <b>모병</b>으로 병사를 모아 약탈·거병을 노려요.'])}`, related: ['city.domestic', 'army.draft', 'battle.defense', 'ronin.quest'] },
       { id: 'map', title: '지도 보기', keys: ['지도', '성 정보', '공백지', '색'], body: `${ul([
         '성 칸의 색은 그 성의 세력이에요. 색이 없는 칸은 <b>공백지</b>(주인 없는 땅), 회색은 <b>도적군</b>이 차지한 성이에요.',
         '성 이름 아래 ★ 수는 성 크기예요. 소성·중성·대도시·수도 순으로 커요.',
@@ -58,7 +63,7 @@ function helpTopics() {
         detail: `<p><b>성장 보너스</b>: 시즌 ${CU.afterTurn}턴이 지나면, 명성 ${CU.minMerit} 이상 장수끼리 능력치 합(장비·보물 제외)을 비교해서 낮은 쪽이 경험치를 더 받아요.</p>`
           + table(['능력치 합 순위', '경험치'], CU.tiers.map(([p, m], i) => [`하위 ${i ? pct(CU.tiers[i - 1][0]) + '~' : ''}${pct(p)}%`, `×${m}`])), related: [] },
       { id: 'fame', title: '명성', keys: ['명성', '공적', '명성표'], body: `<p>장수의 활동과 업적을 나타내는 점수예요. 명령을 하거나 싸우면 쌓이고, 하야·약탈 같은 일로 줄어요. ${tbl('merit', '명성표')}</p>`
-        + ul([`금 수입이 늘어요 (명성 ${fmt(Math.round(0.01 / R.meritIncome))}마다 +1%).`, `징병량이 늘어요 (명성 ${fmt(Math.round(1 / R.draftPerMerit))}마다 +1명${isFinite(R.draftMeritMax) ? `, 최대 ${fmt(R.draftMeritMax)}명` : ""}).`, `대도독은 명성 ${fmt(C.minMerit)}, 거병은 명성 ${fmt(RI.minMerit)} 이상이어야 해요.`, `한 턴에 얻는 명성은 최대 ${R.meritTurnMax}이에요 (정복 보상은 예외).`]), related: ['general.medal'] },
+        + ul([`금 수입이 늘어요 (명성 ${fmt(Math.round(0.01 / R.meritIncome))}마다 +1%).`, `징병량이 늘어요 (명성 ${fmt(Math.round(1 / R.draftPerMerit))}마다 +1명${isFinite(R.draftMeritMax) ? `, 최대 ${fmt(R.draftMeritMax)}명` : ""}).`, EM ? `거병은 명성 ${fmt(RI.minMerit)} 이상이어야 해요 (자유 거병 기간은 조건 없음). ${link('faction.office', '관직')}도 명성에 따라 정해져요.` : `대도독은 명성 ${fmt(C.minMerit)}, 거병은 명성 ${fmt(RI.minMerit)} 이상이어야 해요.`, `한 턴에 얻는 명성은 최대 ${R.meritTurnMax}이에요 (정복 보상은 예외).`]), related: ['general.medal'] },
       { id: 'medal', title: '훈장', keys: ['훈장', '시즌 보상'], body: `<p>시즌이 끝날 때 세력과 상관없이 명성 상위 ${R.heroCount}명(<b>오호대장</b>)이 받아요.${seasonNow() >= R.underdogMedalFrom ? ` ${R.heroCount}명이 모두 통일 세력 소속이면, 다른 세력 소속 중 명성 1위 1명(<b>호적수</b>)도 받아요. 소속은 그 시즌에 가장 오래 몸담은 세력이에요.` : ''} 하나마다 다음 시즌부터 통솔·무력·지력 +${R.medalBonus}로 시작해요 (최대 +${R.medalBonusMax}).</p>`, related: ['extras.hall'] },
       { id: 'trait', title: '특성', keys: ['특성', '세력 특성', '특성 주머니', 'SSR'], body: `${ul([
         `<b>장수 특성</b>: 장수를 만들 때 3장 중 하나를 골라요. 탐색 이벤트의 <b>특성 주머니</b>로 바꿀 기회를 얻어요. ${tbl('trait', '특성 확률표')}`,
@@ -230,30 +235,45 @@ function helpTopics() {
         `<b>첩자 색출</b>: 치안이 최대치인 성에서 치안 내정을 하면, 그 성에 적 첩보가 걸려 있을 때 ${pct(R.s9cmd.counterSpy)}% 확률로 적의 정보망을 끊어요 (명성 +${R.s9cmd.counterSpyMerit}).`]),
         detail: `<p>성공률 = 지력 ÷ ${R.spyDiv}${R.spyBase ? ` + ${pct(R.spyBase)}%` : ''} (최대 ${pct(R.spyMax)}%). 대성공은 없어요. 수도는 적 계략 성공률 -${pct(CP.plotResist)}%p.</p>`, related: ['city.peace'] }] : []), // 첩보 자세히 (2026-12-06 기획자)
     ] },
-    { id: 'faction', icon: '🚩', title: '세력과 외교', blurb: '임관·대도독·동맹·통일', subs: [
+    { id: 'faction', icon: '🚩', title: '세력과 외교', blurb: EM ? '임관·군주·관직·동맹·통일' : '임관·대도독·동맹·통일', subs: [
       { id: 'join', title: '임관·하야·해고', keys: ['임관', '하야', '해고', '임관 제한'], body: ul([
-        `<b>임관 제한</b>: 한 세력에 장수가 너무 몰리면 새로 들어갈 수 없어요. ${R.joinCap.steps.map((s, i) => `${i ? `${R.joinCap.steps[i - 1].turns + 1}~` : '처음 '}${s.turns}턴은 전체 장수의 ${pct(s.rate)}% 이상`).join(', ')}이 모인 세력이 막혀요.`,
-        `<b>하야</b>: 세력을 떠나 그 성에 재야로 남아요. <b>명성 -${pct(R.resignMeritCut)}%, 병력은 해산하고</b>, ${R.rejoinWait}턴 동안 어느 세력에도 임관할 수 없어요.`,
-        `<b>해고</b>: 대도독이 ${C.fireOffline / HOUR}시간 넘게 접속하지 않은 장수를 재야로 보내요. 명성은 그대로, 다시 들어가는 대기는 없어요.`]),
-        detail: emptyMode() ? `<p>재야는 세지 않아요. 장수가 ${R.joinCap.free}명 이하인 세력은 비율과 상관없이 언제나 임관할 수 있어요.</p>` : `<p>임관 제한은 세력에 든 장수가 모두 ${R.joinCap.minTotal}명 이상일 때부터 적용되고, 성이 남은 세력이 ${R.joinCap.offAt}개 이하가 되면 없어지고, 그 뒤 거병으로 세력이 늘어도 다시 생기지 않아요.</p>`, related: ['ronin.basic'] },
-      { id: 'commander', title: '대도독', keys: ['대도독', '공지', '방침', '보급', '위임', '반납'], body: ul([
-        `세력마다 한 명. 명성 ${fmt(C.minMerit)} 이상, 세력 장수 ${C.minMembers}명 이상이면 <b>도독직 수락</b>으로 올라요 (세력의 첫 대도독은 세력 명성 1위만).`,
+        `<b>임관 제한</b>: 한 세력에 장수가 너무 몰리면 새로 들어갈 수 없어요. ${jcText}이 모인 세력이 막혀요.${EM ? ` 그 뒤로는 제한이 없어요.` : ''}`,
+        `<b>하야</b>: ${EM ? `${CT}는 하야할 수 없어요. 그 밖의 장수는 ` : ''}세력을 떠나 그 성에 재야로 남아요. <b>명성 -${pct(R.resignMeritCut)}%, 병력은 해산하고</b>, ${R.rejoinWait}턴 동안 어느 세력에도 임관할 수 없어요.`,
+        `<b>해고</b>: ${CTga} ${C.fireOffline / HOUR}시간 넘게 접속하지 않은 장수를 재야로 보내요. 명성은 그대로, 다시 들어가는 대기는 없어요.`]),
+        detail: EM ? `<p>재야는 세지 않아요. 장수가 ${JC.free}명 이하인 세력은 비율과 상관없이 언제나 임관할 수 있어요.</p>` : `<p>임관 제한은 세력에 든 장수가 모두 ${JC.minTotal}명 이상일 때부터 적용되고, 성이 남은 세력이 ${JC.offAt}개 이하가 되면 없어지고, 그 뒤 거병으로 세력이 늘어도 다시 생기지 않아요.</p>`, related: ['ronin.basic'] },
+      ...(EM ? [{ id: 'commander', title: '군주', keys: ['군주', '대도독', '양도', '공지', '방침', '보급'], body: ul([ // 시즌 10 빈 땅 시작 (2026-12-17): 거병한 장수가 군주
+        `<b>거병한 장수가 그 세력의 군주</b>가 돼요. 세력마다 한 명이고, 따로 오르는 자리가 아니에요.`,
+        `<b>군주는 하야할 수 없어요.</b> 자리를 넘기려면 <b>양도</b>를 해요 (받는 장수가 ${C.handWait / MIN}분 안에 수락해야 넘어가요. 명성 조건 없음). 양도한 장수는 그 세력의 일반 장수가 돼요.`,
         `<b>혜택</b>: 병력 상한 +${fmt(C.perkTroops)}, 금 수입 +${pct(C.perkGold)}%.`,
-        `<b>권한</b>: 📌 공지·🧭 방침(지도에 🛡·🗡 표시)·🤝 동맹·🚚 보급·🚪 해고·위임·반납. 다른 장수에게 명령을 내리지는 못해요.`,
-        `<b>방침 효과</b>: 🛡 방어할 성은 지키는 쪽이 받는 피해 -${pct(C.policyFx.def)}%, 🗡 공격 목표로 출진하면 공격력 +${pct(C.policyFx.atk)}% (야전 포함). 효과는 바꾼 뒤 ${C.policyFx.delay}턴이 지나야 켜져요. 대도독이 없어지면 방침도 사라져요.`]),
-        detail: ul([`위임: 명성 ${fmt(C.minMerit)} 이상인 같은 세력 장수에게. 받는 장수가 ${C.handWait / HOUR}시간 안에 수락해야 넘어가요.`, `직접 반납하면 ${C.resignWait}턴 동안 다시 못 맡아요 (위임은 괜찮아요).`, `${C.offline / HOUR}시간 넘게 접속하지 않거나, 명성·인원 조건이 깨지면 자리를 잃어요.`, '보급: 어디에 있든 우리 성 A에서 B로 군량을 옮겨요 (A·B는 우리 땅으로 이어진 가까운 성). 한 턴을 써요.']), related: ['faction.ally'] },
+        `<b>권한</b>: 📌 공지·🧭 방침(지도에 🛡·🗡 표시)·🤝 동맹·🚚 보급·🎖 관직 임명·🚪 해고·양도. 다른 장수에게 명령을 내리지는 못해요.`,
+        `<b>방침 효과</b>: 🛡 방어할 성은 지키는 쪽이 받는 피해 -${pct(C.policyFx.def)}%, 🗡 공격 목표로 출진하면 공격력 +${pct(C.policyFx.atk)}% (야전 포함). 효과는 바꾼 뒤 ${C.policyFx.delay}턴이 지나야 켜져요.`]),
+        detail: ul([`군주가 ${E.monarchOffline / HOUR}시간 넘게 접속하지 않으면, 그 ${E.monarchOffline / HOUR}시간 안에 접속한 세력 장수 중 명성 1위가 군주를 이어받아요. 원래 군주는 일반 장수가 돼요 (그런 장수가 없으면 그대로).`, '군주가 세력을 떠나게 되면 세력 장수 중 명성 1위가 이어받아요.', '보급: 어디에 있든 우리 성 A에서 B로 군량을 옮겨요 (A·B는 우리 땅으로 이어진 가까운 성). 한 턴을 써요.']), related: ['faction.office', 'ronin.rise'] },
+        { id: 'office', title: '관직', keys: ['관직', '직위', '임명', '해임', '승상', '대도독'], body: `<p>세력 장수의 벼슬이에요. 무관·문관 계열은 장수를 만들 때 고른 초상화(무관 그림·문관 그림)로 정해져요.</p>`
+          + ul([`<b>공통 직위</b>: 명성만 넘으면 저절로 붙어요. 효과는 없어요. 무관 ${OF.common['무관'].map(([m, n]) => `${n} ${fmt(m)}`).join(' · ')} / 문관 ${OF.common['문관'].map(([m, n]) => `${n} ${fmt(m)}`).join(' · ')}`,
+            `<b>관직</b>: 명성 ${fmt(Math.min(...OF.seats['무관'].map(x => x.min)))} 이상 자리는 군주가 군주 칸의 <b>🎖 관직</b>에서 임명·해임해요. 그 자리 최소 명성 이상이고 계열이 같은 장수만, 한 사람에 한 자리예요.`,
+            '관직 효과는 <b>임명한 다음 턴</b>부터 켜져요. 해임·강등되면 이름은 바로 바뀌고 효과는 다음 턴에 빠져요. 능력치는 최대치를 넘길 수 있어요.',
+            '명성이 자리 조건보다 떨어지면 저절로 해임되고, 세력을 떠나면 자리가 비어요. 군주가 바뀌어도 관직은 그대로예요.',
+            '병력 상한이 줄어 넘친 병력은 해산해요.']),
+          detail: ['무관', '문관'].map(st => `<p><b>${st}</b></p>` + table(['관직', '명성', '효과'], OF.seats[st].map(x => [seatLabel(x.name), fmt(x.min), ofxText(x.fx || {}) || '—']))).join(''), related: ['faction.commander', 'general.fame'] }] : [
+        { id: 'commander', title: '대도독', keys: ['대도독', '공지', '방침', '보급', '위임', '반납'], body: ul([
+          `세력마다 한 명. 명성 ${fmt(C.minMerit)} 이상, 세력 장수 ${C.minMembers}명 이상이면 <b>도독직 수락</b>으로 올라요 (세력의 첫 대도독은 세력 명성 1위만).`,
+          `<b>혜택</b>: 병력 상한 +${fmt(C.perkTroops)}, 금 수입 +${pct(C.perkGold)}%.`,
+          `<b>권한</b>: 📌 공지·🧭 방침(지도에 🛡·🗡 표시)·🤝 동맹·🚚 보급·🚪 해고·위임·반납. 다른 장수에게 명령을 내리지는 못해요.`,
+          `<b>방침 효과</b>: 🛡 방어할 성은 지키는 쪽이 받는 피해 -${pct(C.policyFx.def)}%, 🗡 공격 목표로 출진하면 공격력 +${pct(C.policyFx.atk)}% (야전 포함). 효과는 바꾼 뒤 ${C.policyFx.delay}턴이 지나야 켜져요. 대도독이 없어지면 방침도 사라져요.`]),
+          detail: ul([`위임: 명성 ${fmt(C.minMerit)} 이상인 같은 세력 장수에게. 받는 장수가 ${C.handWait / HOUR}시간 안에 수락해야 넘어가요.`, `직접 반납하면 ${C.resignWait}턴 동안 다시 못 맡아요 (위임은 괜찮아요).`, `${C.offline / HOUR}시간 넘게 접속하지 않거나, 명성·인원 조건이 깨지면 자리를 잃어요.`, '보급: 어디에 있든 우리 성 A에서 B로 군량을 옮겨요 (A·B는 우리 땅으로 이어진 가까운 성). 한 턴을 써요.']), related: ['faction.ally'] }
+      ]),
       { id: 'ally', title: '동맹', keys: ['동맹', '파기', '외교'], body: ul([
-        `양쪽 대도독이 맺어요. 기간 ${C.allyMin}~${C.allyMax}턴, 세력당 ${C.allyMax2}개까지.`,
+        `양쪽 ${CTga} 맺어요. 기간 ${C.allyMin}~${C.allyMax}턴, 세력당 ${C.allyMax2}개까지.`,
         '동맹 중에는 서로 <b>출진·파괴·유언</b>을 못 해요. 첩보는 돼요.',
         '동맹을 맺어도 양쪽 모두 적대 세력이 하나 이상 남아 있어야 해요.',
         `<b>파기</b>하면 ${C.allyBreakTurns}턴 뒤에 풀리고, 파기한 세력 장수 모두 명성 -${C.allyBreakMerit} (대도독 -${C.allyBreakMeritCmd}). 기간이 끝나 풀리면 벌칙은 없어요.`]), related: [] },
       { id: 'unify', title: '멸망과 천하통일', keys: ['멸망', '천하통일', '통일', '정복'], body: ul([
         '세력의 마지막 성이 떨어지면 <b>멸망</b>이에요. 그 세력 장수는 병력이 해산하고 재야가 돼요.',
         '멸망시킨 세력의 장수 모두 명성·금·경험치 보상을 받아요. 망한 세력 장수가 많을수록 크고, 우리 세력 인원이 많을수록 줄어요.',
-        '세력이 하나만 남으면 <b>천하통일</b>로 시즌이 끝나요. 남은 도적군 성은 저절로 흡수돼요.']), related: ['general.medal'] },
+        EM ? `세력이 둘 이상 생긴 뒤 하나만 남고, 그 세력이 지도 전체 성의 절반(올림) 이상을 가지면 <b>천하통일</b>로 시즌이 끝나요. 하나만 남아도 절반이 안 되면 계속 넓혀야 해요. 통일되면 남은 도적군 성과 재야는 통일 세력으로 흡수돼요.` : '세력이 하나만 남으면 <b>천하통일</b>로 시즌이 끝나요. 남은 도적군 성은 저절로 흡수돼요.']), related: ['general.medal'] },
     ] },
     { id: 'ronin', icon: '🏴', title: '재야 생활', blurb: '의뢰·모병·약탈·거병', subs: [
-      { id: 'basic', title: '재야의 기본', keys: ['재야', '재야 채팅'], body: `<p>재야는 세력에 들지 않고 혼자 살아가는 <b>독립된 플레이</b>예요. 하야·해고·멸망하면 그 성에 재야로 남아요.</p>`
+      { id: 'basic', title: '재야의 기본', keys: ['재야', '재야 채팅'], body: `<p>재야는 세력에 들지 않고 혼자 살아가는 <b>독립된 플레이</b>예요. ${EM ? '공백지를 골라 재야로 시작할 수 있고, ' : ''}하야·해고·멸망하면 그 성에 재야로 남아요.</p>`
         + ul([`누구 땅이든 ${RN.moveRange}칸까지 이동해요.`, '<b>정기 금 수입이 없어요.</b> 의뢰·탐색·약탈로 직접 벌어요.', '재야끼리는 <b>재야 채팅</b>을 써요.', '재야 명령은 따로 있어요: 이동·탐색·수련·의뢰·모병·군량 구매·약탈·거병·임관.']), related: ['ronin.join'] },
       { id: 'quest', title: '탐색과 의뢰', keys: ['재야 탐색', '의뢰', '현인', '주민 돕기'], body: ul([
         `<b>탐색</b>: 금 ${R.myGoldCost.explore}. 금·현인(경험치)·주민 돕기(명성)·의병·장비·특성 주머니·보물을 찾거나 도적을 만나요. ${tbl('explore-ronin', '재야 확률표')}`,
@@ -265,10 +285,11 @@ function helpTopics() {
       { id: 'raid', title: '약탈', keys: ['약탈', '토벌'], body: `<p>머무는 성에서 금과 군량을 빼앗아요. <b>성은 차지하지 않아요.</b></p>`
         + ul([`병력 ${fmt(RA.minTroops)}명 이상. <b>시도할 때마다 명성 -${RA.merit}</b>.`, `얻는 것: 금 ≈ 그 성 상업 × ${RA.gold}, 군량 ≈ 농업 × ${RA.food} (개인 군량 빈자리까지).`, `지키는 부대가 있으면 ${pct(RA.fightChance)}% 확률로 ${RA.rounds}합을 싸워요. <b>전멸하면 실패</b>.`, ...(RA.suppress ? [`<b>토벌</b>: 약탈한 뒤 ${RA.suppress.window}턴 안에 그 성에 남아 있으면, 그 성의 세력 장수가 출진해 쳐들어올 수 있어요 (성벽 없이 ${RA.suppress.rounds}합). 부대가 <b>전멸하면 토벌당해 명성 -${RA.suppress.meritLoss}</b>, ${RA.suppress.ban}턴 동안 모병·약탈을 할 수 없어요.`] : [])]), // 토벌 (2026-12-14 기획자)
         detail: ul([`얻는 양은 ±${pct(RA.spread)}% 오르내려요. 약탈 창에 예상 범위가 나와요.`, `같은 성은 ${RA.cityWait}턴에 한 번만 털 수 있어요.`, `털린 성: 농업·상업 -${pct(RA.dmg[0])}~${pct(RA.dmg[1])}%, 치안 -${RA.peace[0]}~${RA.peace[1]}. 그 세력 장수들에게 알려져요.`, '지키는 쪽은 방어 모드 장수 중 병력이 가장 많은 장수, 없으면 수비대예요. 성벽 효과는 없어요.']), related: [] },
-      { id: 'rise', title: '거병', keys: ['거병', '건국', '새 세력'], body: `<p><b>공백지</b>나 <b>도적군 성</b>에서 새 세력을 세우고 대도독이 돼요.</p>`
-        + table(['조건', ''], [['명성', `${fmt(RI.minMerit)} 이상`], ['병력', `${fmt(RI.minTroops)}명 이상`], ['금', `${fmt(RI.gold)} (시도할 때 내요)`], ['군량', `병력 × ${RI.foodRate} (개인 군량에서, 시도할 때 써요)`], ['하야 대기', '끝나야 해요'], ['횟수', `한 시즌에 성공 ${RI.max}번까지 (남은 횟수는 거병 창에)`]])
-        + ul(['도적군 성은 도적군과 성벽 없이 <b>어느 한쪽이 전멸할 때까지</b> 싸워 이겨야 해요. 지면 금·군량과 병력을 잃어요.', `거병하면 명성 +${RI.meritEmpty} (도적 제압 시 +${RI.merit}), 세력 이름은 1~${RI.nameMax}글자로 지어요.`, '거병한 성의 농업·상업·방어·치안은 <b>시즌 시작 값</b>까지 올라가요 (더 높으면 그대로, 군량은 그대로).']),
-        detail: ul([`새 세력은 ${RI.protect}턴 동안 공격받지도, 공격하지도 못해요.`, `거병한 장수는 ${RI.lockTurns}턴 동안 하야할 수 없고, 대도독이면 반납·위임도 못 해요 (접속이 끊겨 자리를 잃는 건 그대로).`, `거병한 세력은 장수가 ${C.minMembers}명이 안 돼도 대도독을 둘 수 있어요 (명성 조건은 그대로).`, '세력에 장수가 아무도 안 남으면 세력은 사라지고 성은 공백지가 돼요.']), related: ['faction.commander'] },
+      { id: 'rise', title: '거병', keys: ['거병', '건국', '새 세력'], body: `<p><b>공백지</b>나 <b>도적군 성</b>에서 새 세력을 세우고 ${CTga} 돼요.</p>`
+        + (EM ? `<p><b>자유 거병 기간</b> (처음 ${E.freeTurns}턴, ${dateText(E.freeTurns)} 전까지): 명성·병력·군량 조건 없이 <b>공백지</b>에서 금 ${fmt(E.freeGold)}만 내고 <b>바로</b> 거병해요 (턴을 쓰지 않아요, 먼저 누른 사람이 그 성을 가져요). 재야 이동을 예약할 때 마지막 칸에서 <b>도착하면 거병</b>을 고를 수도 있어요. 이렇게 세운 세력은 ${E.freeProtect}턴 동안 다른 세력을 공격하지도, 공격받지도 않아요 (공백지·도적군 성으로는 출진할 수 있어요). 그 뒤로는 아래 조건대로 거병해요.</p>` : '')
+        + table(['조건', ''], [['명성', `${fmt(RI.minMerit)} 이상`], ['병력', `${fmt(RI.minTroops)}명 이상`], ['금', `${fmt(RI.gold)} (시도할 때 내요)`], ['군량', `병력 × ${RI.foodRate} (개인 군량에서, 시도할 때 써요)`], ['하야 대기', '끝나야 해요'], ['횟수', `한 시즌에 성공 ${riseMax}번까지${EM ? ' (멸망한 세력도 셈)' : ''} (남은 횟수는 거병 창에)`], ...(EM ? [['장수마다', '한 시즌에 한 번만 (세력이 망하거나 쫓겨나도 다시 못 해요)']] : [])])
+        + ul(['도적군 성은 도적군과 성벽 없이 <b>어느 한쪽이 전멸할 때까지</b> 싸워 이겨야 해요. 지면 금·군량과 병력을 잃어요.', `거병하면 명성 +${RI.meritEmpty} (도적 제압 시 +${RI.merit}), 세력 이름은 1~${RI.nameMax}글자로 지어요.${EM ? ' 이름은 있었던 세력과 겹치면 안 되고, 세력 색은 직접 골라요 (다른 세력 색과 너무 비슷하면 안 돼요). 예약 거병은 실행할 때 겹치면 실패해요.' : ''}`, '거병한 성의 농업·상업·방어·치안은 <b>시즌 시작 값</b>까지 올라가요 (더 높으면 그대로, 군량은 그대로).']),
+        detail: ul(EM ? [`새 세력은 ${RI.protect}턴 동안 다른 세력을 공격하지도, 공격받지도 못해요 (공백지·도적군 성으로는 출진할 수 있어요). 자유 거병 기간에 세운 세력은 ${E.freeProtect}턴.`, '거병한 장수는 군주가 되고, 군주는 하야할 수 없어요 (양도는 돼요).', '세력에 장수가 아무도 안 남으면 세력은 사라지고 성은 공백지가 돼요.'] : [`새 세력은 ${RI.protect}턴 동안 공격받지도, 공격하지도 못해요.`, `거병한 장수는 ${RI.lockTurns}턴 동안 하야할 수 없고, 대도독이면 반납·위임도 못 해요 (접속이 끊겨 자리를 잃는 건 그대로).`, `거병한 세력은 장수가 ${C.minMembers}명이 안 돼도 대도독을 둘 수 있어요 (명성 조건은 그대로).`, '세력에 장수가 아무도 안 남으면 세력은 사라지고 성은 공백지가 돼요.']), related: ['faction.commander'] },
       { id: 'join', title: '임관', keys: ['재야 임관'], body: `<p>들어갈 세력의 성으로 가서 <b>임관</b>을 누르면 바로 소속돼요. 병력은 그대로, 개인 군량은 사라져요. 하야 대기와 임관 제한은 그대로 적용돼요.</p>`, related: ['faction.join'] },
     ] },
     { id: 'extras', icon: '💡', title: '대회와 기타 기능', blurb: '대회·미니게임·단축키', subs: [
