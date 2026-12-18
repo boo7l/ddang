@@ -1567,3 +1567,4 @@ table.rank.ofTable th, table.rank.ofTable td, table.rank.ofTable .num { text-ali
 #cmdr .cmdrGrp::after { content: ''; flex: 1; border-top: 1px dotted var(--gold-dark); }
 #cmdr .cmds[class*="cg-"] button { min-height: 0; padding: 6px 2px 9px; white-space: nowrap; }
 #cmdr .cmds.two, #cmdr .cmds.three { margin-top: 0; }
+#cmdr h2 + .cmdrGrp, #cmdr h2 + p.dim + .cmdrGrp { margin-top: 2px; } /* 명단 상자가 없을 때 첫 묶음 이름을 제목에 붙임 */
