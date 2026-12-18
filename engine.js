@@ -981,7 +981,7 @@ function setOrder(g, i, order) {
   if (order && order.cmd === 'train') { const why = trainBlocked(g, i); if (why) return why; } // 수련 쿨타임 (2026-12-10)
   if (order && order.cmd === 'sorcery') { if (!hasSorcery(g)) return '태평요술서가 있어야 요술을 쓸 수 있어요.'; const why = sorceryBlocked(g, i); if (why) return why; } // 요술 (2026-12-07) // 증여 쿨타임 (2026-11-28)
   if (order && order.cmd === 'attack') { const why = attackBlocked(g, i, order.to); if (why) return why; }
-  if (order && (order.cmd === 'destroy' || order.cmd === 'rumor')) { const to = cityById(order.to), pt = to && riseProtected(to.faction), pm = to && riseBlocksAttack(g.faction, to) && riseProtected(g.faction); if (pm) return `우리 세력은 거병 보호 중이라 ${pm}턴 동안 ${PLOT_NAME[order.cmd]}할 수 없어요.`; if (pt) return `${factionById(to.faction).name} 세력은 거병 보호 중이라 ${pt}턴 동안 ${PLOT_NAME[order.cmd]}할 수 없어요.`; } // 거병 보호에 파괴·유언도 (2026-12-18 기획자)
+  if (order && (order.cmd === 'destroy' || order.cmd === 'rumor' || order.cmd === 'sorcery')) { const nm = PLOT_NAME[order.cmd] || '요술', to = cityById(order.to), pt = to && riseProtected(to.faction), pm = to && riseBlocksAttack(g.faction, to) && riseProtected(g.faction); if (pm) return `우리 세력은 거병 보호 중이라 ${pm}턴 동안 ${nm}을 쓸 수 없어요.`.replace('파괴을', '파괴를'); if (pt) return `${factionById(to.faction).name} 세력은 거병 보호 중이라 ${pt}턴 동안 ${nm}을 쓸 수 없어요.`.replace('파괴을', '파괴를'); } // 거병 보호에 파괴·유언 (2026-12-18 기획자)·요술도 (같은 날)
   if (order && order.cmd === 'attack' && order.to === cityAtSlot(g, i).id) { if (!suppressOn()) return '쓸 수 없는 명령이에요.'; if (cityAtSlot(g, i).faction !== g.faction) return '우리 성에서만 토벌할 수 있어요.'; const tl = suppressTargets(order.to), tg = order.target ? tl.find(x => x.id === order.target) : null; if (!tl.length) return '이 성에는 토벌할 재야 부대가 없어요.'; if (order.target && !tg) return '그 재야 부대는 토벌할 수 없어요.'; order = { ...order, sup: true, ...(tg ? { tname: tg.name } : {}) }; }
   else if (order && order.cmd === 'attack') { if (order.sup) order = { ...order, sup: undefined }; const to = cityById(order.to), pt = to && riseProtected(to.faction), pm = riseBlocksAttack(g.faction, to) && riseProtected(g.faction); if (pm) return `우리 세력은 거병 보호 중이라 ${pm}턴 동안 출진할 수 없어요.`; if (pt) return `${factionById(to.faction).name} 세력은 거병 보호 중이라 ${pt}턴 동안 공격할 수 없어요.`; if (to && to.faction !== g.faction && openProtected(to.faction, S.turn + 1 + i)) return openProtectText(); } // 거병 보호 (2026-11-25) · 시즌 시작 보호 (2026-11-26, 이 칸이 실행되는 턴 기준)
   const far2 = !!(order && order.cmd === 'attack' && farTwoTurn(cityAtSlot(g, i), cityById(order.to))); // 먼 길 2턴 출진 (시즌 9, 2026-11-28)
@@ -2266,6 +2266,8 @@ function runSorcery(g, o) {
   if (!c.faction || c.faction === g.faction) return `${josa(c.name, '은는')} 이제 ${c.faction ? '아군 성' : '빈 땅'}`;
   if (!neighborsOf(MAP, cityById(g.city)).includes(c)) return `${josa(c.name, '은는')} 이웃 성이 아님`;
   if (allied(g.faction, c.faction)) return `${factionById(c.faction).name} 세력과 동맹 중이라 요술을 쓰지 않음`;
+  if (riseBlocksAttack(g.faction, c)) return '우리 세력은 거병 보호 중이라 요술을 쓸 수 없음'; // 거병 보호에 요술도 (2026-12-18 기획자)
+  if (riseProtected(c.faction)) return `${factionById(c.faction).name} 세력은 거병 보호 중이라 요술을 쓸 수 없음`;
   if (g.sorceryTurn && g.sorceryTurn + RULES.sorcery.cooldown > S.turn) return `요술은 ${g.sorceryTurn + RULES.sorcery.cooldown - S.turn}턴 뒤에 다시 쓸 수 있음`;
   const why = pay(g, 'plot', RULES.sorcery.gold); // 실패해도 든다
   if (why) return why;
@@ -2955,7 +2957,7 @@ function runRise(g, o, mark, free = false) {
   gainStatExp(g, 'lea', RULES.statExp.capture);
   addRecord(g, 'rises');
   lines.push(`${josa(c.name, '을를')} 근거지로 「${name}」 세력을 세우고 ${cmdTitle()}${josa(cmdTitle(), '이가').slice(-1)} 되었다! 명성 +${m}`);
-  lines.push(emptyMode() ? `${protect}턴 동안은 공격받지도, 다른 세력을 공격하지도 못한다 (파괴·유언 포함, 공백지·도적군 성 출진은 된다) · 군주는 하야할 수 없고, 양도로만 자리를 넘길 수 있다` : `${R.protect}턴 동안은 공격받지도, 공격하지도 못한다 · ${R.lockTurns}턴 동안은 하야·대도독 반납·위임을 할 수 없다`);
+  lines.push(emptyMode() ? `${protect}턴 동안은 공격받지도, 다른 세력을 공격하지도 못한다 (파괴·유언·요술 포함, 공백지·도적군 성 출진은 된다) · 군주는 하야할 수 없고, 양도로만 자리를 넘길 수 있다` : `${R.protect}턴 동안은 공격받지도, 공격하지도 못한다 · ${R.lockTurns}턴 동안은 하야·대도독 반납·위임을 할 수 없다`);
   addLog(g, lines.join('\n'));
   logAll(`🚩 ${josa(g.name, '이가')} ${c.name}에서 거병했다! 새 세력 「${name}」${josa(name, '이가').slice(-1)} 일어났다. (이번 시즌 거병 ${S.riseCount}/${R.max})`);
   return '';
