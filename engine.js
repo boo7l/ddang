@@ -2607,6 +2607,7 @@ function questBoard(cid, period = questPeriod()) {
     if (Q.foe) { card.foe = Q.foe[0] + Math.floor(rnd() * (Q.foe[1] - Q.foe[0] + 1)); card.foeName = pick(Q.foes); }
     if (k === 'search') { const near = (Q.near ? questNear(cid, Q.near) : MAP.cities.filter(c => c.id !== cid)).filter(c => regionOf(c)); if (!near.length) continue; const c = pick(near); card.hide = c.id; card.region = searchRegionText(regionOf(c), Q); if (Q.whats) card.what = pick(Q.whats); } // 찾는 것 (2026-12-18) // 2026-12-18: 4칸 안, 그 성은 빼고
     if (k === 'raid') card.fac = pick(facs).id;
+    card.gold = Math.round((Q.gold[0] + rnd() * (Q.gold[1] - Q.gold[0])) / 10) * 10; // 의뢰판에 뜰 때 금을 하나로 정함, 일의 자리 반올림 (2026-12-18 기획자)
     list.push(card);
   }
   return list;
@@ -2636,6 +2637,7 @@ function questAccept(g, i, admin = false) {
   if (card.foe) { g.quest.foe = card.foe; g.quest.foeName = card.foeName; }
   if (card.region) { g.quest.region = card.region; (S.questSecret = S.questSecret || {})[g.id] = card.hide; }
   if (card.what) g.quest.what = card.what;
+  if (card.gold) g.quest.gold = card.gold;
   if (card.fac) g.quest.fac = card.fac;
   if (Q.reserve) { // 다음 턴 예약 칸에 '의뢰(이름)' (2026-12-18 기획자)
     const o = { cmd: 'questDo', type: card.k };
@@ -2661,7 +2663,7 @@ function questFinish(g, ok, why = '') {
   questClear(g);
   g.questDoneTurn = S.turn;
   if (!ok) { const t = `📜 「${Q.name}」 의뢰 실패${why ? ': ' + why : ''}`; addLog(g, t); addRecord(g, 'q_fail'); return t; }
-  const gold = earnGold(g, randInt(Q.gold[0], Q.gold[1])), fame = addMerit(g, Q.fame, true);
+  const gold = earnGold(g, q.gold || randInt(Q.gold[0], Q.gold[1])) /* q.gold: 의뢰판에서 정한 금 (2026-12-18) */, fame = addMerit(g, Q.fame, true);
   let exp = 0;
   if (Q.exp && Q.stat) { exp = Q.exp; addStatExp(g, Q.stat, exp); }
   if (Q.expAll) for (const st of STATS) addStatExp(g, st.key, Q.expAll); // 수색: 통무지 모두 (2026-12-18)
