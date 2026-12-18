@@ -83,10 +83,10 @@ const RULES = {
     kinds: {
       carry: { name: '짐 나르기', icon: '📦', stat: null, gold: [100, 250], fame: 5, exp: 0, turns: 3, reserve: true, weight: 15 },
       letter: { name: '문서 전달', icon: '✉', stat: 'int', gold: [150, 250], fame: 5, exp: 5, turns: 3, dest: 2, weight: 15 },
-      escort: { name: '상단 호위', icon: '🐎', stat: 'lea', gold: [200, 350], fame: 10, exp: 15, turns: 3, reserve: true, rate: { plus: 10, min: 30, max: 95 }, weight: 15 },
+      escort: { name: '상단 호위', icon: '🐎', stat: 'lea', gold: [200, 350], fame: 10, exp: 15, turns: 3, reserve: true, rate: { plus: 15, min: 50, max: 95 } /* 2026-12-18 기획자 엑셀: +10 (30~95%) → +15 (50~95%) */, weight: 15 },
       // 대상단 호위 (2026-12-18 기획자): 성공률 = 통솔 - 15 + 병력 × perTroop (25~90%), 병력은 잃지 않음. perTroop 0.005 = 1,000명당 +5% (2026-12-18 기획자 확정, 엑셀 0.015%에서 낮춤)
-      bigEscort: { name: '대상단 호위', icon: '🐫', stat: 'lea', gold: [300, 500], fame: 20, exp: 25, turns: 5, reserve: true, rate: { plus: -15 /* 2026-12-18 기획자: -10 → -15 */, perTroop: 0.005, min: 25, max: 90 }, weight: 10 },
-      teach: { name: '글자 교육', icon: '📚', stat: 'int', gold: [200, 350], fame: 10, exp: 20, turns: 3, reserve: true, rate: { plus: 10, min: 30, max: 95 }, weight: 15 },
+      bigEscort: { name: '대상단 호위', icon: '🐫', stat: 'lea', gold: [300, 500], fame: 20, exp: 25, turns: 5, reserve: true, rate: { plus: -10 /* 2026-12-18 기획자 엑셀: -15 → -10 (같은 날 -10 → -15였음) */, perTroop: 0.005, min: 30 /* 엑셀: 25 → 30 */, max: 90 }, weight: 10 },
+      teach: { name: '글자 교육', icon: '📚', stat: 'int', gold: [200, 350], fame: 10, exp: 20, turns: 3, reserve: true, rate: { plus: 15, min: 50, max: 95 } /* 2026-12-18 기획자 엑셀: +10 (30~95%) → +15 (50~95%) */, weight: 15 },
       persuade: { name: '설득', icon: '🗣', stat: 'int', gold: [300, 500], fame: 15, exp: 30, turns: 3, duel: 'debate', foe: [60, 80], foes: ['고집 센 향리', '깐깐한 호족 모사', '말 많은 서생', '늙은 현령'], weight: 10 },
       bandit: { name: '산적 제압', icon: '⚔', stat: 'war', gold: [300, 500], fame: 15, exp: 30, turns: 3, duel: 'martial', foe: [60, 80], foes: ['산적 두목', '황건 잔당 두목', '흑산 산적 대장', '산채 두령'], weight: 10 },
       search: { name: '수색', icon: '🔍', stat: null, gold: [600, 1000] /* 2026-12-18 기획자: 400~700 → 600~1000 (같은 날 최대 600 → 700) */, fame: 25, exp: 0, expAll: 15, turns: 10 /* 2026-12-18 기획자: 8 → 10 */, merge: [['병주', '유주'], ['서주', '청주'], ['교주', '형남']] /* 2026-12-18 기획자: 성 1개 지역은 묶어서 'A 또는 B'로 보여 줌 (1성 지역 제외 규칙 대신) */, near: 4, weight: 10,
