@@ -196,12 +196,12 @@ const CMD_JOSA = { '이에요': '예요', '이가': '가', '이': '가', '을': 
 const cmdWord = t => (typeof t !== 'string' || !emptyMode() ? t : t.replace(/(?<!\u2060)대도독(이에요|이가|이|을|은|으로|과)?/g, (m, j) => '군주' + (j ? CMD_JOSA[j] : '')).replace(/위임(을|이|으로|은|과)?/g, (m, j) => '양도' + (j ? CMD_JOSA[j] : ''))); // 빈 땅 시작 시즌엔 거병한 장수가 군주 (대도독 자리를 그대로 쓴다)
 const freeRise = () => emptyMode() && (S.turn || 0) < RULES.empty.freeTurns; // 자유 거병 기간: 조건 없이, 턴을 쓰지 않고 바로
 const rgbGap = (a, b) => { const rgb = h => [1, 3, 5].map(i => parseInt(String(h).slice(i, i + 2), 16)); const p = rgb(a), q = rgb(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
-// 거병 색이 안 되는 이유 ('' = 된다): 살아 있는 세력·도적군·공백지 색과 RGB 거리 colorGap 미만이면 막는다. 빈 땅 시작 시즌에만 색을 고른다
+// 거병 색이 안 되는 이유 ('' = 된다): 세력(멸망한 세력도, 2026-12-18 기획자)·도적군·공백지 색과 RGB 거리 colorGap 미만이면 막는다. 빈 땅 시작 시즌에만 색을 고른다
 function riseColorWhy(color) {
   if (!emptyMode()) return '';
   const c = String(color || '').toLowerCase(), E = RULES.empty;
   if (!/^#[0-9a-f]{6}$/.test(c)) return '세력 색을 골라 주세요.';
-  const near = [...MAP.factions.filter(f => f.id !== BANDIT.id && citiesOfFaction(f.id).length).map(f => [f.name + ' 세력', f.color]), [BANDIT.name, BANDIT.color], ['공백지', E.emptyColor]].find(([, x]) => rgbGap(c, x) < E.colorGap);
+  const near = [...MAP.factions.filter(f => f.id !== BANDIT.id).map(f => [(citiesOfFaction(f.id).length ? '' : '멸망한 ') + f.name + ' 세력', f.color]), [BANDIT.name, BANDIT.color], ['공백지', E.emptyColor]].find(([, x]) => rgbGap(c, x) < E.colorGap);
   return near ? `${near[0]} 색과 너무 비슷해요. 다른 색을 골라 주세요.` : '';
 }
 const unifyNeed = () => Math.ceil(MAP.cities.length * RULES.empty.unifyRate); // 빈 땅 시작 통일에 필요한 성 수 (지도 전체의 절반, 올림)
@@ -2784,7 +2784,7 @@ function runRise(g, o, mark, free = false) {
   if ((S.riseCount || 0) >= R.max) return `이번 시즌 거병이 모두 끝남 (${R.max}/${R.max})`;
   if (emptyMode() && g.rose) return '거병은 장수마다 한 번만 할 수 있음'; // 2026-12-17 기획자 (빈 땅 시작 시즌)
   const c = cityById(g.city), cs = S.cities[c.id];
-  if (c.faction && c.faction !== BANDIT.id) return '공백지나 도적군 성에서만 거병할 수 있음';
+  if (c.faction && c.faction !== BANDIT.id) return `${c.name}${josa(c.name, '은는').slice(-1)} 이미 ${factionById(c.faction).name} 세력의 성이라 거병할 수 없음`; // 2026-12-18 기획자: 이유가 보이게 (먼저 거병한 사람이 차지한 경우 등)
   if (free && c.faction) return '자유 거병은 공백지에서만 할 수 있음';
   if (!free && (g.merit || 0) < R.minMerit) return `명성이 ${fmt(R.minMerit)} 이상이어야 함 (지금 ${fmt(g.merit || 0)})`;
   if (!free && g.troops < R.minTroops) return `병력이 ${fmt(R.minTroops)}명 이상이어야 함 (지금 ${fmt(g.troops)})`;
