@@ -1178,16 +1178,19 @@ const draftLockUnit = (p, at) => {
 const roninLockUnit = (p, at) => { const u = draftLockUnit(p, at); return u && u !== GUARD_UNIT && !unitTier2(u) ? u : null; };
 // 징병을 한 번 하면 병과 고정을 자동으로 켠다 (2026-11-14 기획자)
 const draftReserve = unit => { draftLock = true; try { localStorage.setItem(DRAFT_LAST_KEY, unit === GUARD_UNIT ? 'guard' : 'own'); localStorage.setItem(DRAFT_LOCK_KEY, '1'); } catch (e) { /* 이번만 */ } reserve(unit === GUARD_UNIT ? { cmd: 'draft', unit: GUARD_UNIT, who: 'guard' } : { cmd: 'draft', unit }); };
+// 징병 창 예상치 옆 보너스 글: '(치안 불안 -15% · 인망 +12% · 자웅일대검 +6%)' (2026-12-18 기획자: 예상 병력에 특성·보물 반영)
+const draftBonusNote = (list, rate = 1) => { const a = [...(rate < 1 ? [`치안 불안 -${Math.round((1 - rate) * 100)}%`] : []), ...list.map(([n, v]) => `${esc(n)} +${Math.round(v * 100)}%`)]; return a.length ? ` <span class="dim small">(${a.join(' · ')})</span>` : ''; };
 function draftDialog() {
   const p = me(), from = cityAtSlot(me(), slot), cur = unitAtSlot(p, slot);
   if (isRonin(p)) { // 재야 모병 (2026-11-24, 시즌 9부터): 1티어만, 징병의 60% (2026-11-25, 75%에서), 치안 안 깎음
     const rLock = roninLockUnit(p, slot);
     if (draftLock && rLock && !suppressBanLeft(p, null)) { draftReserve(rLock); return; } // 병과 고정 (2026-12-14 기획자: 모병도)
     const R = RULES.roninArmy, [b0, b1] = draftBase(effStats(p)), bonus = draftMeritBonus(p.merit);
-    const lo = Math.floor((b0 + bonus) * R.draftRate), hi = Math.floor((b1 + bonus) * R.draftRate), sn = k => STATS.find(s => s.key === k).name;
+    const rl = draftBonuses(p, from, null), rm = 1 + rl.reduce((a, x) => a + x[1], 0);
+    const lo = Math.floor((b0 + bonus) * R.draftRate * rm), hi = Math.floor((b1 + bonus) * R.draftRate * rm), sn = k => STATS.find(s => s.key === k).name;
     const ropts = unitTypesNow().filter(t => !unitTier2(t)).map(t => { const u = UNIT_TYPES[t]; return `<label class="opt"><input type="radio" name="tgt" value="${t}"${t === cur ? ' checked' : ''}>
       <b>${t}</b> <span class="dim">${sn(u.stat)} ${effStats(p)[u.stat]}</span><span class="r dim">${u.beats}에 강함</span></label>`; }).join('');
-    pickDialog('모병', `<p>${esc(from.name)}에서 의병 <b class="hi">${fmt(lo)}~${fmt(hi)}</b>명을 모읍니다. (징병의 ${Math.round(R.draftRate * 100)}% · 성 치안은 깎지 않아요)</p>
+    pickDialog('모병', `<p>${esc(from.name)}에서 의병 <b class="hi">${fmt(lo)}~${fmt(hi)}</b>명을 모읍니다${draftBonusNote(rl)}. (징병의 ${Math.round(R.draftRate * 100)}% · 성 치안은 깎지 않아요)</p>
       ${p.troops > 0 ? `<p>현재 <b class="hi">${p.unitType} ${fmt(p.troops)}</b>/${fmt(troopsMax(p))} · 다른 병종을 모으면 지금 병력은 해산해요.</p>` : ''}
       <p class="dim">병사는 개인 군량을 먹어요 (지금 ${fmt(p.food || 0)}/${fmt(R.foodMax)}). 임관하면 병력은 그대로, 개인 군량은 사라져요.</p>${suppressBanLeft(p, null) ? `<p class="bad">토벌당한 뒤라 ${suppressBanLeft(p, null)}턴 동안 모병할 수 없어요.</p>` : ''}`,
       ropts, '예약', t => { if (p.troops > 0 && cur && t !== cur && !confirm(`${t}을 모으면 그때 있는 ${cur} 병력은 모두 해산해요. 예약할까요?`)) return false; draftReserve(t); }, '', '', costLine('금', RULES.myGoldCost.draft, p.gold));
@@ -1196,7 +1199,8 @@ function draftDialog() {
   const lockUnit = draftLockUnit(p, slot);
   if (draftLock && lockUnit && !(unitTier2(lockUnit) && from.grade < RULES.tier2.gradeMin)) { draftReserve(lockUnit); return; } // 2티어는 대도시가 아니면 창을 띄운다
   const bonus = draftMeritBonus(p.merit), [b0, b1] = draftBase(effStats(p));
-  const lo = b0 + bonus, hi = b1 + bonus;  const statName = k => STATS.find(s => s.key === k).name;
+  const pRate = peaceDraft((S.cities[from.id] || {}).peace ?? 100), dl = draftBonuses(p, from, null), dm = 1 + dl.reduce((a, x) => a + x[1], 0), cav = isRonin(p) ? 0 : traitOf(p.faction).cavalryDraft || 0;
+  const lo = Math.floor((b0 + bonus) * pRate * dm), hi = Math.floor((b1 + bonus) * pRate * dm);  const statName = k => STATS.find(s => s.key === k).name;
   const gcs = S.cities[from.id] || {}, gNow = gcs.guard || 0, gMax = RULES.guardMax[from.grade], gFull = false; // 이 성 수비대장. 2026-11-11부터 방어 모드 장수가 꽉 차도 수비대 징병이 된다
   // 2티어 병종 (2026-11-24, 시즌 9부터): 대도시 이상 성에서만 (아니면 흐리게), 금 500. 승급: 지금 병력을 같은 계통 2티어로 (1,000명당 250)
   const T2 = RULES.tier2, bigCity = from.grade >= T2.gradeMin;
@@ -1220,7 +1224,7 @@ function draftDialog() {
   const hasElite = !!eliteOpts, startElite = hasElite && unitTier2(cur);
   const opts = hasElite ? `<div data-dtab="base"${startElite ? ' hidden' : ''}>${baseOpts}</div><div data-dtab="elite"${startElite ? '' : ' hidden'}><p class="dim small">정예 병종은 대도시 이상 성에서만 모으고 승급할 수 있어요 · 금 ${fmt(T2.gold)}${T2.food !== 1 ? ` · 군량 ${T2.food}배` : ""}</p>${eliteOpts}</div>` : baseOpts;
   const tabsHtml = hasElite ? `<div class="helpTabs" id="draftTabs"><button type="button" data-dt="base"${startElite ? '' : ' class="on"'}>기본</button><button type="button" data-dt="elite"${startElite ? ' class="on"' : ''}>정예</button></div>` : '';
-  pickDialog('징병', `<p>${esc(from.name)}에서 병사 <b class="hi">${fmt(lo)}~${fmt(hi)}</b>명을 모읍니다. 병종마다 전투력에 쓰는 능력치가 달라요.</p>
+  pickDialog('징병', `<p>${esc(from.name)}에서 병사 <b class="hi">${fmt(lo)}~${fmt(hi)}</b>명을 모읍니다${draftBonusNote(dl, pRate)}${cav ? ` <span class="dim small">(기병은 +${Math.round(cav * 100)}% 더)</span>` : ''}. 병종마다 전투력에 쓰는 능력치가 달라요.</p>
     ${p.troops > 0 ? `<p id="draftHave">현재 <b class="hi">${p.unitType} ${fmt(p.troops)}</b>/${fmt(troopsMax(p))}</p>` : ""}    <p class="dim" id="draftNow">${p.troops > 0 ? `다른 병종을 모으면 지금 병력은 모두 해산해요.` : '병사가 없어요. 병종을 골라 새로 모아요.'}</p>${tabsHtml}`,
   opts, '예약', (t, box) => {
     if (box.querySelector('#draftGuard').checked) { // 수비대장 징병 (2026-11-04)
@@ -2492,7 +2496,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218204854&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218205110&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2558,7 +2562,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218204854&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218205110&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2576,7 +2580,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218204854&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218205110&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2586,7 +2590,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218204854&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218205110&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
