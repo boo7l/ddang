@@ -243,6 +243,32 @@ function riseVacate(fid) {
   for (const c of cities) { S.cities[c.id].guard = 0; setOwner(c, null); }
   logAll(`🏳 ${name} 세력에 남은 장수가 없어 사라졌다. ${cities.map(c => c.name).join('·')}${josa(cities[cities.length - 1].name, '은는').slice(-1)} 공백지가 되었다.`);
 }
+// 1인 세력 해체 (2026-12-18 기획자, 빈 땅 시작 시즌): 장수가 1명뿐인 거병 세력을 흩는다. 성은 공백지, 군주는 그 성에 재야로 남는다.
+// 명성 깎기·임관 대기 없음. 병사는 하야처럼 해산. voluntary(자유 거병 기간에 군주가 스스로): 거병 수에서 빼고 다시 거병할 수 있다
+const soloRise = fid => !!(emptyMode() && riseRec(fid) && citiesOfFaction(fid).length && membersOf(fid).length === 1);
+function soloDisband(fid, voluntary) {
+  if (!soloRise(fid)) return '장수가 1명뿐인 거병 세력만 해체할 수 있어요.';
+  const g = membersOf(fid)[0], f = factionById(fid), cities = citiesOfFaction(fid);
+  const left = g.troops > 0 ? ` 거느리던 ${g.unitType} ${fmt(g.troops)}명은 해산했다.` : '';
+  Object.assign(g, { faction: null, troops: 0, unitType: null });
+  delete g.leftFaction;
+  clearOrders(g);
+  const food0 = roninArmyOn() && g.city ? RULES.roninArmy.startFood : 0;
+  if (food0) g.food = Math.min(RULES.roninArmy.foodMax, food0);
+  if (S.commanders) delete S.commanders[fid];
+  if (S.offices) delete S.offices[fid];
+  let back = 0;
+  if (voluntary) { // 거병 수에서 빼고 다시 거병할 수 있게. 거병으로 받은 명성·거병 기록도 되돌린다 (거병·해체를 되풀이해 명성을 쌓지 못하게)
+    S.riseCount = Math.max(0, (S.riseCount || 0) - 1); g.rose = false;
+    back = Math.min(g.merit || 0, riseRec(fid).merit || 0); g.merit = (g.merit || 0) - back;
+    if (g.record && g.record.rises) g.record.rises--;
+  }
+  for (const c of cities) { S.cities[c.id].guard = 0; setOwner(c, null); }
+  const where = `${cities.map(c => c.name).join('·')}${josa(cities[cities.length - 1].name, '은는').slice(-1)} 공백지가 되었다.`;
+  addLog(g, voluntary ? `🏳 「${f.name}」 세력을 해체하고 재야로 돌아갔다. ${where}${left}${back ? ` 거병 명성 -${back} (${fmt(g.merit)})` : ''} 다시 거병할 수 있다.` : `🏳 자유 거병 기간이 끝났는데 「${f.name}」 세력에 장수가 나 혼자라 세력이 흩어졌다. ${where}${left}`);
+  logAll(voluntary ? `🏳 ${josa(g.name, '이가')} 「${f.name}」 세력을 해체했다. ${where} (이번 시즌 거병 ${S.riseCount}/${RULES.rise.max})` : `🏳 장수가 1명뿐인 「${f.name}」 세력이 자유 거병 기간이 끝나 흩어졌다. ${where}`);
+  return '';
+}
 // 동맹 (2026-11-13, 3단계): S.alliances = [{ a, b, since, end, turns, breaker? }]. end 턴이 되면 풀린다 (그 턴부터 서로 칠 수 있다)
 const allyRec = (a, b) => (S.alliances || []).find(x => ((x.a === a && x.b === b) || (x.a === b && x.b === a)) && S.turn < x.end);
 const allied = (a, b) => !!(a && b && a !== b && allyRec(a, b));
@@ -620,6 +646,10 @@ function advance() {
     if (seasonNow() >= RULES.destroyMerit.heads.fromSeason) recordHeads(); // 멸망 보상용 장수 수 (명령 실행 전, 2026-11-19)
     if (emptyMode()) applyOfficeFx(); // 관직 효과 켜고 끄기 (명령 실행 전, 2026-12-16)
     runOrders(mark);
+    if (emptyMode() && S.turn >= RULES.empty.freeTurns && !S.soloSwept) { // 자유 거병 기간이 끝나는 턴: 장수 1명뿐인 거병 세력은 흩어진다 (2026-12-18 기획자)
+      S.soloSwept = true;
+      for (const x of (S.extraFactions || []).slice()) if (soloRise(x.id)) soloDisband(x.id, false);
+    }
     questTick(); // 재야 의뢰 기한 (2026-12-17)
     if (!S.joinCapOff && !emptyMode() && playable().length <= (RULES.joinCap.offAt || 2)) S.joinCapOff = true; // 임관 제한이 한번 꺼지면 이번 시즌엔 다시 안 켜진다 (2026-12-13 기획자, 거병으로 세력이 늘어도)
     trimDefense();
@@ -2891,6 +2921,7 @@ function runRise(g, o, mark, free = false) {
   if (emptyMode()) g.rose = true; // 장수마다 거병 1회 (2026-12-17 기획자)
   g.seenAt = now();
   const m = addMerit(g, fought ? R.merit : R.meritEmpty); // 2026-11-26: 도적군을 이기고 50 · 공백지 20
+  riseRec(fid).merit = m; // 스스로 해체하면 돌려놓는다 (soloDisband)
   if (fought && UNIT_TYPES[g.unitType]) gainStatExp(g, UNIT_TYPES[g.unitType].stat, RULES.statExp.battle); // 전투 경험치는 싸웠을 때만 (2026-11-26, 그 전엔 공백지도 통솔 +20)
   gainStatExp(g, 'lea', RULES.statExp.capture);
   addRecord(g, 'rises');
