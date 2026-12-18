@@ -1131,7 +1131,7 @@ function runDraft(g, o) {
   let note = '';
   if (g.troops > 0 && g.unitType !== type) { note = ` · 있던 ${g.unitType} ${fmt(g.troops)}명은 해산했다`; g.troops = 0; }
   const t = traitOf(g.faction);
-  const raw = Math.floor(draftGain(effStats(g), g.merit) * rate * (1 + (t.draft || 0) + (unitFam(type) === '기병' ? t.cavalryDraft || 0 : 0) + (gTrait(g).draft || 0) + (capitalOn() && city.grade >= 4 ? RULES.capital.draft : 0))); // 수도에서 징병 +5% (2026-11-16, 시즌 8부터)
+  const raw = Math.floor(draftGain(effStats(g), g.merit) * rate * (1 + (t.draft || 0) + (unitFam(type) === '기병' ? t.cavalryDraft || 0 : 0) + (gTrait(g).draft || 0) + trFx(g, 'draft') /* 보물 자웅일대검 (2026-12-18) */ + (capitalOn() && city.grade >= 4 ? RULES.capital.draft : 0))); // 수도에서 징병 +5% (2026-11-16, 시즌 8부터)
   const gain = Math.min(raw, troopsMax(g) - g.troops); // 원소·인망: 더 모인다, 고구려: 기병만
   g.unitType = type;
   g.troops += gain;
@@ -1160,7 +1160,7 @@ function runRoninDraft(g, type) {
   if (why) return why;
   let note = '';
   if (g.troops > 0 && g.unitType !== type) { note = ` · 있던 ${g.unitType} ${fmt(g.troops)}명은 해산했다`; g.troops = 0; }
-  const gain = Math.min(Math.floor(draftGain(effStats(g), g.merit) * R.draftRate * (1 + (gTrait(g).draft || 0))), troopsMax(g) - g.troops);
+  const gain = Math.min(Math.floor(draftGain(effStats(g), g.merit) * R.draftRate * (1 + (gTrait(g).draft || 0) + trFx(g, 'draft') /* 보물 자웅일대검 (2026-12-18) */)), troopsMax(g) - g.troops);
   g.unitType = type;
   g.troops += gain;
   addRecord(g, 'drafted', gain);
@@ -1202,7 +1202,7 @@ function runGuardDraft(g) {
   let note = '';
   delete cs.guardType; // 2026-11-14: 수비대는 병종 없음 (다른 병종이라 흩어지는 일도 없다)
   const t = traitOf(g.faction);
-  const gain = Math.min(Math.floor(draftGain(effStats(g), g.merit) * rate * (1 + (t.draft || 0) + (gTrait(g).draft || 0) + (capitalOn() && city.grade >= 4 ? RULES.capital.draft : 0))), max - (cs.guard || 0)); // 수도에서 징병 +5% (2026-11-16)
+  const gain = Math.min(Math.floor(draftGain(effStats(g), g.merit) * rate * (1 + (t.draft || 0) + (gTrait(g).draft || 0) + trFx(g, 'draft') /* 보물 자웅일대검 (2026-12-18) */ + (capitalOn() && city.grade >= 4 ? RULES.capital.draft : 0))), max - (cs.guard || 0)); // 수도에서 징병 +5% (2026-11-16)
   cs.guard = (cs.guard || 0) + gain;
   addRecord(g, 'drafted', gain);
   const drop = Math.min(cs.peace, Math.round(gain / draftPeaceOf(S.season) * (1 + (t.draftPeace || 0)) * (1 - (gTrait(g).draftPeaceCut || 0)))); // 기강 잡기 −30% (시즌 9)

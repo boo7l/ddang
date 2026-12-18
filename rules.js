@@ -878,9 +878,10 @@ const EXPLORE = [ // 2026-11-14 기획자 시즌 7 표: 군량 15 · 금 15 · �
 const TREASURES = {
   손자병법서: { stat: 'lea', bonus: 7 }, 병법이십사편: { stat: 'lea', bonus: 6 }, 맹덕신서: { stat: 'lea', bonus: 5 }, 육도: { stat: 'lea', bonus: 4 }, 삼략: { stat: 'lea', bonus: 3 },
   방천화극: { stat: 'war', bonus: 7 }, 청룡언월도: { stat: 'war', bonus: 6 } /* 2026-12-07 기획자: 둘 가점 바꿈 (방천화극 +7, 청룡언월도 +6) */, 장팔사모: { stat: 'war', bonus: 5 }, 청공검: { stat: 'war', bonus: 4 }, 의천검: { stat: 'war', bonus: 3 },
-  옥새: { stat: 'all', bonus: 3, exp: 0.30, weight: 5, sell: 5400, from: 7 }, // 2026-11-14 기획자 (시즌 7부터): 통솔·무력·지력 모두 +3 + 모든 능력 경험치 +30%. 무게 5 (가장 드묾), 팔면 5,400 (가점 9 × 600)
+  옥새: { stat: 'all', bonus: 3, exp: 0.30, weight: 6 /* 2026-12-18 기획자 엑셀: 5 → 6 */, sell: 5400, from: 7 }, // 2026-11-14 기획자 (시즌 7부터): 통솔·무력·지력 모두 +3 + 모든 능력 경험치 +30%. 무게 5 (가장 드묾), 팔면 5,400 (가점 9 × 600)
   적토마: { stat: 'move', bonus: 1, weight: 20, sell: 3000, from: 9 }, /* 판매 4,200 → 3,000 (무게 20 = +5 보물과 같은 급, 같은 날) */ // 2026-11-26 기획자 (시즌 9부터): 첫 특수 보물. 이동 명령 거리 +1칸 (재야 이동 포함, 뼈에게 닿기를과 겹침). 수송·보급·출진엔 없음. 무게 20 (같은 날 5 → 20, +5 보물과 같은 급)
-  태평요술서: { stat: 'int', bonus: 5, sorcery: true, weight: 5, sell: 5400, from: 9 }, // 2026-12-07 기획자 (docs/보물목록_시즌9.xlsx): 지력 +5 + 계략 '요술' (RULES.sorcery)
+  태평요술서: { stat: 'int', bonus: 5, sorcery: true, weight: 8 /* 2026-12-18 기획자 엑셀: 5 → 8 */, sell: 5400, from: 9 }, // 2026-12-07 기획자 (docs/보물목록_시즌9.xlsx): 지력 +5 + 계략 '요술' (RULES.sorcery)
+  자웅일대검: { stat: 'war', bonus: 4, draft: 0.06, weight: 8, sell: 5400, from: 10 }, // 2026-12-18 기획자 (docs/보물목록_시즌9.xlsx, 시즌 10부터): 무력 +4 + 징병 +6% (모병·수비대 징병 포함, 특성 징병 보너스와 같은 자리)
   // 이벤트 보물 (2026-12-05 기획자, 2026-12-07 이름: 이벤트 장비 → 이벤트 보물, docs/보물목록_시즌9.xlsx): 탐색·함락으로는 안 나옴 (무게 0). 얻는 길은 앞으로 추가할 특성. 보물 규칙(1개·실종·빼앗김·판매)은 그대로
   '안산타의 빠따': { stat: 'war', bonus: 5, chargeDmg: 0.30, weight: 0, sell: 3600, from: 9, event: true }, // 돌격 피해 +30%
   '안산타의 진압봉': { stat: 'lea', bonus: 3, dev: { peace: 0.20 }, weight: 0, sell: 2400, from: 9, event: true }, // 치안 내정 효과 +20%
@@ -894,7 +895,7 @@ const treasuresOf = g => (g.treasures || []).map(n => TREASURE_RENAME[n] || n).f
 const trKeys = n => TREASURES[n].stat === 'all' ? STATS.map(x => x.key) : TREASURES[n].stat === 'move' ? [] : [TREASURES[n].stat]; // 적토마(move)는 능력치를 올리지 않는다
 const trMove = g => treasuresOf(g).reduce((a, n) => a + (TREASURES[n].stat === 'move' ? TREASURES[n].bonus : 0), 0); // 보물로 늘어난 이동 칸 수 (적토마, 2026-11-26)
 // 효과 글: '통솔 +7' · '모든 능력 +3 · 경험치 +30%'. short면 '통+7' · '모두+3'
-const trLabel = (n, short) => { const t = TREASURES[n]; if (t.stat === 'move') return short ? `이동+${t.bonus}` : `이동 +${t.bonus}칸`; if (t.stat === 'all') return short ? `모두+${t.bonus}` : `모든 능력 +${t.bonus}${t.exp ? ` · 경험치 +${Math.round(t.exp * 100)}%` : ''}`; const nm = STATS.find(x => x.key === t.stat).name, ex = [t.chargeDmg ? `돌격 +${Math.round(t.chargeDmg * 100)}%` : '', t.dev && t.dev.peace ? `치안 +${Math.round(t.dev.peace * 100)}%` : '', t.sorcery ? '계략 요술' : ''].filter(Boolean).join(' · '); return short ? `${nm[0]}+${t.bonus}` : `${nm} +${t.bonus}${ex ? ' · ' + ex : ''}`; }; // 이벤트 장비 추가 효과 (설명은 '돌격 +30%'·'치안 +20%'로만, 2026-12-05 기획자)
+const trLabel = (n, short) => { const t = TREASURES[n]; if (t.stat === 'move') return short ? `이동+${t.bonus}` : `이동 +${t.bonus}칸`; if (t.stat === 'all') return short ? `모두+${t.bonus}` : `모든 능력 +${t.bonus}${t.exp ? ` · 경험치 +${Math.round(t.exp * 100)}%` : ''}`; const nm = STATS.find(x => x.key === t.stat).name, ex = [t.chargeDmg ? `돌격 +${Math.round(t.chargeDmg * 100)}%` : '', t.dev && t.dev.peace ? `치안 +${Math.round(t.dev.peace * 100)}%` : '', t.draft ? `징병 +${Math.round(t.draft * 100)}%` : '', t.sorcery ? '계략 요술' : ''].filter(Boolean).join(' · '); return short ? `${nm[0]}+${t.bonus}` : `${nm} +${t.bonus}${ex ? ' · ' + ex : ''}`; }; // 이벤트 장비 추가 효과 (설명은 '돌격 +30%'·'치안 +20%'로만, 2026-12-05 기획자)
 const trFx = (u, key) => treasuresOf(u.ref || u).reduce((a, n) => a + (TREASURES[n][key] || 0), 0); // 보물 추가 효과 합 (돌격 피해 등)
 // 지금 능력치 글: '지금 95' · '지금 통솔 80 · 무력 90 · 지력 70'
 const trNow = (g, n) => { const s = effStats(g), k = trKeys(n); if (!k.length) return typeof moveRangeOf === 'function' ? `지금 이동 ${isRonin(g) ? roninMoveOf(g) : moveRangeOf(g)}칸` : ''; return k.length > 1 ? `지금 ${k.map(x => `${STATS.find(y => y.key === x).name} ${s[x]}`).join(' · ')}` : `지금 ${s[k[0]]}`; };
