@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>무술대회</title>
-<link rel="stylesheet" href="style.css?v=20261219011730">
+<link rel="stylesheet" href="style.css?v=20261219012218">
 <!-- 무술대회 대결 화면 (웹, 2026-11-14). 게임 화면(game.js tourOpenDuel)이 iframe으로 띄운다: duel.html#web&id=경기id
      lab/martial.html(연구용)에서 만들었다. 규칙은 duel_rules.js, 판정·손패는 서버(duel_core.js)가 한다.
      서버와는 부모 창(게임)의 로그인을 그대로 쓴다: parent.api('duelView'|'duelAct'), parent.sb(실시간 알림 'duel-경기id') -->
@@ -280,7 +280,7 @@
   </div>
 </div>
 
-<script src="duel_rules.js?v=20261219011730"></script>
+<script src="duel_rules.js?v=20261219012218"></script>
 <script>
 // ↓ game.js와 같은 글자 손질 (2026-11-15 기획자: 경기장·규칙 창에도 물결 내리기 적용). game.js 쪽을 바꾸면 여기도
 // 가운데 점 붙이기·물결 내리기 (2026-11-03, 삼국지3글꼴): 이 글꼴은 '·' 자체가 넓어서 양옆 띄어쓰기를 화면에서 뺀다 ("통솔 87 · 무력" → "통솔 87·무력").
@@ -531,7 +531,7 @@ function drawFighter(i) {
     g.beginPath(); g.ellipse(dx + 76, y + 56, 30, 3.5, 0, 0, Math.PI * 2); g.fill();
   } else { g.beginPath(); g.ellipse(x, GROUND - 1, DEBATE ? Math.round(s.width * 0.4) : 32, DEBATE ? 3.5 : 4, 0, 0, Math.PI * 2); g.fill(); } // 발밑 그림자
   if (st.ghost[i] > 0) { g.globalAlpha = 0.35 * st.ghost[i]; g.drawImage(s, dx + 18, y); g.globalAlpha = 1; }
-  const src = st.flash[i] > 0 && Math.floor(st.t / 60) % 2 ? whiteOf(s) : s;
+  const fl = st.flash[i] - st.t, src = fl > 0 && Math.floor(fl / 90) % 2 ? whiteOf(s) : s; // 피격 깜빡임 (2026-12-19 기획자: 살짝 줄임 — 0.8초·7번 → 0.45초·2~3번, 모니터 주사율과 상관없이 시간으로)
   if (breathe) { const k = DEBATE ? Math.round(s.height * 0.72) : LEGS_AT; g.drawImage(src, 0, k, s.width, s.height - k, dx, y + k, s.width, s.height - k); g.drawImage(src, 0, 0, s.width, k + 1, dx, y + breathe, s.width, k + 1); } // 아래: 다리 그대로 · 위: 1칸 올림 (경계 한 줄을 겹쳐 틈이 안 생기게)
   else g.drawImage(src, dx, y);
   g.restore();
@@ -572,7 +572,7 @@ function render(now) {
   g.restore();
   if (st.bigFlash > 0) { g.fillStyle = `rgba(${st.flashRGB || '255,60,30'},${st.bigFlash * 0.5})`; g.fillRect(0, 0, W, H); }
   if (st.result) drawResult(now || 0); else if (bannerFor) syncBanner(null);
-  ['flash', 'ghost'].forEach(k => st[k] = st[k].map(v => Math.max(0, v - 0.02)));
+  st.ghost = st.ghost.map(v => Math.max(0, v - 0.02)); // flash는 끝나는 시각 (2026-12-19)
   st.shake = Math.max(0, st.shake - 0.2); st.bigFlash = Math.max(0, st.bigFlash - 0.02); st.spark = Math.max(0, st.spark - 0.03);
   requestAnimationFrame(render);
 }
@@ -636,7 +636,7 @@ async function animate(j, a, b) {
   sfx('kill'); await sleep(350); } else if (j.how === 'counter') { const lunge = def === 0 ? HOME[0] + REACH / 2 : HOME[1] - REACH / 2; st.fr[def] = 1; sfx('gallop'); await tween(def, lunge, 200); sfx('clash'); st.shake = 1; say(`${T.counter.name}!`, HOME[atk], '#ffd84a', 50); await sleep(250); await tween(def, HOME[def], 120); } else sfx('gallop'); // 역공 (2026-12-17): 상대가 달려들다 막히고 받아친다
   if (j.how === 'guarded') st.fr[def] = 5; // 방어 자세 (2026-12-19 기획자: 창을 세워 막음)
   st.fr[atk] = 1; await tween(atk, hit, (j.how === 'kill' || j.kill) ? 160 : 240);
-  st.fr[atk] = 2; st.flash[def] = 1; st.shake = (j.how === 'kill' || j.kill) ? 5 : 2; if (j.how !== 'kill') sfx('hit');
+  st.fr[atk] = 2; st.flash[def] = performance.now() + 450; st.shake = (j.how === 'kill' || j.kill) ? 5 : 2; if (j.how !== 'kill') sfx('hit');
   if (j.how === 'guarded') { say(`${T.guard.name}!`, HOME[def], '#9fd8ff', 50); sfx('clash'); } // 방어 (2026-12-17): 막고 절반만
   say(`-${j.dmg}`, HOME[def], '#ff6a4a', 78);
   await tween(def, HOME[def] + (def === 1 ? 10 : -10), 100);
