@@ -390,7 +390,7 @@ function testCardHtml() {
     const b = (a, l) => `<button class="mini" data-tas="${a}" data-tid="${esc(g.id)}">${l}</button>`;
     const h = (S.cmdHand || {})[g.faction], c = commanderOf(g.faction), t = now();
     if (h && h.to === g.id && h.until > t) return `<span class="small">⏳ 넘겨받기 대기 (${Math.max(1, Math.ceil((h.until - t) / MIN))}분)</span> ${b('cmdAccept', '수락')} ${b('cmdDecline', '사양')}`;
-    if (c === g) return `${allyTestHtml(g)}${b('cmdResign', '반납')} <select class="tHand" data-tid="${esc(g.id)}"><option value="">위임…</option>${gens.filter(o => o.faction === g.faction && o !== g).map(o => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select>`;
+    if (c === g) return `${allyTestHtml(g)}${b('cmdResign', '반납')} <select class="tHand" data-tid="${esc(g.id)}"><option value="">${handWord()}…</option>${gens.filter(o => o.faction === g.faction && o !== g).map(o => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select>`;
     if (!c) return b('cmdAccept', '도독직 수락');
     return '<span class="dim small">-</span>';
   };
@@ -2479,7 +2479,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218094403&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218102319&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2545,7 +2545,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218094403&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218102319&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2563,7 +2563,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218094403&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218102319&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2573,7 +2573,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218094403&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218102319&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3371,14 +3371,14 @@ function renderCommander() {
   const hand = h && h.until > t ? h : null, left = hand ? Math.max(1, Math.ceil((hand.until - t) / MIN)) : 0;
   const name = g => `<button class="link" data-gid="${esc(g.id)}">${esc(g.name)}</button>`;
   let body = `<p>${cmdTitle()}: ${c ? `🚩 ${name(c)}` : '<span class="dim">없음</span>'}</p>`;
-  if (hand && hand.to === p.id) body += `<p>${esc(S.generals[hand.from] ? josa(S.generals[hand.from].name, '이가') : '')} 대도독을 위임하려 해요. <span class="dim">(${left}분 남음)</span></p>
+  if (hand && hand.to === p.id) body += `<p>${esc(S.generals[hand.from] ? josa(S.generals[hand.from].name, '이가') : '')} 대도독을 ${handWord()}하려 해요. <span class="dim">(${left}분 남음)</span></p>
     <p class="cmds two"><button data-cmdr="cmdAccept" class="main">수락</button><button data-cmdr="cmdDecline">사양</button></p>`;
   else if (c === p) {
     // 단추 배열 (2026-11-18 기획자): 공지 방침 / 동맹 보급 / 해고 위임 반납
     body += '<p class="cmds"><button data-cmdr="notice">📌 공지</button><button data-cmdr="policy">🧭 방침</button><button data-cmdr="ally">🤝 동맹</button>' +
       (seasonNow() >= R.supplyFromSeason ? '<button data-cmdr="supply" title="어디에 있든 우리 성끼리 군량을 옮겨요. 예약표의 고른 칸에 들어가요">🚚 보급</button>' : '') + '</p>'; // 보급 (2026-11-16, 시즌 8부터)
-    body += hand ? `<p class="dim">${esc(S.generals[hand.to] ? S.generals[hand.to].name : '')}에게 위임하는 중 (${left}분 남음)</p><p class="cmds three"><button data-cmdr="fire">🚪 해고</button><button data-cmdr="cmdHandCancel">📜 취소</button><button data-cmdr="cmdResign">🏳 반납</button></p>`
-      : `<p class="cmds three"><button data-cmdr="fire">🚪 해고</button><button data-cmdr="cmdHandPick">📜 위임</button><button data-cmdr="cmdResign">🏳 반납</button></p>`;
+    body += hand ? `<p class="dim">${esc(S.generals[hand.to] ? S.generals[hand.to].name : '')}에게 ${handWord()}하는 중 (${left}분 남음)</p><p class="cmds three"><button data-cmdr="fire">🚪 해고</button><button data-cmdr="cmdHandCancel">📜 취소</button><button data-cmdr="cmdResign">🏳 반납</button></p>`
+      : `<p class="cmds three"><button data-cmdr="fire">🚪 해고</button><button data-cmdr="cmdHandPick">📜 ${handWord()}</button><button data-cmdr="cmdResign">🏳 반납</button></p>`;
     if (emptyMode()) body = body.replace(/<button data-cmdr="cmdResign">🏳 반납<\/button>/, '').replace('<button data-cmdr="fire">', (officeOn() ? '<button data-cmdr="office">🎖 관직</button>' : '') + '<button data-cmdr="fire">') /* 2026-12-16 기획자: 관직 / 해고 / 양도 */.replace('cmds three', officeOn() ? 'cmds three' : 'cmds two'); // 빈 땅 시작: 군주는 반납 없음 (2026-12-15), 그 자리에 관직 임명 (2026-12-16)
     if (IS_ADMIN && riseRec(p.faction)) body += '<p class="cmds one"><button data-cmdr="adminDissolve">🧪 세력 해체 (관리자 임시)</button></p>'; // 테스트용 (2026-12-16 기획자)
   } else if (!c && emptyMode()) {
@@ -3606,9 +3606,9 @@ function officeDialog(keep, keepScroll) {
 }
 function commanderHandDialog() {
   const p = me(), list = membersOf(p.faction).filter(g => g !== p && (emptyMode() || (g.merit || 0) >= RULES.commander.minMerit)).sort((a, b) => b.merit - a.merit); // 빈 땅 시작: 명성 조건 없음
-  openModal(`<h2>📜 대도독 위임</h2>
+  openModal(`<h2>📜 대도독 ${handWord()}</h2>
     <p class="dim small">받는 장수가 ${RULES.commander.handWait / MIN}분 안에 수락하면 넘어가요.</p>
-    ${list.length ? `<div class="adminScroll"><table class="stats rank members"><tr><th>장수</th><th>명성</th><th></th></tr>${list.map(g => `<tr><td>${esc(g.name)}</td><td class="num">${fmt(g.merit)}</td><td><button class="mini" data-hand="${esc(g.id)}">위임</button></td></tr>`).join('')}</table></div>`
+    ${list.length ? `<div class="adminScroll"><table class="stats rank members"><tr><th>장수</th><th>명성</th><th></th></tr>${list.map(g => `<tr><td>${esc(g.name)}</td><td class="num">${fmt(g.merit)}</td><td><button class="mini" data-hand="${esc(g.id)}">${handWord()}</button></td></tr>`).join('')}</table></div>`
       : `<p class="dim">명성 ${fmt(RULES.commander.minMerit)} 이상인 장수가 없어요.</p>`}
     <div class="modalBtns"><button data-close>닫기</button></div>`, box => {
     box.onclick = async e => { const b = e.target.closest('[data-hand]'); if (!b) return; const g = S.generals[b.dataset.hand]; if (!g || !confirm(cmdWord(`${g.name}에게 대도독을 넘길까요?`))) return; closeModal(); await call('cmdHand', { to: g.id }); renderAll(); };

@@ -191,9 +191,11 @@ const riseProtected = fid => { const r = fid && riseRec(fid); return r && S.turn
 const riseFounder = g => { const r = g && g.faction && riseRec(g.faction); return !!(r && r.by === g.id); };
 // ===== 빈 땅 시작 (2026-12-15 기획자, 시즌 10 영웅난무, RULES.empty) =====
 const cmdTitle = () => (emptyMode() ? '군주' : '대도독');
-// 빈 땅 시작 시즌엔 글의 '대도독'을 '군주'로, '위임'을 '양도'로 (조사까지). 기록·세력 알림·오류·화면 창에 쓴다
+// 빈 땅 시작 시즌엔 글의 '대도독'을 '군주'로 (조사까지). 기록·세력 알림·오류·화면 창에 쓴다
+// 자리 넘기기 이름은 handWord()로 따로 (2026-12-18 기획자: '위임'은 권한 위임에 쓰도록 양도와 구분. 그 전엔 '위임'을 모두 '양도'로 바꿨다)
+const handWord = () => (emptyMode() ? '양도' : '위임');
 const CMD_JOSA = { '이에요': '예요', '이가': '가', '이': '가', '을': '를', '은': '는', '으로': '로', '과': '와' };
-const cmdWord = t => (typeof t !== 'string' || !emptyMode() ? t : t.replace(/(?<!\u2060)대도독(이에요|이가|이|을|은|으로|과)?/g, (m, j) => '군주' + (j ? CMD_JOSA[j] : '')).replace(/위임(을|이|으로|은|과)?/g, (m, j) => '양도' + (j ? CMD_JOSA[j] : ''))); // 빈 땅 시작 시즌엔 거병한 장수가 군주 (대도독 자리를 그대로 쓴다)
+const cmdWord = t => (typeof t !== 'string' || !emptyMode() ? t : t.replace(/(?<!\u2060)대도독(이에요|이가|이|을|은|으로|과)?/g, (m, j) => '군주' + (j ? CMD_JOSA[j] : ''))); // 빈 땅 시작 시즌엔 거병한 장수가 군주 (대도독 자리를 그대로 쓴다)
 const freeRise = () => emptyMode() && (S.turn || 0) < RULES.empty.freeTurns; // 자유 거병 기간: 조건 없이, 턴을 쓰지 않고 바로
 const rgbGap = (a, b) => { const rgb = h => [1, 3, 5].map(i => parseInt(String(h).slice(i, i + 2), 16)); const p = rgb(a), q = rgb(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 // 거병 색이 안 되는 이유 ('' = 된다): 살아 있는 세력(멸망한 세력 색은 다시 써도 된다, 2026-12-18 기획자)·도적군·공백지 색과 RGB 거리 colorGap 미만이면 막는다. 빈 땅 시작 시즌에만 색을 고른다
