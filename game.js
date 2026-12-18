@@ -2496,7 +2496,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218211948&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218212052&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2562,7 +2562,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218211948&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218212052&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2580,7 +2580,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218211948&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218212052&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2590,7 +2590,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218211948&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218212052&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3390,7 +3390,7 @@ function renderCommander() {
   let body = emptyMode() ? (() => { // 군주 칸 다듬기 (2026-12-18 기획자: 나열이 멋없음) → 군주·담당관 명단 + 단추 묶음
     const am = (S.aides || {})[p.faction] || {}, who = id => id && S.generals[id] ? name(S.generals[id]) : '<span class="dim">공석</span>';
     return `<div class="cmdrStaff"><div class="csRow csHead"><span class="csRole">👑 군주</span><span class="csName">${c ? name(c) : '<span class="dim">없음</span>'}</span></div>`
-      + (aideOn() ? Object.entries(AIDES).map(([k, A]) => `<div class="csRow"><span class="csRole">${A.icon} ${A.name}</span><span class="csName">${who(am[k])}</span></div>`).join('') : '') + '</div>';
+      + (aideOn() ? Object.entries(AIDES).filter(([k]) => am[k] && S.generals[am[k]]).map(([k, A]) => `<div class="csRow"><span class="csRole">${A.icon} ${A.name}</span><span class="csName">${who(am[k])}</span></div>`).join('') : '') /* 공석이면 줄 자체를 안 보임 (2026-12-18 기획자) */ + '</div>';
   })() : `<p>${cmdTitle()}: ${c ? `🚩 ${name(c)}` : '<span class="dim">없음</span>'}</p>`;
   if (aideOn() && !emptyMode()) { const am = (S.aides || {})[p.faction] || {}; body += `<p class="small">${Object.entries(AIDES).map(([k, A]) => `${A.icon} ${A.name}: ${am[k] && S.generals[am[k]] ? name(S.generals[am[k]]) : '<span class="dim">없음</span>'}`).join('<br>')}</p>`; } // 담당관 (2026-12-18)
   if (hand && hand.to === p.id) body += `<p>${esc(S.generals[hand.from] ? josa(S.generals[hand.from].name, '이가') : '')} 대도독을 ${handWord()}하려 해요. <span class="dim">(${left}분 남음)</span></p>
