@@ -662,14 +662,14 @@ function tourneyAdminDialog(kind = 'martial') {
     ${T ? `<table class="stats tourStat">
       <tr><th>상태</th><td>${TOUR_PHASE[T.phase] || T.phase}${T.test ? ' <span class="hi">· 시험 대회 (공지 없음 · 관리자만 보임)</span>' : ''}</td></tr>
       <tr><th>신청 마감</th><td>${fmtTime(T.entryEnd)}${T.phase === 'entry' ? ` <span class="dim">(${R.max}명이 차면 바로 마감)</span>` : ''}</td></tr>
-      <tr><th>신청</th><td>${T.entries.length}명${T.size ? ` · ${T.size === 8 ? '8강' : '4강'}` : ''}</td></tr>
+      <tr><th>신청</th><td>${T.entries.length}명${T.size ? ` · ${T.size === 8 ? '8강' : T.size === 4 ? '4강' : '결승'}` : ''}</td></tr>
       ${T.champ ? `<tr><th>우승</th><td><b class="hi">${esc(T.champ.name)}</b> · 준우승 ${esc(T.runner.name)}</td></tr>` : ''}
     </table>
     ${T.entries.length ? `<table class="stats tourList"><tr><th class="num">#</th><th>장수</th><th>세력</th>${T.phase === 'entry' ? '' : `<th class="num">${tourStatName(T)}</th>`}<th>신청</th></tr>${entries}</table>` : '<p class="dim">아직 신청한 장수가 없어요.</p>'}
     ${matches ? `<table class="stats tourList"><tr><th>단계</th><th>대진</th><th>시각</th><th>결과</th></tr>${matches}</table>` : ''}
     ${T && T.phase === 'done' && !T.hidden && Date.now() - (T.doneAt || 0) < TOUR_SHOW_DONE ? `<p><button id="atHide">${tourName(T)} 단추 내리기</button> <span class="dim small">${fmtClock((T.doneAt || 0) + TOUR_SHOW_DONE)}에 저절로 사라져요</span></p>` : ''}
     ${live ? `<p>보상 바꾸기 · 우승 금 <input id="apP0g" type="number" min="0" value="${C.prize[0].gold}" style="width:6em"> 명성 <input id="apP0m" type="number" min="0" value="${C.prize[0].merit}" style="width:4em"> 경험치 <input id="apP0x" type="number" min="0" value="${C.prize[0].warExp}" style="width:4em"><br>준우승 금 <input id="apP1g" type="number" min="0" value="${C.prize[1].gold}" style="width:6em"> 명성 <input id="apP1m" type="number" min="0" value="${C.prize[1].merit}" style="width:4em"> 경험치 <input id="apP1x" type="number" min="0" value="${C.prize[1].warExp}" style="width:4em"> <button id="apSave">보상 저장</button> <span class="dim small">(참가비는 못 바꿔요)</span></p>` : ''}
-    ${T && T.phase === 'entry' ? '<p><button id="atCloseNow">지금 마감</button> <span class="dim small">신청 기간을 기다리지 않고 바로 마감하고 대진을 짜요 (${R.minN - 1}명 이하면 취소·환불)</span></p>' : ''}
+    ${T && T.phase === 'entry' ? `<p><button id="atCloseNow">지금 마감</button> <span class="dim small">신청 기간을 기다리지 않고 바로 마감하고 대진을 짜요 (${R.minN - 1}명 이하면 취소·환불)</span></p>` : ''}
     ${live ? '<p><button id="atCancel" class="danger">대회 취소</button> <span class="dim small">접수 중에 취소하면 참가비를 돌려줘요. 경기가 시작된 뒤에 취소하면 보상 없이 끝나요.</span></p>' : ''}`
       : otherLive ? `<p class="dim">지금은 ${tourName(T0)}가 진행 중이에요. 대회는 한 번에 하나만 열 수 있어요.</p>` : `<p class="dim">아직 연 ${KN0}가 없어요.</p>`}
     </div>
@@ -680,7 +680,7 @@ function tourneyAdminDialog(kind = 'martial') {
     <p>참가비 금 <input id="atFee" type="number" min="0" value="${C.fee}" style="width:6em"> <button id="atDefault" class="mini">기본값</button> <span class="dim small">(금 ${fmt(R.fee)} · 우승 ${fmt(R.prize[0].gold)}·${R.prize[0].merit}·${R.prize[0].warExp} · 준우승 ${fmt(R.prize[1].gold)}·${R.prize[1].merit}·${R.prize[1].warExp})</span></p>
     <p>우승 금 <input id="atP0g" type="number" min="0" value="${C.prize[0].gold}" style="width:6em"> · 명성 <input id="atP0m" type="number" min="0" value="${C.prize[0].merit}" style="width:4.5em"> · ${SN0} 경험치 <input id="atP0x" type="number" min="0" value="${C.prize[0].warExp}" style="width:4.5em"></p>
     <p>준우승 금 <input id="atP1g" type="number" min="0" value="${C.prize[1].gold}" style="width:6em"> · 명성 <input id="atP1m" type="number" min="0" value="${C.prize[1].merit}" style="width:4.5em"> · ${SN0} 경험치 <input id="atP1x" type="number" min="0" value="${C.prize[1].warExp}" style="width:4.5em"></p>
-    <p class="dim small">${SN0} ${R.minWar} 이상${R.factionMax ? ` · 한 세력 ${R.factionMax}명까지` : ' · 세력 제한 없음'} · ${R.max}명이 차면 바로 마감 · ${R.minN - 1}명 이하면 취소·환불 · 경기는 ${R.slotMin}분마다 한 경기</p>
+    <p class="dim small">${SN0} ${R.minWar} 이상${R.factionMax ? ` · 한 세력 ${R.factionMax}명까지` : R.majority ? ' · 한 세력 과반 불가' : ' · 세력 제한 없음'} · ${R.max}명이 차면 바로 마감 · ${R.minN - 1}명 이하면 취소·환불 · 경기는 ${R.slotMin}분마다 한 경기</p>
     <p><label class="lockSw"><input type="checkbox" id="atTest"> 시험 대회</label> <span class="dim small">공지 없이 관리자만 보이고 신청도 관리자만 해요. 보상·환불 없음. 경기는 정해지면 1분 뒤 한꺼번에 (5분 간격 없음)</span></p>
     <p id="atBotsRow" hidden>시험 참가자 <input id="atBots" type="number" min="0" max="${R.max - 1}" value="${R.max - 1}" style="width:4em"> 명 <span class="dim small">(능력치 80~120 무작위, 늘 컴퓨터가 둬요)</span></p>
     <p><button id="atOpen">대회 열기</button></p>
@@ -2411,9 +2411,9 @@ function tourRender() {
   let html = `<h2>${tourIcon(T)} ${tourName(T)}${T.test ? ' <span class="hi small">(시험)</span>' : ''}</h2><p class="tourPh">${PH[T.phase] || ''} <button id="tourRules" class="mini">📖 규칙</button>${TOUR_TAB ? '' : ' <button id="tourNewTab" class="mini" title="대회만 따로 새 탭에서 보기. 내 경기가 시작되면 경기장이 저절로 열려요">↗ 새 탭으로</button>'}</p>`;
   if (T.phase === 'entry') {
     const war = g ? effStats(g)[tourStatKey(T)] : 0, sameFac = g && g.faction ? T.entries.filter(e => e.faction === g.faction).length : 0;
-    const why = !g ? '장수가 있어야 나갈 수 있어요.' : war < R.minWar ? `${tourStatName(T)} ${R.minWar} 이상만 나갈 수 있어요. (지금 ${war})` : g.gold < R.fee ? `참가비 금 ${fmt(R.fee)}이 모자라요.` : R.factionMax && g.faction && sameFac >= R.factionMax ? `우리 세력은 이미 ${R.factionMax}명이 신청했어요.` : '';
+    const why = !g ? '장수가 있어야 나갈 수 있어요.' : war < R.minWar ? `${tourStatName(T)} ${R.minWar} 이상만 나갈 수 있어요. (지금 ${war})` : g.gold < R.fee ? `참가비 금 ${fmt(R.fee)}이 모자라요.` : R.factionMax && g.faction && sameFac >= R.factionMax ? `우리 세력은 이미 ${R.factionMax}명이 신청했어요.` : R.majority && g.faction && sameFac * 2 > T.entries.length ? `지금 신청자 ${T.entries.length}명 중 우리 세력이 ${sameFac}명으로 과반이에요. 다른 세력이나 재야가 더 신청하면 돼요.` : '';
     html += `<div class="tourEntry">
-      <p>참가비 <b>금 ${fmt(R.fee)}</b> · ${tourStatName(T)} ${R.minWar} 이상${R.factionMax ? ` · 한 세력 ${R.factionMax}명까지` : ''} · 마감 전에는 취소할 수 있어요</p>
+      <p>참가비 <b>금 ${fmt(R.fee)}</b> · ${tourStatName(T)} ${R.minWar} 이상${R.factionMax ? ` · 한 세력 ${R.factionMax}명까지` : ''}${R.majority ? ' · 신청자 중 우리 세력이 과반이면 신청 불가' : ''} · 마감 전에는 취소할 수 있어요</p>
       <p class="dim small">우승 금 ${fmt(R.prize[0].gold)} · 명성 ${R.prize[0].merit} · ${tourStatName(T)} 경험치 ${R.prize[0].warExp} / 준우승 금 ${fmt(R.prize[1].gold)} · 명성 ${R.prize[1].merit} · ${tourStatName(T)} 경험치 ${R.prize[1].warExp}</p>
       ${mine ? '<p class="hi">✔ 신청했어요. 대진이 정해지면 경기 시각이 나와요. <button id="tourLeave" class="mini">신청 취소</button></p>' : `<p><button id="tourEnter" class="main"${why ? ' disabled' : ''}>참가 신청 (금 ${fmt(R.fee)})</button> ${why ? `<span class="dim small">${why}</span>` : ''}</p>`}
     </div>
@@ -2465,6 +2465,7 @@ function tourBracketHtml(T) {
     <div class="tbCol c4r"><div class="tbHead">4강</div>${matchHtml('s1')}</div>
     <div class="tbCol c8r"><div class="tbHead">8강</div>${matchHtml('m2')}${matchHtml('m3')}</div>
     <svg class="tbLines"></svg></div>`;
+  if (T.size === 2) return `<div class="tbWrap" style="grid-template-columns:1fr 1.15fr 1fr"><div></div><div class="tbFin"><div class="tbTrophy">🏆</div><div class="tbHead">결승</div>${matchHtml('f')}</div><div></div><svg class="tbLines"></svg></div>`; // 2명 대회 (2026-12-18)
   return `<div class="tbWrap" style="grid-template-columns:1fr 1.15fr 1fr">
     <div class="tbCol c4l"><div class="tbHead">4강</div>${matchHtml('s0')}</div>
     <div class="tbFin"><div class="tbTrophy">🏆</div><div class="tbHead">결승</div>${matchHtml('f')}</div>
@@ -2476,7 +2477,7 @@ function tourLines(T) {
   const svg = document.querySelector('#tourBox .tbLines'), wrap = document.querySelector('#tourBox .tbWrap');
   if (!svg || !wrap || innerWidth <= 700) return;
   const box = wrap.getBoundingClientRect();
-  const pairs = T.size === 8 ? [['m0', 's0'], ['m1', 's0'], ['m2', 's1'], ['m3', 's1'], ['s0', 'f'], ['s1', 'f']] : [['s0', 'f'], ['s1', 'f']];
+  const pairs = T.size === 8 ? [['m0', 's0'], ['m1', 's0'], ['m2', 's1'], ['m3', 's1'], ['s0', 'f'], ['s1', 'f']] : T.size === 4 ? [['s0', 'f'], ['s1', 'f']] : [];
   svg.innerHTML = pairs.map(([from, to]) => {
     const ea = document.getElementById('tb-' + from), eb = document.getElementById('tb-' + to);
     if (!ea || !eb) return '';
@@ -2491,7 +2492,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218192322&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218192716&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2557,7 +2558,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218192322&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218192716&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2575,7 +2576,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218192322&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218192716&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2585,7 +2586,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218192322&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218192716&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
