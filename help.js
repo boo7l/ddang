@@ -221,7 +221,7 @@ function helpTopics() {
         ['<b>유언</b>', '이웃 적 성', (PLOT.rumor.peacePerInt[0] === PLOT.rumor.devPerInt[0] && PLOT.rumor.peacePerInt[1] === PLOT.rumor.devPerInt[1] ? `치안·농업·상업 각각 -(지력 × ${PLOT.rumor.peacePerInt[0]}~${PLOT.rumor.peacePerInt[1]})` : `치안 -(지력 × ${PLOT.rumor.peacePerInt[0]}~${PLOT.rumor.peacePerInt[1]}), 농업·상업 각각 -(지력 × ${PLOT.rumor.devPerInt[0]}~${PLOT.rumor.devPerInt[1]})`)],
         ['<b>파괴</b>', '이웃 적 성', `방어 -(지력 × ${PLOT.destroy.wallPerInt[0]}~${PLOT.destroy.wallPerInt[1]})`]])
         + ul([`금 ${R.myGoldCost.plot}. 지력에 따른 성공률`, `가끔 <b>대성공</b>: 효과 ×${PLOT.critMul}.`, '동맹 세력에는 쓸 수 없어요.']),
-        detail: `<p>성공률 = ${pct(PLOT.successRate(0))}% + 지력 ÷ ${Math.round(1 / (PLOT.successRate(1) - PLOT.successRate(0)))} (최대 90%). 성공했을 때 대성공 확률 = 지력 ÷ ${Math.round(1 / PLOT.critRate(1))}. 수도는 적 계략 성공률 -${pct(CP.plotResist)}%p.</p>`, related: [] },
+        detail: `<p>성공률 = ${pct(PLOT.successRate(0))}% + 지력 ÷ ${Math.round(1 / (PLOT.successRate(1) - PLOT.successRate(0)))} (최대 ${Math.round(PLOT.plotMax() * 100)}%). 성공했을 때 대성공 확률 = 지력 ÷ ${Math.round(1 / PLOT.critRate(1))}. 수도는 적 계략 성공률 -${pct(CP.plotResist)}%p.</p>`, related: [] },
       ...(TREASURES.태평요술서 && trOpen('태평요술서') ? [{ id: 'sorcery', title: '요술', keys: ['요술', '태평요술서', '재해'], body: ul([ // 2026-12-07 기획자
         '보물 <b>태평요술서</b>를 가진 장수만 쓸 수 있어요.',
         `이웃 적 성 하나에, 그 달에 일어날 수 있는 해로운 ${link('city.region', '지역 이벤트')} 하나를 그 성에만 일으켜요.`,
