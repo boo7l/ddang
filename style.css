@@ -1554,3 +1554,16 @@ table.rank.ofTable th, table.rank.ofTable td, table.rank.ofTable .num { text-ali
 /* 의뢰 카드: 창 바탕과 구분되게 한 가지 색 (2026-12-18 기획자: 종류마다 다르게 X) */
 .qCard { background: rgba(0, 0, 0, 0.28); }
 .qCard.qCur { border-color: var(--title); box-shadow: 0 0 0 1px var(--title) inset; }
+
+/* 군주 칸 (2026-12-18 기획자: 나열이 멋없음): 군주·담당관 명단 상자 + 군령·내정·인사 단추 묶음 (명령 탭 색 띠와 같은 색) */
+#cmdr .cmdrStaff { margin: 2px 0 8px; border: 1px solid var(--gold-dark); background: rgba(0, 0, 0, .22); }
+#cmdr .csRow { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 8px; }
+#cmdr .csRow + .csRow { border-top: 1px dotted var(--gold-dark); }
+#cmdr .csRole { color: var(--label); white-space: nowrap; }
+#cmdr .csName { text-align: right; }
+#cmdr .csHead { background: rgba(217, 166, 46, .12); }
+#cmdr .csHead .csRole, #cmdr .csHead .csName .link { color: var(--title); }
+#cmdr .cmdrGrp { margin: 10px 0 4px; color: var(--label); font-size: 14px; display: flex; align-items: center; gap: 6px; }
+#cmdr .cmdrGrp::after { content: ''; flex: 1; border-top: 1px dotted var(--gold-dark); }
+#cmdr .cmds[class*="cg-"] button { min-height: 0; padding: 6px 2px 9px; white-space: nowrap; }
+#cmdr .cmds.two, #cmdr .cmds.three { margin-top: 0; }
