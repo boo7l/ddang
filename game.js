@@ -2479,7 +2479,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218150034&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218152712&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2545,7 +2545,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218150034&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218152712&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2563,7 +2563,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218150034&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218152712&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2573,7 +2573,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218150034&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218152712&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3650,7 +3650,8 @@ function aideDialog() {
     return `<p class="sub">${A.icon} ${A.name} <span class="dim small">(${k === 'mil' ? '방침·동맹 제안/수락/거절' : '보급·구휼'})</span></p>
     <p>${ok.length || am[k] ? `<select data-aide="${k}"><option value="">없음</option>${ok.map(g => `<option value="${esc(g.id)}"${g.id === am[k] ? ' selected' : ''}>${esc(g.name)} · ${esc(seatLabel(officeOf(g)))}</option>`).join('')}</select>` : `<span class="dim">${A.style} 관직에 임명된 장수가 없어요.</span>`}</p>`; };
   openModal(`<h2>👥 담당관</h2>
-    <p class="dim small">세력마다 한 명씩. 군사 담당관은 무관 관직, 내정 담당관은 문관 관직에 임명된 장수만 맡을 수 있어요. 관직을 잃거나 세력을 떠나면 자리도 빠져요. 동맹 파기는 군주만 해요.</p>
+    ${membersOf(p.faction).length < RULES.aide.minMembers ? `<p class="bad small">세력 장수가 ${RULES.aide.minMembers}명 이상이어야 임명할 수 있어요. (지금 ${membersOf(p.faction).length}명)</p>` : ''}
+    <p class="dim small">세력마다 한 명씩, 금 수입 +${Math.round(RULES.aide.gold * 100)}%. 군사 담당관은 무관 관직, 내정 담당관은 문관 관직에 임명된 장수만 맡을 수 있어요. 관직을 잃거나 세력을 떠나면 자리도 빠져요. 동맹 파기는 군주만 해요.</p>
     ${Object.entries(AIDES).map(([k, A]) => row(k, A)).join('')}
     <div class="modalBtns"><button data-close>닫기</button><button id="aiApply" class="main">적용</button></div>`, box => {
     box.querySelector('#aiApply').onclick = async () => {
