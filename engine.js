@@ -150,18 +150,18 @@ function trimOver(g) {
   addLog(g, `병력 상한이 줄어 ${g.unitType || '병사'} ${fmt(lost)}명이 해산했다. (${fmt(g.troops)})`);
 }
 const officeOf = g => { const m = g && g.faction && (S.offices || {})[g.faction]; return m ? Object.keys(m).find(k => m[k] === g.id) || null : null; };
-// 담당관 (2026-12-18 기획자, 빈 땅 시작 시즌): 군주가 세력마다 군사 담당관(무관 관직, 방침·동맹 제안/수락/거절) · 내정 담당관(문관 관직, 보급·구휼) 1명씩 임명.
+// 보좌관 (2026-12-18 기획자, 빈 땅 시작 시즌): 군주가 세력마다 군사 보좌관(무관 관직, 방침·동맹 제안/수락/거절) · 내정 보좌관(문관 관직, 보급·구휼) 1명씩 임명.
 // S.aides[세력id] = { mil: 장수id, dom: 장수id }. 그 계열 관직(명성 500 이상 자리)에 앉아 있어야 하고, 관직을 잃거나 세력을 떠나거나 군주가 되면 빠진다. 군주가 바뀌어도 그대로
-const AIDES = { mil: { name: '군사 담당관', style: '무관', icon: '⚔' }, dom: { name: '내정 담당관', style: '문관', icon: '📜' } };
+const AIDES = { mil: { name: '군사 보좌관', style: '무관', icon: '⚔' }, dom: { name: '내정 보좌관', style: '문관', icon: '📜' } };
 const aideOn = () => officeOn();
 const aideOf = g => { const m = aideOn() && g && g.faction && (S.aides || {})[g.faction]; return m ? Object.keys(AIDES).find(k => m[k] === g.id) || null : null; };
-const aideCan = (g, kind) => isCommander(g) || (!!kind && aideOf(g) === kind); // 군주이거나 그 담당관
-// g가 kind 담당관이 될 수 없는 이유 ('' = 된다)
+const aideCan = (g, kind) => isCommander(g) || (!!kind && aideOf(g) === kind); // 군주이거나 그 보좌관
+// g가 kind 보좌관이 될 수 없는 이유 ('' = 된다)
 function aideWhy(g, kind) {
   const A = AIDES[kind];
   if (!A) return '없는 자리예요.';
   if (!g || !g.faction) return '세력 장수가 아니에요.';
-  if (isCommander(g)) return '군주는 담당관이 될 수 없어요.';
+  if (isCommander(g)) return '군주는 보좌관이 될 수 없어요.';
   const seat = officeOf(g), s = seat && officeSeat(seat);
   if (!s || s.style !== A.style) return `${A.style} 관직에 임명된 장수만 ${A.name}이 될 수 있어요.`;
   return '';
@@ -709,7 +709,7 @@ function advance() {
         if (!g.faction) continue;
         if ((S.bans || {})[g.id] > Date.now()) { addLog(g, `💰 ${dateText(S.turn)} 금 수입 없음 (계정 정지 중)`); continue; } // 정지 중엔 금 수입 없음 (2026-11-22)
         const c = cityById(g.city), n = heads[g.faction + '|' + g.city], crowd = crowdRate(c.grade, n);
-        const capG = capitalOf(g.faction) ? RULES.capital.gold : 0, cmdG = cmdPerk(g) ? RULES.commander.perkGold : 0, aid = aideOf(g), aideG = aid ? RULES.aide.gold : 0; // 담당관 +5% (2026-12-18) // 대도독 금 수입 +5% (2026-11-23, 시즌 9부터) // 수도가 있는 세력 금 수입 +5% (2026-11-16, 시즌 8부터)
+        const capG = capitalOf(g.faction) ? RULES.capital.gold : 0, cmdG = cmdPerk(g) ? RULES.commander.perkGold : 0, aid = aideOf(g), aideG = aid ? RULES.aide.gold : 0; // 보좌관 +5% (2026-12-18) // 대도독 금 수입 +5% (2026-11-23, 시즌 9부터) // 수도가 있는 세력 금 수입 +5% (2026-11-16, 시즌 8부터)
         const cs = S.cities[g.city], fac = floorOn ? facStat(g.faction) : null, got = earnGold(g, Math.floor(goldIncome(cs, g.merit, crowd, fac) * (1 + (traitOf(g.faction).gold || 0) + (gTrait(g).gold || 0) + capG + cmdG + aideG))); // 세력 특성, 개인 특성 부호
         const crowdPct = crowd < 1 ? Math.round((1 - goldIncome(cs, 0, crowd, fac) / goldIncome(cs, 0, 1, fac)) * 100) : 0; // 정원 초과로 줄어든 비율 (전체 금 수입 기준)
         const floorText = fac ? ` · 세력 평균 상업 ${fac.avg}${fac.n * RULES.goldFloor.perCity >= 0.005 ? ` · 성 ${fac.n}개 +${Math.round(Math.min(RULES.goldFloor.cityMax, fac.n * RULES.goldFloor.perCity) * 1000) / 10}%` : ''}` : '';
@@ -977,7 +977,7 @@ function setOrder(g, i, order) {
   if (order && (!COMMANDS[order.cmd] || !cmdOn(order.cmd, g))) return '쓸 수 없는 명령이에요.'; // 2026-11-25: g를 넘겨야 재야 탐색(시즌 9)이 막히지 않는다
   if (order && order.cmd === 'levy') return '갈취는 예약 없이 바로 쓰는 명령이에요.'; // 2026-12-16 기획자: 즉시 실행으로 바뀜
   if (order && order.cmd === 'gift') { const why = giftBlocked(g, i); if (why) return why; }
-  if (order && order.cmd === 'relief' && (!reliefOn() || !aideCan(g, 'dom'))) return cmdWord('대도독·내정 담당관만 쓰는 명령이에요.'); // 구휼 (2026-12-18)
+  if (order && order.cmd === 'relief' && (!reliefOn() || !aideCan(g, 'dom'))) return cmdWord('대도독·내정 보좌관만 쓰는 명령이에요.'); // 구휼 (2026-12-18)
   if (order && order.cmd === 'train') { const why = trainBlocked(g, i); if (why) return why; } // 수련 쿨타임 (2026-12-10)
   if (order && order.cmd === 'sorcery') { if (!hasSorcery(g)) return '태평요술서가 있어야 요술을 쓸 수 있어요.'; const why = sorceryBlocked(g, i); if (why) return why; } // 요술 (2026-12-07) // 증여 쿨타임 (2026-11-28)
   if (order && order.cmd === 'attack') { const why = attackBlocked(g, i, order.to); if (why) return why; }
@@ -2532,7 +2532,7 @@ function runTransport(g, o) {
 // ----- 보급 (2026-11-16 기획자, 시즌 8부터): 대도독만. 지금 있는 성과 상관없이 우리 성 A에서 B로 군량을 옮긴다 (A·B는 우리 땅으로 moveRange칸 안). 양·명성은 수송과 같다
 function runSupply(g, o) {
   if (seasonNow() < RULES.commander.supplyFromSeason) return '아직 쓸 수 없는 명령';
-  if (commanderOf(g.faction) !== g && !gTrait(g).supplyCmd && aideOf(g) !== 'dom') return '대도독·내정 담당관·보급관만 보급할 수 있음'; // 2026-12-13 기획자: 보급관 특성도 보급 (기타 → 추가 명령) · 2026-12-18 내정 담당관도
+  if (commanderOf(g.faction) !== g && !gTrait(g).supplyCmd && aideOf(g) !== 'dom') return '대도독·내정 보좌관·보급관만 보급할 수 있음'; // 2026-12-13 기획자: 보급관 특성도 보급 (기타 → 추가 명령) · 2026-12-18 내정 보좌관도
   const from = cityById(o.from), to = cityById(o.to);
   if (!from || !to) return '없는 성';
   if (from.id === to.id) return '같은 성끼리는 옮길 수 없음';
@@ -2558,7 +2558,7 @@ const reliefOn = () => seasonNow() >= RULES.relief.fromSeason && commanderOn();
 function runRelief(g, o) {
   const R = RULES.relief;
   if (!reliefOn()) return '아직 쓸 수 없는 명령';
-  if (!aideCan(g, 'dom')) return '대도독·내정 담당관만 구휼할 수 있음'; // 2026-12-18 내정 담당관도
+  if (!aideCan(g, 'dom')) return '대도독·내정 보좌관만 구휼할 수 있음'; // 2026-12-18 내정 보좌관도
   const c = cityById(o.to);
   if (!c) return '없는 성';
   if (c.faction !== g.faction) return `${josa(c.name, '은는')} 아군 성이 아님`;
@@ -2975,7 +2975,7 @@ function runRise(g, o, mark, free = false) {
   gainStatExp(g, 'lea', RULES.statExp.capture);
   addRecord(g, 'rises');
   lines.push(`${josa(c.name, '을를')} 근거지로 「${name}」 세력을 세우고 ${cmdTitle()}${josa(cmdTitle(), '이가').slice(-1)} 되었다! 명성 +${m}`);
-  lines.push(emptyMode() ? `${protect}턴 동안은 공격받지도, 다른 세력을 공격하지도 못한다 (파괴·유언·요술 포함, 공백지·도적군 성 출진은 된다) · 군주는 하야할 수 없고, 양도로만 자리를 넘길 수 있다` : `${R.protect}턴 동안은 공격받지도, 공격하지도 못한다 · ${R.lockTurns}턴 동안은 하야·대도독 반납·위임을 할 수 없다`);
+  lines.push(emptyMode() ? `${protect}턴 동안은 공격받지도, 다른 세력을 공격하지도 못한다 (계략 포함)` : `${R.protect}턴 동안은 공격받지도, 공격하지도 못한다 · ${R.lockTurns}턴 동안은 하야·대도독 반납·위임을 할 수 없다`);
   addLog(g, lines.join('\n'));
   logAll(`🚩 ${josa(g.name, '이가')} ${c.name}에서 거병했다! 새 세력 「${name}」${josa(name, '이가').slice(-1)} 일어났다. (이번 시즌 거병 ${S.riseCount}/${R.max})`);
   return '';
