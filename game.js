@@ -2496,7 +2496,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218214849&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218215457&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2562,7 +2562,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218214849&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218215457&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2580,7 +2580,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218214849&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218215457&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2590,7 +2590,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218214849&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218215457&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3010,6 +3010,7 @@ function meritTableDialog(back = null, backName = '도움말') {
     sec('🏘 내정 · 군사'),
     row('내정 (농업 · 상업 · 축성 · 치안)', '+' + M.domestic, F && seasonNow() >= F.fromSeason ? `최대치에서 하는 초과내정은 +${F.merit}` : ''),
     row('징병 (수비대 징병 포함)', '+' + M.draft),
+    reliefOn() ? row('구휼', '+1', `쓴 군량 ${fmt(Math.round(1000 / RULES.relief.meritPer1000))}당 (1,000당 +${RULES.relief.meritPer1000})`) : '', // 2026-12-18 표 검수: 빠져 있었음
     row('군량 수송 · 보급', '+' + M.transport, GENERAL_TRAITS.logistic.off ? '' : '보급관 특성은 +' + (M.transport + GENERAL_TRAITS.logistic.transportMerit)),
     row('군량 구매', '+1', `낸 금 ${fmt(RULES.meritBuyGold)}당 (최소 1)`),
     row('병기 제작', '+' + M.siege),
@@ -3018,7 +3019,7 @@ function meritTableDialog(back = null, backName = '도움말') {
     cmdOn('gift') ? row('증여', '+' + RULES.gift.merit, '주는 장수만') : '', // 2026-12-07
     row('증축', Object.keys(ex).filter(k => k < 3 || capitalOn()).map(k => '+' + ex[k]).join(' / '), Object.keys(ex).filter(k => k < 3 || capitalOn()).map(k => gName[k]).join(' / ')),
     sec('🕵️ 계략 · 탐색'),
-    row('계략 시도 (첩보 · 파괴 · 유언)', '+' + M.plot),
+    row(`계략 시도 (첩보 · 파괴 · 유언${seasonNow() >= 9 ? ' · 요술' : ''})`, '+' + M.plot), // 요술도 같은 명성 (2026-12-18 표 검수)
     row('계략 성공', '+' + M.plotOk, `시도와 합쳐 +${M.plot + M.plotOk}`),
     seasonNow() >= RULES.s9cmd.fromSeason ? row('첩자 색출', '+' + RULES.s9cmd.counterSpyMerit, '최대치 치안 내정에서') : row('탐색', '+' + M.explore),
     seasonNow() >= RULES.rise.fromSeason ? row('거병', '+' + RULES.rise.merit + ' / +' + RULES.rise.meritEmpty, '재야가 새 세력을 세우면 (도적군 성 / 공백지)') : '',
@@ -3027,6 +3028,7 @@ function meritTableDialog(back = null, backName = '도움말') {
   const lose = [
     row('스스로 하야', `-${Math.round(RULES.resignMeritCut * 100)}%`, '대도독에게 해고되면 없음'),
   ];
+  if (emptyMode()) lose.push(row('거병 무효', '거병 명성 반납', '혼자인 세력을 해체하거나 자유 거병 기간 끝에 흩어지면')); // 2026-12-18 표 검수
   if (RULES.fallenMeritLoss > 0) lose.push(row('세력 멸망', `-${Math.round(RULES.fallenMeritLoss * 100)}%`));
   if (seasonNow() >= B.fromSeason) lose.push(row('도적에게 성을 잃음', `-${B.merit}`, `그 세력 장수 모두 · 대도독 -${B.meritCmd}`));
   if (!RULES.raid.off && seasonNow() >= RULES.raid.fromSeason) lose.push(row('약탈 (재야)', `-${RULES.raid.merit}`, '시도할 때마다')); // 2026-11-25
