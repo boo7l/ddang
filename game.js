@@ -2479,7 +2479,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218140842&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218150034&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2545,7 +2545,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218140842&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218150034&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2563,7 +2563,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218140842&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218150034&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2573,7 +2573,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218140842&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218150034&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3371,6 +3371,7 @@ function renderCommander() {
   const hand = h && h.until > t ? h : null, left = hand ? Math.max(1, Math.ceil((hand.until - t) / MIN)) : 0;
   const name = g => `<button class="link" data-gid="${esc(g.id)}">${esc(g.name)}</button>`;
   let body = `<p>${cmdTitle()}: ${c ? `🚩 ${name(c)}` : '<span class="dim">없음</span>'}</p>`;
+  if (aideOn()) { const am = (S.aides || {})[p.faction] || {}; body += `<p class="small">${Object.entries(AIDES).map(([k, A]) => `${A.icon} ${A.name}: ${am[k] && S.generals[am[k]] ? name(S.generals[am[k]]) : '<span class="dim">없음</span>'}`).join('<br>')}</p>`; } // 담당관 (2026-12-18)
   if (hand && hand.to === p.id) body += `<p>${esc(S.generals[hand.from] ? josa(S.generals[hand.from].name, '이가') : '')} 대도독을 ${handWord()}하려 해요. <span class="dim">(${left}분 남음)</span></p>
     <p class="cmds two"><button data-cmdr="cmdAccept" class="main">수락</button><button data-cmdr="cmdDecline">사양</button></p>`;
   else if (c === p) {
@@ -3379,8 +3380,11 @@ function renderCommander() {
       (seasonNow() >= R.supplyFromSeason ? '<button data-cmdr="supply" title="어디에 있든 우리 성끼리 군량을 옮겨요. 예약표의 고른 칸에 들어가요">🚚 보급</button>' : '') + (reliefOn() ? '<button data-cmdr="relief" title="치안 50 이하인 우리 성의 군량을 풀어 치안을 올려요. 예약표의 고른 칸에 들어가요">🍚 구휼</button>' : '') + '</p>'; // 구휼 (2026-12-18, 시즌 10부터) // 보급 (2026-11-16, 시즌 8부터)
     body += hand ? `<p class="dim">${esc(S.generals[hand.to] ? S.generals[hand.to].name : '')}에게 ${handWord()}하는 중 (${left}분 남음)</p><p class="cmds three"><button data-cmdr="fire">🚪 해고</button><button data-cmdr="cmdHandCancel">📜 취소</button><button data-cmdr="cmdResign">🏳 반납</button></p>`
       : `<p class="cmds three"><button data-cmdr="fire">🚪 해고</button><button data-cmdr="cmdHandPick">📜 ${handWord()}</button><button data-cmdr="cmdResign">🏳 반납</button></p>`;
-    if (emptyMode()) body = body.replace(/<button data-cmdr="cmdResign">🏳 반납<\/button>/, '').replace('<button data-cmdr="fire">', (officeOn() ? '<button data-cmdr="office">🎖 관직</button>' : '') + '<button data-cmdr="fire">') /* 2026-12-16 기획자: 관직 / 해고 / 양도 */.replace('cmds three', officeOn() ? 'cmds three' : 'cmds two'); // 빈 땅 시작: 군주는 반납 없음 (2026-12-15), 그 자리에 관직 임명 (2026-12-16)
+    if (emptyMode()) body = body.replace(/<button data-cmdr="cmdResign">🏳 반납<\/button>/, '').replace('<button data-cmdr="fire">', (officeOn() ? '<button data-cmdr="office">🎖 관직</button><button data-cmdr="aide">👥 담당관</button>' : '') + '<button data-cmdr="fire">') /* 2026-12-16 기획자: 관직 / 해고 / 양도 */.replace('cmds three', 'cmds two'); // 담당관 단추가 생겨 관직·담당관 / 해고·양도 2줄 (2026-12-18) // 빈 땅 시작: 군주는 반납 없음 (2026-12-15), 그 자리에 관직 임명 (2026-12-16)
     if (IS_ADMIN && riseRec(p.faction)) body += '<p class="cmds one"><button data-cmdr="adminDissolve">🧪 세력 해체 (관리자 임시)</button></p>'; // 테스트용 (2026-12-16 기획자)
+  } else if (aideOf(p)) { // 담당관 (2026-12-18 기획자): 군사 = 방침·동맹, 내정 = 보급·구휼
+    body += aideOf(p) === 'mil' ? '<p class="cmds two"><button data-cmdr="policy">🧭 방침</button><button data-cmdr="ally">🤝 동맹</button></p>'
+      : '<p class="cmds two"><button data-cmdr="supply" title="어디에 있든 우리 성끼리 군량을 옮겨요. 예약표의 고른 칸에 들어가요">🚚 보급</button>' + (reliefOn() ? '<button data-cmdr="relief" title="치안 50 이하인 우리 성의 군량을 풀어 치안을 올려요. 예약표의 고른 칸에 들어가요">🍚 구휼</button>' : '') + '</p>';
   } else if (!c && emptyMode()) {
     body += '<p class="dim small">군주가 없어요.</p>';
   } else if (!c) {
@@ -3392,7 +3396,7 @@ function renderCommander() {
     body += `<p class="small">${req.map(([ok, t]) => `<span class="${ok ? '' : 'dim'}">${ok ? '✔' : '✘'} ${t}</span>`).join('<br>')}</p>`;
     if (!commanderBlock(p)) body += '<p class="cmds one"><button data-cmdr="cmdAccept" class="main">도독직 수락</button></p>';
   }
-  body += allyBoxHtml(p, c === p);
+  body += allyBoxHtml(p, c === p || aideOf(p) === 'mil');
   // 대도독 혜택 작은 툴팁 (2026-11-25 기획자): PC는 마우스를 올리면, 폰은 누르면 제목 아래 한 줄
   const perk = seasonNow() >= R.perkFromSeason ? `대도독 혜택: 병력 상한 +${fmt(R.perkTroops)} · 금 수입 +${Math.round(R.perkGold * 100)}%` : '';
   box.innerHTML = cmdWord(`<h2>🚩 대도독${perk ? ` <button class="perkTip" data-perktip title="${perk}" aria-label="대도독 혜택">?</button>` : ''}</h2>${perk && cmdPerkOpen ? `<p class="dim small">${perk}</p>` : ''}${body}`);
@@ -3408,6 +3412,7 @@ function renderCommander() {
     if (a === 'cmdHandPick') { commanderHandDialog(); return; }
     if (a === 'notice') { noticeDialog(); return; }
     if (a === 'office') { officeDialog(); return; }
+    if (a === 'aide') { aideDialog(); return; }
     if (a === 'fire') { fireDialog(); return; }
     if (a === 'ally') { allyDialog(); return; }
     if (a === 'allyAccept' || a === 'allyReject') { const from = b.dataset.from; if (a === 'allyAccept' && !confirm(`${fName(from)} 세력과 동맹을 맺을까요?`)) return; await call(a, { from }); renderAll(); return; }
@@ -3426,7 +3431,7 @@ function supplyDialog() {
   const food = c => { const cs = S.cities[c.id] || {}; return `군량 ${fmt(cs.food || 0)} / ${fmt(foodMax(c.grade))}`; };
   const opt = c => `<option value="${esc(c.id)}">${esc(c.name)} · ${food(c)}</option>`;
   openModal(`<h2>🚚 보급</h2>
-    <p class="dim small">${commanderOf(p.faction) === p ? '대도독' : '보급관'}은 어디에 있든 우리 성끼리 군량을 옮길 수 있어요. 받는 성은 보내는 성에서 우리 땅으로 ${gTrait(p).transportRange ? `${gTrait(p).transportRange}칸 (보급관)` : `${RULES.moveRange}칸`} 안이어야 해요${capitalOn() && !gTrait(p).transportRange ? ` (수도가 끼면 ${RULES.capital.transportRange}칸)` : ''}. 예약표의 ${slot + 1}번째 칸에 들어가고 한 턴을 써요.</p>
+    <p class="dim small">${commanderOf(p.faction) === p ? '대도독' : aideOf(p) === 'dom' ? '내정 담당관' : '보급관'}은 어디에 있든 우리 성끼리 군량을 옮길 수 있어요. 받는 성은 보내는 성에서 우리 땅으로 ${gTrait(p).transportRange ? `${gTrait(p).transportRange}칸 (보급관)` : `${RULES.moveRange}칸`} 안이어야 해요${capitalOn() && !gTrait(p).transportRange ? ` (수도가 끼면 ${RULES.capital.transportRange}칸)` : ''}. 예약표의 ${slot + 1}번째 칸에 들어가고 한 턴을 써요.</p>
     <div class="pickHead"><span class="dim small">지도에서 보내는 성 → 받는 성 순서로 골라요</span><button type="button" id="sMapBtn">지도</button></div>
     <p class="sub">보내는 성</p><p><select id="sFrom" style="width:100%"><option value="">(지도에서 누르거나 고르기)</option>${mine.map(opt).join('')}</select></p>
     <p class="sub">받는 성</p><p><select id="sTo" style="width:100%"></select></p>
@@ -3532,7 +3537,7 @@ function allyDialog() {
   openModal(`<h2>🤝 동맹</h2>
     <p class="dim small">양쪽 대도독이 있어야 맺을 수 있어요. 동맹 중에는 서로 출진·파괴·유언을 못 해요 (첩보는 돼요). 세력당 ${R.allyMax2}개까지.</p>
     <p class="sub">지금 동맹</p>
-    ${al.length ? al.map(x => `<p><b>${fName(x.other)}</b> <span class="dim">${x.breaker ? `💔 파기됨 · ${allyLeft(x)}턴 뒤(${dateText(x.end)}) 풀림` : `${allyLeft(x)}턴 남음 · ${dateText(x.end)}에 풀림`}</span>${x.breaker ? '' : allyLeft(x) <= R.allyBreakTurns ? ' <span class="dim small">(곧 끝나서 파기 불가)</span>' : ` <button class="mini danger" data-break="${esc(x.other)}">파기</button>`}</p>`).join('') : '<p class="dim">없음</p>'}
+    ${al.length ? al.map(x => `<p><b>${fName(x.other)}</b> <span class="dim">${x.breaker ? `💔 파기됨 · ${allyLeft(x)}턴 뒤(${dateText(x.end)}) 풀림` : `${allyLeft(x)}턴 남음 · ${dateText(x.end)}에 풀림`}</span>${x.breaker || !isCommander(p) ? '' : allyLeft(x) <= R.allyBreakTurns ? ' <span class="dim small">(곧 끝나서 파기 불가)</span>' : ` <button class="mini danger" data-break="${esc(x.other)}">파기</button>`}</p>`).join('') : '<p class="dim">없음</p>'}
     ${sent.length ? `<p class="sub">보낸 제안</p>${sent.map(o => `<p><b>${fName(o.to)}</b> ${o.turns}턴 <span class="dim">(${Math.max(1, Math.ceil((o.until - now0) / MIN))}분 남음)</span> <button class="mini" data-cancel="${esc(o.to)}">취소</button></p>`).join('')}` : ''}
     <p class="sub">새 제안</p>
     ${al.length >= R.allyMax2 ? `<p class="dim">동맹이 이미 ${R.allyMax2}개예요.</p>` : `<p><select id="aTo">${others.map(f => `<option value="${esc(f.id)}"${commanderOf(f.id) && !allyNoEnemy(p.faction, f.id) ? '' : ' disabled'}>${esc(f.name)}${!commanderOf(f.id) ? ' (대도독 없음)' : allyNoEnemy(p.faction, f.id) ? ' (적대 세력이 안 남음)' : ''}</option>`).join('')}</select>
@@ -3605,7 +3610,8 @@ function officeRow(p) {
   const plain = esc(p.rankTitle || ''); // 관직이 없으면 군주·공통 직위 (명성 줄에서 옮김)
   if (!seat) return `<tr><th>관직</th><td>${plain || '<span class="dim">없음</span>'}${on ? ` <span class="dim">(${esc(seatLabel(on))} 효과는 이번 턴까지)</span>` : ''}</td></tr>`; // 해임·강등: 효과만 다음 턴에 빠진다
   const s = officeSeat(seat);
-  return `<tr><th>관직</th><td>${esc(seatLabel(seat))} <span class="dim">(${on === seat ? officeFxPlain(s.fx) : '효과 다음 턴 적용'})</span></td></tr>`;
+  const ai = aideOf(p); // 담당관 (2026-12-18)
+  return `<tr><th>관직</th><td>${esc(seatLabel(seat))} <span class="dim">(${on === seat ? officeFxPlain(s.fx) : '효과 다음 턴 적용'})</span>${ai ? `<br>${AIDES[ai].icon} ${AIDES[ai].name}` : ''}</td></tr>`;
 }
 function officeDialog(keep, keepScroll) {
   const p = me(), fid = p.faction, sc = keepScroll ? (document.querySelector('#modalBox .adminScroll') || {}).scrollTop || 0 : 0;
@@ -3634,6 +3640,22 @@ function officeDialog(keep, keepScroll) {
       if (!Object.keys(ch).length) { officeDraft = null; closeModal(); return; }
       if (!confirm('관직을 변경할까요?')) return;
       if (await call('officeApply', { set: ch })) { officeDraft = null; closeModal(); renderAll(); }
+    };
+  });
+}
+// 담당관 임명 창 (2026-12-18 기획자): 군주만. 자리마다 그 계열 관직에 앉은 장수 중에서 고른다
+function aideDialog() {
+  const p = me(), am = (S.aides || {})[p.faction] || {};
+  const row = (k, A) => { const ok = membersOf(p.faction).filter(g => !aideWhy(g, k)).sort((a, b) => (b.merit || 0) - (a.merit || 0));
+    return `<p class="sub">${A.icon} ${A.name} <span class="dim small">(${k === 'mil' ? '방침·동맹 제안/수락/거절' : '보급·구휼'})</span></p>
+    <p>${ok.length || am[k] ? `<select data-aide="${k}"><option value="">없음</option>${ok.map(g => `<option value="${esc(g.id)}"${g.id === am[k] ? ' selected' : ''}>${esc(g.name)} · ${esc(seatLabel(officeOf(g)))}</option>`).join('')}</select>` : `<span class="dim">${A.style} 관직에 임명된 장수가 없어요.</span>`}</p>`; };
+  openModal(`<h2>👥 담당관</h2>
+    <p class="dim small">세력마다 한 명씩. 군사 담당관은 무관 관직, 내정 담당관은 문관 관직에 임명된 장수만 맡을 수 있어요. 관직을 잃거나 세력을 떠나면 자리도 빠져요. 동맹 파기는 군주만 해요.</p>
+    ${Object.entries(AIDES).map(([k, A]) => row(k, A)).join('')}
+    <div class="modalBtns"><button data-close>닫기</button><button id="aiApply" class="main">적용</button></div>`, box => {
+    box.querySelector('#aiApply').onclick = async () => {
+      for (const el of box.querySelectorAll('select[data-aide]')) { const k = el.dataset.aide, v = el.value; if ((am[k] || '') === v) continue; if (!(await call('aideSet', { kind: k, to: v }))) return; }
+      closeModal(); renderAll();
     };
   });
 }
