@@ -2595,7 +2595,7 @@ function questBoard(cid, period = questPeriod()) {
     const k = kinds.splice(at, 1)[0], Q = R.kinds[k], card = { i: list.length, k };
     if (Q.dest) { const near = roninReach(cid, Q.dest); if (!near.length) continue; card.to = pick(near).id; }
     if (Q.foe) { card.foe = Q.foe[0] + Math.floor(rnd() * (Q.foe[1] - Q.foe[0] + 1)); card.foeName = pick(Q.foes); }
-    if (k === 'search') { const near = Q.near ? questNear(cid, Q.near) : MAP.cities.filter(c => c.id !== cid); if (!near.length) continue; const c = pick(near); card.hide = c.id; card.region = regionOf(c); } // 2026-12-18: 4칸 안, 그 성은 빼고
+    if (k === 'search') { const near = Q.near ? questNear(cid, Q.near) : MAP.cities.filter(c => c.id !== cid); if (!near.length) continue; const c = pick(near); card.hide = c.id; card.region = regionOf(c); if (Q.whats) card.what = pick(Q.whats); } // 찾는 것 (2026-12-18) // 2026-12-18: 4칸 안, 그 성은 빼고
     if (k === 'raid') card.fac = pick(facs).id;
     list.push(card);
   }
@@ -2625,6 +2625,7 @@ function questAccept(g, i, admin = false) {
   if (card.to) g.quest.to = card.to;
   if (card.foe) { g.quest.foe = card.foe; g.quest.foeName = card.foeName; }
   if (card.region) { g.quest.region = card.region; (S.questSecret = S.questSecret || {})[g.id] = card.hide; }
+  if (card.what) g.quest.what = card.what;
   if (card.fac) g.quest.fac = card.fac;
   if (Q.reserve) { // 다음 턴 예약 칸에 '의뢰(이름)' (2026-12-18 기획자)
     const o = { cmd: 'questDo', type: card.k };
@@ -2687,7 +2688,7 @@ function questRaid(g, c, ok = true) { // ok=false: 그 세력 성에서 약탈�
 function questSearch(g) {
   const q = g.quest;
   if (!q || q.k !== 'search' || !S.questSecret || S.questSecret[g.id] !== g.city) return false;
-  questFinish(g, true, `${cityById(g.city).name}에서 찾던 물건을 찾았다`);
+  questFinish(g, true, `${cityById(g.city).name}에서 ${q.what ? josa(q.what, '을를') : '찾던 물건을'} 찾았다`);
   return true;
 }
 // 미니게임 (설득·산적 제압): 경기를 만든다. 경기 줄은 index.ts가 S.questDuels를 보고 만든다

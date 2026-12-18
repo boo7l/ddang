@@ -89,7 +89,8 @@ const RULES = {
       teach: { name: '글자 교육', icon: '📚', stat: 'int', gold: [200, 350], fame: 10, exp: 20, turns: 3, reserve: true, rate: { plus: 10, min: 30, max: 95 }, weight: 15 },
       persuade: { name: '설득', icon: '🗣', stat: 'int', gold: [300, 500], fame: 15, exp: 30, turns: 3, duel: 'debate', foe: [60, 80], foes: ['고집 센 향리', '깐깐한 호족 모사', '말 많은 서생', '늙은 현령'], weight: 10 },
       bandit: { name: '산적 제압', icon: '⚔', stat: 'war', gold: [300, 500], fame: 15, exp: 30, turns: 3, duel: 'martial', foe: [60, 80], foes: ['산적 두목', '황건 잔당 두목', '흑산 산적 대장', '산채 두령'], weight: 10 },
-      search: { name: '수색', icon: '🔍', stat: null, gold: [400, 700] /* 2026-12-18 기획자: 최대 600 → 700 */, fame: 25, exp: 0, expAll: 15, turns: 8, near: 4, weight: 10 },
+      search: { name: '수색', icon: '🔍', stat: null, gold: [400, 700] /* 2026-12-18 기획자: 최대 600 → 700 */, fame: 25, exp: 0, expAll: 15, turns: 8, near: 4, weight: 10,
+        whats: ['도둑맞은 가보 검', '잃어버린 상단 장부', '흩어진 병법서', '훔쳐 간 관인', '숨겨 둔 군자금', '잃어버린 비단 보따리', '실종된 상인의 아들', '도망친 죄수', '숨어 사는 명의', '은거한 현자', '집 나간 호족의 딸', '행방불명된 관리'] }, // 찾는 것: 카드마다 무작위 (2026-12-18 기획자: 물건이나 사람)
       // 약탈 청부: 2026-12-18 기획자 삭제 (약탈 삭제와 함께)
     },
   },
