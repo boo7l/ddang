@@ -2728,14 +2728,15 @@ function questDuelApply(results) {
     const g = S.generals[m.uid];
     if (!g || !g.quest || g.quest.duel !== r.id) continue;
     const Q = RULES.quest.kinds[g.quest.k], ok = r.win === 0;
-    if (!ok) { // 져도 의뢰는 남는다: 기한 안에 다음 달 다시 도전 (2026-12-18 기획자)
-      const text = `${g.quest.foeName}에게 ${Q.duel === 'debate' ? '말로 졌다' : '졌다'}. 다음 달에 다시 도전할 수 있다 (기한 ${Math.max(0, g.quest.until - S.turn)}개월 남음).`;
+    const lost = `${g.quest.foeName}에게 ${Q.duel === 'debate' ? '말로 졌다' : '졌다'}`, tries = g.quest.until - S.turn - 1; // 다음 달부터 기한 전까지 남은 도전 횟수
+    if (!ok && tries > 0) { // 져도 의뢰는 남는다: 기한 안에 다음 달 다시 도전 (2026-12-18 기획자). 마지막 달에 지면 바로 실패
+      const text = `${lost}. 다음 달에 다시 도전할 수 있다 (남은 도전 ${tries}번).`;
       delete g.quest.duel;
       addLog(g, `📜 「${Q.name}」 ${text}`);
       g.questPop = { id: r.id, ok, retry: true, text };
       continue;
     }
-    const text = questFinish(g, ok, '');
+    const text = questFinish(g, ok, ok ? '' : `${lost}. 기한 안에 다시 도전할 수 없다`);
     g.questPop = { id: r.id, ok, text };
   }
 }
