@@ -97,9 +97,9 @@ function drawCardR(f, block = []) {
 }
 function refillR(f) { while (f.hand.length < handMaxR(f)) f.hand.push(drawCardR(f, blocked(f))); sortHand(f); }
 // hp: 이어온 체력 (없으면 가득)
-function newFighterR(m, hp) { const f = { m, war: m.war, hp: hp ?? m.hpMax, hpMax: m.hpMax, hand: [], used: {}, shuffleLeft: m.shuffle, shuffledRound: 0, revived: false, guardCd: 0 }; refillR(f); return f; }
+function newFighterR(m, hp) { const f = { m, war: m.war, hp: hp ?? m.hpMax, hpMax: m.hpMax, hand: [], used: {}, shuffleLeft: m.shuffle, shuffledRound: 0, revived: false, guardCd: 0, guardLeft: GUARD_N }; refillR(f); return f; }
 function doShuffleR(f, round) { f.shuffleLeft--; f.shuffledRound = round; f.used.shuffle = f.shuffleLeft <= 0; f.hand = []; refillR(f); }
-function useActR(f, a) { if (a.k === 'guard') f.guardCd = 1; else if (f.guardCd > 0) f.guardCd--; if (a.i != null && f.hand[a.i]) { f.hand.splice(a.i, 1); refillR(f); } }
+function useActR(f, a) { if (a.k === 'guard') { f.guardCd = 1; f.guardLeft = guardLeftOf(f) - 1; } else if (f.guardCd > 0) f.guardCd--; /* 방어 경기마다 GUARD_N번 (2026-12-18) */ if (a.i != null && f.hand[a.i]) { f.hand.splice(a.i, 1); refillR(f); } }
 // 피해: (기본 + 종류 보너스) × 무력 배율, 필살은 (25 + 필살 보너스) × 필살 배율 × 무력 배율. 그 뒤 받는 쪽 철갑만큼 빼고 최소 1
 // round: 몇 번째 합인지 (기선 제압: 1~3합에 이기면 +earlyDmg, 필살도 포함 — 2026-11-17 기획자)
 function dmgOf(f, o, how, t, s, round = 99, rate = 1) { // rate: 방어면 0.5 (2026-12-17 기획자: 50%를 먼저, 철갑은 그 뒤에)

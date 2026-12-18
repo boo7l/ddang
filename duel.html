@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>무술대회</title>
-<link rel="stylesheet" href="style.css?v=20261218192046">
+<link rel="stylesheet" href="style.css?v=20261218192322">
 <!-- 무술대회 대결 화면 (웹, 2026-11-14). 게임 화면(game.js tourOpenDuel)이 iframe으로 띄운다: duel.html#web&id=경기id
      lab/martial.html(연구용)에서 만들었다. 규칙은 duel_rules.js, 판정·손패는 서버(duel_core.js)가 한다.
      서버와는 부모 창(게임)의 로그인을 그대로 쓴다: parent.api('duelView'|'duelAct'), parent.sb(실시간 알림 'duel-경기id') -->
@@ -243,7 +243,7 @@
     </div>
     <div class="acts"><!-- 2026-11-14: 재정비(왼쪽, 작게)와 제출(가운데, 크게)을 떨어뜨려 잘못 누르지 않게. 필살·회피는 손패의 흰 카드 -->
       <button id="bShuffle">🔀 재정비</button>
-      <button id="bGuard" hidden>🛡 방어</button>
+      <button id="bGuard">🛡 방어</button>
       <button id="bSubmit" class="main">제출</button>
     </div>
     <div class="sideCol"><!-- 오른쪽 칸 (2026-11-14): 소리 조절 한 줄 + 기록창. 소리 단추가 설정 줄에 있으면 폭에 따라 줄이 자꾸 바뀌어서 옮김 -->
@@ -280,7 +280,7 @@
   </div>
 </div>
 
-<script src="duel_rules.js?v=20261218192046"></script>
+<script src="duel_rules.js?v=20261218192322"></script>
 <script>
 // ↓ game.js와 같은 글자 손질 (2026-11-15 기획자: 경기장·규칙 창에도 물결 내리기 적용). game.js 쪽을 바꾸면 여기도
 // 가운데 점 붙이기·물결 내리기 (2026-11-03, 삼국지3글꼴): 이 글꼴은 '·' 자체가 넓어서 양옆 띄어쓰기를 화면에서 뺀다 ("통솔 87 · 무력" → "통솔 87·무력").
@@ -661,7 +661,7 @@ function markReveal(j) {
 }
 function actEl(a) { if (a.k === 'guard') return `<div class="card big sp guard"><span class="ic">${cardIc('guard')}</span>${T.guard.name}<b>&nbsp;</b></div>`; return a.k === 'card' ? cardEl(a.c, 'big') : SPECIAL.includes(a.k) ? cardEl({ t: a.k }, 'big') : `<div class="card big spc"><span class="ic">${a.k === 'kill' ? '💥' : '💨'}</span>${a.k === 'kill' ? '필살' : '회피'}</div>`; }
 // 재정비도 공개 (2026-11-14 기획자: 상대 손패 색이 보이면 어차피 드러나서). 양쪽 다 재정비 · 필살 · 회피
-function spText(f) { const n = f.shuffleLeft ?? 0; return (n > 0 ? `재정비 ${n}` : '<s>재정비</s>') + (GUARD_ON ? ' · ' + (canGuard(f) ? T.guard.name : `<s>${T.guard.name}</s>`) : ''); } // 방어 가능 여부도 공개 (2026-12-17 기획자) // 2026-11-14: 필살·회피는 카드라 재정비 남은 횟수만
+function spText(f) { const n = f.shuffleLeft ?? 0; return (n > 0 ? `재정비 ${n}` : '<s>재정비</s>') + (GUARD_ON ? ' · ' + (canGuard(f) ? `${T.guard.name} ${guardLeftOf(f)}` : `<s>${T.guard.name}${guardLeftOf(f) ? '' : ' 0'}</s>`) : ''); } // 방어 가능 여부도 공개 (2026-12-17 기획자) // 2026-11-14: 필살·회피는 카드라 재정비 남은 횟수만
 // 상성 표시 (2026-11-14): 커서를 올린 카드(없으면 고른 카드) 기준으로 상성 삼각형과 상대 손패에 테두리.
 // 이기는 상대 = 초록, 지는 상대 = 빨강, 같은 유형은 표시 없음
 let hoverT = null;
@@ -693,7 +693,7 @@ function draw() {
   markMatchup();
   $('bShuffle').textContent = `🔀 재정비 (${m.shuffleLeft ?? 0})`;
   $('bShuffle').disabled = busy || over || !canShuffle(m, round); // 경기마다 2번, 같은 합에 한 번만
-  $('bGuard').textContent = `${T.guard.ic} ${T.guard.name}`; $('bGuard').classList.toggle('on', !!pick && pick.k === 'guard');
+  $('bGuard').textContent = `${T.guard.ic} ${T.guard.name} (${guardLeftOf(m)})`; $('bGuard').classList.toggle('on', !!pick && pick.k === 'guard');
   $('bGuard').disabled = busy || over || !canGuard(m) || SPECT(); $('bGuard').hidden = !GUARD_ON; // 방어: 쓴 다음 합은 못 씀
   $('bSubmit').disabled = busy || over || !pick;
 }
@@ -791,9 +791,9 @@ function liveSubmit() {
 function liveSetF(d) {
   F = VIEW.map(i => {
     const p = d.pub[i];
-    if (!SPECT() && i === LIVE.seat && d.me) return { war: d.me.war, hp: d.me.hp, hand: d.me.hand, used: d.me.used, shuffleLeft: d.me.shuffleLeft, shuffledRound: d.me.shuffledRound, guardCd: p.guardCd || 0 };
+    if (!SPECT() && i === LIVE.seat && d.me) return { war: d.me.war, hp: d.me.hp, hand: d.me.hand, used: d.me.used, shuffleLeft: d.me.shuffleLeft, shuffledRound: d.me.shuffledRound, guardCd: p.guardCd || 0, guardLeft: p.guardLeft };
     // 상대 손패는 유형만 온다. 재정비도 공개 (2026-11-14 기획자: 손패 색이 보이면 어차피 드러나서)
-    return { war: p.war, hp: p.hp, hand: (p.handT || []).map(t => ({ t, s: 0 })), used: {}, shuffleLeft: p.shuffleLeft, guardCd: p.guardCd || 0 }; // 상대 손패: 유형만, 특수 카드는 'sp'(흰 뒷면)
+    return { war: p.war, hp: p.hp, hand: (p.handT || []).map(t => ({ t, s: 0 })), used: {}, shuffleLeft: p.shuffleLeft, guardCd: p.guardCd || 0, guardLeft: p.guardLeft }; // 상대 손패: 유형만, 특수 카드는 'sp'(흰 뒷면)
   });
 }
 function liveTimer(leftMs) {
@@ -847,7 +847,7 @@ function liveInit() {
     const j = { ...d.j, win: d.j.win === null ? null : sw ? 1 - d.j.win : d.j.win, dodger: d.j.dodger == null ? d.j.dodger : sw ? 1 - d.j.dodger : d.j.dodger };
     busy = true; clearInterval(timerId); round = d.round;
     await showRound(a, b, j);
-    VIEW.forEach((i, v) => { F[v].hp = d.pub[i].hp; F[v].guardCd = d.pub[i].guardCd || 0; if (v === 1 || SPECT()) F[v].shuffleLeft = d.pub[i].shuffleLeft; });
+    VIEW.forEach((i, v) => { F[v].hp = d.pub[i].hp; F[v].guardCd = d.pub[i].guardCd || 0; F[v].guardLeft = d.pub[i].guardLeft; if (v === 1 || SPECT()) F[v].shuffleLeft = d.pub[i].shuffleLeft; });
     draw();
   }));
   es.addEventListener('end', e => liveQueue(async () => {
@@ -902,8 +902,8 @@ const esc2 = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': 
 function webSetF(p) {
   F = VIEW.map(i => {
     const q = p.pub[i];
-    if (!SPECT() && i === LIVE.seat && WS.mine) return { war: q.war, hp: q.hp, hand: WS.mine.hand, used: {}, shuffleLeft: WS.mine.shuffleLeft, shuffledRound: WS.mine.shuffledRound, guardCd: q.guardCd || 0 };
-    return { war: q.war, hp: q.hp, hand: q.handT.map(t => ({ t, s: 0 })), used: {}, shuffleLeft: q.shuffleLeft, shuffledRound: q.shuffledRound, guardCd: q.guardCd || 0 };
+    if (!SPECT() && i === LIVE.seat && WS.mine) return { war: q.war, hp: q.hp, hand: WS.mine.hand, used: {}, shuffleLeft: WS.mine.shuffleLeft, shuffledRound: WS.mine.shuffledRound, guardCd: q.guardCd || 0, guardLeft: q.guardLeft };
+    return { war: q.war, hp: q.hp, hand: q.handT.map(t => ({ t, s: 0 })), used: {}, shuffleLeft: q.shuffleLeft, shuffledRound: q.shuffledRound, guardCd: q.guardCd || 0, guardLeft: q.guardLeft };
   });
 }
 async function webApply(p) {

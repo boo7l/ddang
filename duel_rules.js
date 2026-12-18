@@ -12,8 +12,10 @@ const SIZE_P = [12, 10, 7], KILL_P = 5, DODGE_P = 4, COUNTER_P = 4; // 2026-12-1
 const COUNTER_RATE = 0.5;
 // 방어 (2026-12-17 기획자): 손패와 상관없이 카드 대신 내는 단추. 일반 카드·필살 피해 50%만 받음, 회피·역공·방어엔 아무 일 없음. 쓴 다음 합은 못 씀 (1합에 쓰면 3합부터 다시)
 const GUARD_RATE = 0.5;
-const GUARD_ON = false; // 2026-12-17 기획자: 방어는 일단 끔 (true로 바꾸면 단추·규칙 설명·컴퓨터 사용이 다시 켜짐)
-const canGuard = f => GUARD_ON && !(f.guardCd > 0); // 역공: 일반 카드에 내가 받을 피해의 50%를 상대에게 (나는 피해 없음) // 2026-11-14 기획자: 12·10·7 / 필살 6 · 회피 7 (그 전 12·9·7 / 6·10)
+const GUARD_ON = true; // 2026-12-18 기획자: 다시 켬 (경기마다 GUARD_N번). 2026-12-17: 일단 껐었다 (true로 바꾸면 단추·규칙 설명·컴퓨터 사용이 다시 켜짐)
+const GUARD_N = 3; // 방어 횟수: 경기마다 3번 (재정비처럼, 쿨타임은 그대로) (2026-12-18 기획자)
+const guardLeftOf = f => f.guardLeft ?? GUARD_N; // 예전 경기(값 없음)는 가득으로
+const canGuard = f => GUARD_ON && !(f.guardCd > 0) && guardLeftOf(f) > 0; // 역공: 일반 카드에 내가 받을 피해의 50%를 상대에게 (나는 피해 없음) // 2026-11-14 기획자: 12·10·7 / 필살 6 · 회피 7 (그 전 12·9·7 / 6·10)
 const KILL_DMG = 25, HP = 100, MAX_ROUND = 15, TIME = 10;
 const SHUFFLE_N = 2; // 재정비: 경기마다 2번, 같은 합에 두 번은 안 됨 (2026-11-14 기획자)
 const handMax = w => w < 80 ? 4 : w < 95 ? 5 : w < 110 ? 6 : 7; // 2026-11-15 기획자: ~79 4 · 80~94 5 · 95~109 6 · 110~ 7 (그 전 같은 날 85·100 기준, 그 전 90 미만 4). 2026-11-14 기획자: 최소 4장 (그 전엔 80 미만 3장). 특수 카드도 이 칸을 차지한다
@@ -33,7 +35,7 @@ function drawCard(block = []) {
   for (const [c, p] of pool) { r -= p; if (r < 0) return { ...c }; }
   return { ...pool[0][0] };
 }
-function newFighter(war) { const f = { war, hp: HP, hand: [], used: {}, shuffleLeft: SHUFFLE_N, shuffledRound: 0, guardCd: 0 }; refill(f); return f; }
+function newFighter(war) { const f = { war, hp: HP, hand: [], used: {}, shuffleLeft: SHUFFLE_N, shuffledRound: 0, guardCd: 0, guardLeft: GUARD_N }; refill(f); return f; }
 // 손패 정렬: 속공 소·중·대 → 강타 소·중·대 → 견제 소·중·대 → 필살 → 회피 → 역공 (2026-11-14 기획자)
 const ORDER = [...TYPES, ...SPECIAL];
 const sortHand = f => f.hand.sort((x, y) => ORDER.indexOf(x.t) - ORDER.indexOf(y.t) || (x.s || 0) - (y.s || 0));
@@ -109,7 +111,7 @@ function aiAct(me, op) {
 // 시간이 다 됐을 때: 일반 카드 중 무작위 (없으면 아무 카드)
 function randomAct(f) { const n = f.hand.map((c, i) => i).filter(i => !isSp(f.hand[i])); const i = n.length ? n[rnd(n.length)] : rnd(f.hand.length); return actOf(f, i); }
 function useAct(f, a) { // 낸 카드는 손에서 빼고 다시 받는다 (특수 카드도 같음)
-  if (a.k === 'guard') f.guardCd = 1; else if (f.guardCd > 0) f.guardCd--; // 방어 쿨타임: 쓴 다음 합만 못 씀
+  if (a.k === 'guard') { f.guardCd = 1; f.guardLeft = guardLeftOf(f) - 1; } else if (f.guardCd > 0) f.guardCd--; // 방어 쿨타임: 쓴 다음 합만 못 씀 · 남은 횟수 -1 (2026-12-18)
   if (a.i != null && f.hand[a.i]) { f.hand.splice(a.i, 1); refill(f); }
 }
 // 컴퓨터끼리 한 경기: 0 / 1 / null(무승부)
@@ -145,7 +147,7 @@ function rulesHtml(tour, kind) {
     <li>${T.counter.ic} <b>${T.counter.name}</b> (흰 카드): 상대의 일반 카드를 받아쳐서, 내가 받을 ${DB ? '기세 피해' : '피해'}의 ${Math.round(COUNTER_RATE * 100)}%를 상대에게 돌려주고 나는 피해를 입지 않아요. ${T.kill.name}에는 지고, ${T.dodge.name}에는 아무 일도 없어요.</li>
     <li>${T.dodge.ic} <b>${T.dodge.name}</b> (흰 카드): 상대의 모든 카드와 ${T.kill.name}을 피해요.</li>
     <li>특수 카드(흰 카드)는 종류마다 ${SP_SAME_MAX}장까지 손에 들 수 있어요.</li>
-    ${GUARD_ON ? `<li>${T.guard.ic} <b>${T.guard.name}</b> (단추): 손패와 상관없이 카드 대신 내요. 상대의 일반 카드와 ${T.kill.name} 피해를 ${Math.round(GUARD_RATE * 100)}%만 받아요. ${T.dodge.name}·${T.counter.name}에는 아무 일도 없어요. 쓴 다음 합에는 쓸 수 없어요 (1합에 쓰면 3합부터).</li>` : ''}
+    ${GUARD_ON ? `<li>${T.guard.ic} <b>${T.guard.name}</b> (단추): 손패와 상관없이 카드 대신 내요. 상대의 일반 카드와 ${T.kill.name} 피해를 ${Math.round(GUARD_RATE * 100)}%만 받아요. ${T.dodge.name}·${T.counter.name}에는 아무 일도 없어요. 경기마다 ${GUARD_N}번, 쓴 다음 합에는 쓸 수 없어요 (1합에 쓰면 3합부터).</li>` : ''}
     <li>🔀 <b>재정비</b>: 손패를 모두 새로 받아요. 경기마다 ${SHUFFLE_N}번, 같은 합에는 한 번만. 재정비한 합에도 카드를 낼 수 있어요.</li>
     <li>상대 손패는 종류(색)만 보이고 크기는 안 보여요. 흰 카드는 ${T.kill.name}·${T.dodge.name}·${T.counter.name} 중 무엇인지 몰라요. 재정비는 상대도 알아요.</li>
   </ul></section>`;
@@ -161,4 +163,4 @@ function rulesHtml(tour, kind) {
   return h;
 }
 
-if (typeof module !== 'undefined') module.exports = { T, TYPES, SPECIAL, isSp, BEATS, SIZE_NAME, SIZE_P, KILL_P, DODGE_P, COUNTER_P, COUNTER_RATE, GUARD_RATE, GUARD_ON, canGuard, DMG, KILL_DMG, HP, MAX_ROUND, TIME, SHUFFLE_N, handMax, SP_MAX, SP_SAME_MAX, blocked, MULT_PER, mult, rnd, drawCard, newFighter, sortHand, refill, canShuffle, doShuffle, cardText, actText, actOf, judge, aiShuffle, aiAct, randomAct, useAct, simMatch };
+if (typeof module !== 'undefined') module.exports = { T, TYPES, SPECIAL, isSp, BEATS, SIZE_NAME, SIZE_P, KILL_P, DODGE_P, COUNTER_P, COUNTER_RATE, GUARD_RATE, GUARD_ON, GUARD_N, guardLeftOf, canGuard, DMG, KILL_DMG, HP, MAX_ROUND, TIME, SHUFFLE_N, handMax, SP_MAX, SP_SAME_MAX, blocked, MULT_PER, mult, rnd, drawCard, newFighter, sortHand, refill, canShuffle, doShuffle, cardText, actText, actOf, judge, aiShuffle, aiAct, randomAct, useAct, simMatch };
