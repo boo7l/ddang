@@ -914,6 +914,7 @@ function setOrder(g, i, order) {
   if (order && (!COMMANDS[order.cmd] || !cmdOn(order.cmd, g))) return '쓸 수 없는 명령이에요.'; // 2026-11-25: g를 넘겨야 재야 탐색(시즌 9)이 막히지 않는다
   if (order && order.cmd === 'levy') return '갈취는 예약 없이 바로 쓰는 명령이에요.'; // 2026-12-16 기획자: 즉시 실행으로 바뀜
   if (order && order.cmd === 'gift') { const why = giftBlocked(g, i); if (why) return why; }
+  if (order && order.cmd === 'relief' && (!reliefOn() || !isCommander(g))) return cmdWord('대도독만 쓰는 명령이에요.'); // 구휼 (2026-12-18)
   if (order && order.cmd === 'train') { const why = trainBlocked(g, i); if (why) return why; } // 수련 쿨타임 (2026-12-10)
   if (order && order.cmd === 'sorcery') { if (!hasSorcery(g)) return '태평요술서가 있어야 요술을 쓸 수 있어요.'; const why = sorceryBlocked(g, i); if (why) return why; } // 요술 (2026-12-07) // 증여 쿨타임 (2026-11-28)
   if (order && order.cmd === 'attack') { const why = attackBlocked(g, i, order.to); if (why) return why; }
@@ -934,7 +935,7 @@ function clearOrders(g, keepMarch) {
 }
 // 비어 있는 칸을 모두 같은 명령으로 채운다 (예: 12칸 모두 농업). 하야는 되풀이할 수 없다
 function fillOrders(g, order) {
-  if (!order || order.cmd === 'expand' || order.cmd === 'rise' || order.cmd === 'gift' || order.cmd === 'sorcery') return '채울 수 없는 명령이에요.'; // 요술도 (2026-12-07) // 증여도 (2026-11-28) // 증축은 한 번만 (2026-11-08) · 거병도 (2026-11-25)
+  if (!order || order.cmd === 'expand' || order.cmd === 'relief' || order.cmd === 'rise' || order.cmd === 'gift' || order.cmd === 'sorcery') return '채울 수 없는 명령이에요.'; // 요술도 (2026-12-07) // 증여도 (2026-11-28) // 증축은 한 번만 (2026-11-08) · 거병도 (2026-11-25)
   for (let i = 0; i < RULES.queueSize; i++) {
     if (g.queue[i]) continue;
     if (order.cmd === 'levy' && gTrait(g).levy && levyBlocked(g, i)) continue;
@@ -2468,6 +2469,35 @@ function runSupply(g, o) {
   return '';
 }
 
+// ----- 구휼 (2026-12-18 기획자, 시즌 10부터, RULES.relief): 군주(대도독)만. 어디에 있든 우리 성 하나(치안 50 이하)의 그 성 군량을 풀어 치안을 올린다 -----
+// 군량 50당 치안 +1, 100까지 필요한 만큼만 쓴다. 명성 = 쓴 군량 1,000당 8, 경험치 없음. 세력별 쿨타임 (성공할 때만). 조건이 안 맞으면 실패 (군량·쿨타임 그대로)
+const reliefLeft = fid => { const at = (S.reliefAt || {})[fid]; return at == null ? 0 : Math.max(0, at + RULES.relief.cooldown - S.turn); }; // 남은 쿨타임 턴
+const reliefOn = () => seasonNow() >= RULES.relief.fromSeason && commanderOn();
+function runRelief(g, o) {
+  const R = RULES.relief;
+  if (!reliefOn()) return '아직 쓸 수 없는 명령';
+  if (!isCommander(g)) return '대도독만 구휼할 수 있음';
+  const c = cityById(o.to);
+  if (!c) return '없는 성';
+  if (c.faction !== g.faction) return `${josa(c.name, '은는')} 아군 성이 아님`;
+  const left = reliefLeft(g.faction);
+  if (left) return `구휼은 ${left}턴 뒤부터 할 수 있음`;
+  const cs = S.cities[c.id], top = devMax(c.grade, 'peace');
+  if (cs.peace > R.peaceMax) return `${c.name} 치안이 ${R.peaceMax} 이하일 때만 할 수 있음 (지금 ${cs.peace})`;
+  const want = Math.floor(+o.amount);
+  if (!(want >= R.foodMin && want <= R.foodMax)) return `군량은 ${fmt(R.foodMin)}~${fmt(R.foodMax)} 사이로`;
+  const use = Math.min(want, (top - cs.peace) * R.foodPerPeace); // 100까지 필요한 만큼만
+  if ((cs.food || 0) < use) return `${c.name} 군량 부족 (필요 ${fmt(use)}, 있음 ${fmt(cs.food || 0)})`;
+  cs.food -= use;
+  const p0 = cs.peace;
+  cs.peace = Math.min(top, cs.peace + Math.floor(use / R.foodPerPeace));
+  (S.reliefAt = S.reliefAt || {})[g.faction] = S.turn;
+  const m = addMerit(g, Math.floor(use * R.meritPer1000 / 1000));
+  addLog(g, `🍚 구휼: ${c.name} 군량 ${fmt(use)}${use < want ? ' (치안 100까지 필요한 만큼만)' : ''}을 풀어 치안 ${p0} → ${cs.peace} · 남은 군량 ${fmt(cs.food)} · 명성 +${m} · 다음 구휼은 ${R.cooldown}턴 뒤`);
+  if (typeof factionNotice === 'function') factionNotice(g.faction, `🍚 ${josa(g.name, '이가')} ${c.name}에 군량 ${fmt(use)}을 풀어 구휼했다. (치안 ${p0} → ${cs.peace})`);
+  return '';
+}
+
 // ----- 재야 전용 (2026-11-16, 시즌 8부터) -----
 // 의뢰: 머무는 성에서 일을 맡아 금을 받는다. 시즌 8: 100~300 + 지닌 명성 × 0.05 (최대 +100), 명성 없음. 시즌 9부터 (2026-11-25 기획자): 100~200 + 명성 +5, 명성 보너스 없음
 function runQuest(g) { // 2026-12-17부터 의뢰는 [의뢰] 창(의뢰판)에서 맡는다. 예약해 둔 옛 의뢰는 실행하지 않는다
@@ -2983,6 +3013,7 @@ const COMMANDS = {
   rise: { label: o => `거병 (${o.name || '?'})`, run: runRise }, // 재야 (2026-11-25, 시즌 9부터)
   supply: { label: o => `보급 ${cityName(o.from)} → ${cityName(o.to)} (${fmt(transportAmount(o))})`, run: runSupply }, // 대도독 (2026-11-16, 시즌 8부터)
   expand: { label: () => '증축', run: runExpand }, // 2026-11-08
+  relief: { label: o => `구휼 → ${cityName(o.to)} (군량 ${fmt(Math.floor(+o.amount) || 0)})`, run: runRelief }, // 군주 (2026-12-18, 시즌 10부터)
 };
 const orderLabel = (o, g) => (COMMANDS[o.cmd] ? COMMANDS[o.cmd].label(o, g) : '없어진 명령'); // g: 장수 (있으면 재야 모병처럼 이름이 바뀐다)
 // 같은 세력 장수 정보 창의 짧은 예약 (2026-11-10 유저 의견, 시즌 7부터): 앞 5칸을 '치안, 징병(기병), 출진→영안, 대기' 처럼

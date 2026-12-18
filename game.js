@@ -2479,7 +2479,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218102319&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218140655&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2545,7 +2545,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218102319&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218140655&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2563,7 +2563,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218102319&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218140655&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2573,7 +2573,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218102319&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218140655&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3376,7 +3376,7 @@ function renderCommander() {
   else if (c === p) {
     // 단추 배열 (2026-11-18 기획자): 공지 방침 / 동맹 보급 / 해고 위임 반납
     body += '<p class="cmds"><button data-cmdr="notice">📌 공지</button><button data-cmdr="policy">🧭 방침</button><button data-cmdr="ally">🤝 동맹</button>' +
-      (seasonNow() >= R.supplyFromSeason ? '<button data-cmdr="supply" title="어디에 있든 우리 성끼리 군량을 옮겨요. 예약표의 고른 칸에 들어가요">🚚 보급</button>' : '') + '</p>'; // 보급 (2026-11-16, 시즌 8부터)
+      (seasonNow() >= R.supplyFromSeason ? '<button data-cmdr="supply" title="어디에 있든 우리 성끼리 군량을 옮겨요. 예약표의 고른 칸에 들어가요">🚚 보급</button>' : '') + (reliefOn() ? '<button data-cmdr="relief" title="치안 50 이하인 우리 성의 군량을 풀어 치안을 올려요. 예약표의 고른 칸에 들어가요">🍚 구휼</button>' : '') + '</p>'; // 구휼 (2026-12-18, 시즌 10부터) // 보급 (2026-11-16, 시즌 8부터)
     body += hand ? `<p class="dim">${esc(S.generals[hand.to] ? S.generals[hand.to].name : '')}에게 ${handWord()}하는 중 (${left}분 남음)</p><p class="cmds three"><button data-cmdr="fire">🚪 해고</button><button data-cmdr="cmdHandCancel">📜 취소</button><button data-cmdr="cmdResign">🏳 반납</button></p>`
       : `<p class="cmds three"><button data-cmdr="fire">🚪 해고</button><button data-cmdr="cmdHandPick">📜 ${handWord()}</button><button data-cmdr="cmdResign">🏳 반납</button></p>`;
     if (emptyMode()) body = body.replace(/<button data-cmdr="cmdResign">🏳 반납<\/button>/, '').replace('<button data-cmdr="fire">', (officeOn() ? '<button data-cmdr="office">🎖 관직</button>' : '') + '<button data-cmdr="fire">') /* 2026-12-16 기획자: 관직 / 해고 / 양도 */.replace('cmds three', officeOn() ? 'cmds three' : 'cmds two'); // 빈 땅 시작: 군주는 반납 없음 (2026-12-15), 그 자리에 관직 임명 (2026-12-16)
@@ -3413,6 +3413,7 @@ function renderCommander() {
     if (a === 'allyAccept' || a === 'allyReject') { const from = b.dataset.from; if (a === 'allyAccept' && !confirm(`${fName(from)} 세력과 동맹을 맺을까요?`)) return; await call(a, { from }); renderAll(); return; }
     if (a === 'policy') { policyDialog(); return; }
     if (a === 'supply') { supplyDialog(); return; }
+    if (a === 'relief') { reliefDialog(); return; }
     await call(a);
     renderAll(); // 누르자마자 칸·🚩가 바뀌게 (2026-11-13)
   };
@@ -3448,6 +3449,38 @@ function supplyDialog() {
       if (!to) { alert('받는 성을 골라 주세요.'); return; }
       if (!(amount >= 1 && amount <= max)) { alert(`양은 1~${fmt(max)} 사이로 적어 주세요.`); return; }
       closeModal(); reserve({ cmd: 'supply', from, to, amount: String(amount) });
+    };
+  });
+}
+// 구휼 (2026-12-18 기획자, 시즌 10부터): 군주만. 치안 50 이하인 우리 성 하나를 골라 그 성 군량 1,000~5,000을 예약표의 고른 칸에 넣는다
+function reliefDialog() {
+  if (seasonOver()) return;
+  const R = RULES.relief, p = me(), mine = citiesOfFaction(p.faction), ok = c => (S.cities[c.id] || {}).peace <= R.peaceMax, left = reliefLeft(p.faction);
+  const info = c => { const cs = S.cities[c.id] || {}; return `치안 ${cs.peace} · 군량 ${fmt(cs.food || 0)}`; };
+  const list = mine.filter(ok);
+  openModal(`<h2>🍚 구휼</h2>
+    <p class="dim small">치안 ${R.peaceMax} 이하인 우리 성의 군량을 풀어 치안을 올려요. 군량 ${R.foodPerPeace}당 치안 +1 (100까지 필요한 만큼만 써요). 명성은 쓴 군량 1,000당 +${R.meritPer1000}. 한 턴을 쓰고, 성공하면 세력 전체가 ${R.cooldown}턴 동안 다시 못 해요.</p>
+    ${left ? `<p class="bad small">구휼은 ${left}턴 뒤부터 할 수 있어요. 그 전 칸에 넣으면 실패해요.</p>` : ''}
+    ${list.length ? `<div class="pickHead"><span class="dim small">성을 골라요</span><button type="button" id="rMapBtn">지도</button></div>
+    <p><select id="rTo" style="width:100%"><option value="">(지도에서 누르거나 고르기)</option>${list.map(c => `<option value="${esc(c.id)}">${esc(c.name)} · ${info(c)}</option>`).join('')}</select></p>
+    <p class="sub">군량 <span class="dim">(${fmt(R.foodMin)}~${fmt(R.foodMax)})</span></p>
+    <p><input type="number" id="rAmount" min="${R.foodMin}" max="${R.foodMax}" step="100" value="${R.foodMin}" style="width:110px">
+      ${[1000, 2000, 3000, 5000].map(n => `<button type="button" class="mini" data-ramt="${n}">${fmt(n)}</button>`).join(' ')}</p>
+    <p class="dim small" id="rWhat"></p>
+    <p class="dim small">실행할 때 치안이 ${R.peaceMax}를 넘었거나 그 성 군량이 모자라면 실패해요 (군량은 안 쓰고, 쿨타임도 안 걸려요).</p>
+    <div class="modalBtns"><button id="rOk" class="main">예약</button><button data-close>닫기</button></div>`
+    : `<p class="dim">치안이 ${R.peaceMax} 이하인 우리 성이 없어요.</p><div class="modalBtns"><button data-close>닫기</button></div>`}`, box => {
+    if (!list.length) return;
+    const sel = box.querySelector('#rTo'), amt = box.querySelector('#rAmount');
+    const what = () => { const c = cityById(sel.value), n = Math.floor(+amt.value); if (!c || !(n >= R.foodMin && n <= R.foodMax)) { box.querySelector('#rWhat').textContent = ''; return; } const cs = S.cities[c.id], use = Math.min(n, (devMax(c.grade, 'peace') - cs.peace) * R.foodPerPeace); box.querySelector('#rWhat').textContent = `지금 기준: 군량 ${fmt(use)}을 써서 치안 ${cs.peace} → ${Math.min(devMax(c.grade, 'peace'), cs.peace + Math.floor(use / R.foodPerPeace))}, 명성 +${Math.floor(use * R.meritPer1000 / 1000)}${(cs.food || 0) < use ? ' (지금은 군량이 모자라요)' : ''}`; };
+    sel.onchange = what; amt.oninput = what;
+    box.querySelector('#rMapBtn').onclick = () => pickMap('구휼 · 성', list.map(c => c.id), null, sel.value, id => { sel.value = id; what(); });
+    box.querySelectorAll('[data-ramt]').forEach(b => { b.onclick = () => { amt.value = b.dataset.ramt; what(); }; });
+    box.querySelector('#rOk').onclick = () => {
+      const to = sel.value, amount = Math.floor(+amt.value);
+      if (!to) { alert('성을 골라 주세요.'); return; }
+      if (!(amount >= R.foodMin && amount <= R.foodMax)) { alert(`군량은 ${fmt(R.foodMin)}~${fmt(R.foodMax)} 사이로 적어 주세요.`); return; }
+      closeModal(); reserve({ cmd: 'relief', to, amount: String(amount) });
     };
   });
 }
