@@ -235,7 +235,7 @@ function riseNameWhy(name) {
   return '';
 }
 // 거병 무효 (2026-12-18 기획자, 빈 땅 시작 시즌): 거병 세력이 침략으로 멸망한 게 아니라 1인 상태에서 끝나면(해체·기간 끝 정리·마지막 장수 이탈) 그 거병은 없던 일.
-// 거병 수에서 빼고, 거병한 장수는 다시 거병할 수 있고, 거병으로 받은 명성·거병 기록도 되돌린다 (거병·해체를 되풀이해 명성을 쌓지 못하게). 돌려놓은 명성을 돌려준다
+// 거병 수에서 빼고, (2026-12-19부터 다시 거병은 못 함) 거병으로 받은 명성·거병 기록도 되돌린다 (거병·해체를 되풀이해 명성을 쌓지 못하게). 돌려놓은 명성을 돌려준다
 function riseUndo(fid) {
   const r = riseRec(fid);
   if (!emptyMode() || !r || r.undone) return 0;
@@ -243,7 +243,7 @@ function riseUndo(fid) {
   S.riseCount = Math.max(0, (S.riseCount || 0) - 1);
   const g = S.generals[r.by];
   if (!g) return 0;
-  g.rose = false;
+  // 2026-12-19 기획자: 해체·흩어져도 다시 거병은 못 한다 (g.rose 그대로, 거병을 신중하게). 거병 수에서만 빠진다
   const back = Math.min(g.merit || 0, r.merit || 0);
   g.merit = (g.merit || 0) - back;
   if (g.record && g.record.rises) g.record.rises--;
@@ -273,10 +273,10 @@ function soloDisband(fid, voluntary) {
   if (food0) g.food = Math.min(RULES.roninArmy.foodMax, food0);
   if (S.commanders) delete S.commanders[fid];
   if (S.offices) delete S.offices[fid];
-  const back = riseUndo(fid), mine = riseRec(fid).by === g.id;
+  const back = riseUndo(fid);
   for (const c of cities) { S.cities[c.id].guard = 0; setOwner(c, null); }
   const where = `${cities.map(c => c.name).join('·')}${josa(cities[cities.length - 1].name, '은는').slice(-1)} 공백지가 되었다.`;
-  const undo = `${back ? ` 거병 명성 -${back} (${fmt(g.merit)})` : ''}${mine ? ' 다시 거병할 수 있다.' : ''}`;
+  const undo = `${back ? ` 거병 명성 -${back} (${fmt(g.merit)})` : ''}`;
   addLog(g, voluntary ? `🏳 「${f.name}」 세력을 해체하고 재야로 돌아갔다. ${where}${left}${undo}` : `🏳 자유 거병 기간이 끝났는데 「${f.name}」 세력에 장수가 나 혼자라 세력이 흩어졌다. ${where}${left}${undo}`);
   logAll(`🏳 ${voluntary ? `${josa(g.name, '이가')} 「${f.name}」 세력을 해체했다.` : `장수가 1명뿐인 「${f.name}」 세력이 자유 거병 기간이 끝나 흩어졌다.`} ${where} (이번 시즌 거병 ${S.riseCount}/${RULES.rise.max})`);
   return '';
