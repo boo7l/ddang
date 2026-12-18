@@ -2496,7 +2496,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218213531&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218213622&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2508,7 +2508,7 @@ const questQ = k => RULES.quest.kinds[k];
 function questBtns(p, btn) {
   if (!cmdOn('quest', p)) return '';
   const q = p.quest, Q = q && questQ(q.k);
-  let h = btn('quest', '의뢰', Q ? `${Q.icon} ${Q.name}` : '3장 중 고르기');
+  let h = btn('quest', '의뢰', '금·명성 획득'); // 2026-12-18 기획자: 예약 명령 칸으로 옮기고 아래 글은 고정
   if (Q && Q.duel) h += btn('questDuel', Q.duel === 'debate' ? '설득' : '산적 제압', q.triedAt === S.turn ? '다음 달에 다시' : esc(q.foeName));
   return h;
 }
@@ -2562,7 +2562,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218213531&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218213622&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2580,7 +2580,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218213531&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218213622&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2590,7 +2590,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218213531&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218213622&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3916,13 +3916,13 @@ function renderCommands() {
     <p class="sub">${dateText(S.turn + 1 + slot)} (${fmtClock(slotTime(slot))}) 에 넣을 명령 <span class="dim atCity">(${esc(at.name)}에서)</span></p>
     <p class="sub subRow">📜 예약 명령<span style="display:inline-flex;gap:10px">${roninArmyOn() && roninLockUnit(p, slot) ? `<label class="lockSw" title="켜 두면 모병을 누르자마자 지금 병종으로 예약해요"><input type="checkbox" id="draftLock"${draftLock ? ' checked' : ''}> 병과 고정</label>` : ''}</span></p>
     <div class="cmds cg-etc">
-      ${btn('move', '이동', '')}${roninArmyOn() ? btn('draft', '모병', draftLock && roninLockUnit(p, slot) ? `${roninLockUnit(p, slot)} 고정` : `금 ${RULES.myGoldCost.draft}`) : ''}${btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`)}${roninArmyOn() ? btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`) : ''}${(RULES.raid.off ? '' : btn('raid', '약탈', `명성 -${RULES.raid.merit}`))}${btn('train', '수련', trainBlocked(p, slot) ? COOL : trainLock && lockStat ? `${statName(lockStat)} 고정` : `경험 ${RULES.ronin.train.min}~${RULES.ronin.train.max}`)}
+      ${btn('move', '이동', '')}${roninArmyOn() ? btn('draft', '모병', draftLock && roninLockUnit(p, slot) ? `${roninLockUnit(p, slot)} 고정` : `금 ${RULES.myGoldCost.draft}`) : ''}${btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`)}${questBtns(p, btn)}${roninArmyOn() ? btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`) : ''}${(RULES.raid.off ? '' : btn('raid', '약탈', `명성 -${RULES.raid.merit}`))}${btn('train', '수련', trainBlocked(p, slot) ? COOL : trainLock && lockStat ? `${statName(lockStat)} 고정` : `경험 ${RULES.ronin.train.min}~${RULES.ronin.train.max}`)}
     </div>
     ${lockStat && cmdOn('train', p) ? `<p class="sub subRow lockRow lockBelow" style="justify-content:flex-end"><label class="lockSw" title="켜 두면 수련을 누르자마자 지금 능력치로 예약해요"><input type="checkbox" id="trainLock"${trainLock ? ' checked' : ''}> 능력 고정</label></p>` : ''}
     ${freeRise() ? '' : `<div class="cmds cg-etc">${btn('rise', '거병', emptyMode() && p.rose ? '이미 거병함' : `금 ${fmt(RULES.rise.gold)}`, emptyMode() && p.rose)}</div>`}
     <p class="sub">⚡ 즉시 실행</p>
     <div class="cmds cg-now">
-      ${questBtns(p, btn)}${(() => { const here = cityById(p.city); return btn('enlist', '임관', here && here.faction ? esc(factionById(here.faction).name) : '빈 땅'); })()}${freeRise() ? btn('rise', '거병', p.rose ? '이미 거병함' : `금 ${fmt(RULES.empty.freeGold)}`, !!p.rose) : ''}
+      ${(() => { const here = cityById(p.city); return btn('enlist', '임관', here && here.faction ? esc(factionById(here.faction).name) : '빈 땅'); })()}${freeRise() ? btn('rise', '거병', p.rose ? '이미 거병함' : `금 ${fmt(RULES.empty.freeGold)}`, !!p.rose) : ''}
     </div>
     <div class="qBtnsM">${qBtns}</div>
 ` : `
