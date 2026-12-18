@@ -2479,7 +2479,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218153450&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218161729&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2545,7 +2545,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218153450&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218161729&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2563,7 +2563,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218153450&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261218161729&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2573,7 +2573,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218153450&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261218161729&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3377,14 +3377,14 @@ function renderCommander() {
   else if (c === p) {
     // 단추 배열 (2026-11-18 기획자): 공지 방침 / 동맹 보급 / 해고 위임 반납
     body += '<p class="cmds"><button data-cmdr="notice">📌 공지</button><button data-cmdr="policy">🧭 방침</button><button data-cmdr="ally">🤝 동맹</button>' +
-      (seasonNow() >= R.supplyFromSeason ? '<button data-cmdr="supply" title="어디에 있든 우리 성끼리 군량을 옮겨요. 예약표의 고른 칸에 들어가요">🚚 보급</button>' : '') + (reliefOn() ? '<button data-cmdr="relief" title="치안 50 이하인 우리 성의 군량을 풀어 치안을 올려요. 예약표의 고른 칸에 들어가요">🍚 구휼</button>' : '') + '</p>'; // 구휼 (2026-12-18, 시즌 10부터) // 보급 (2026-11-16, 시즌 8부터)
+      (seasonNow() >= R.supplyFromSeason ? '<button data-cmdr="supply" title="어디에 있든 우리 성끼리 군량을 옮겨요. 예약표의 고른 칸에 들어가요">🚚 보급</button>' : '') + (reliefOn() ? '<button data-cmdr="relief" title="치안 ' + RULES.relief.peaceMax + ' 이하인 우리 성의 군량을 풀어 치안을 올려요. 예약표의 고른 칸에 들어가요">🍚 구휼</button>' : '') + '</p>'; // 구휼 (2026-12-18, 시즌 10부터) // 보급 (2026-11-16, 시즌 8부터)
     body += hand ? `<p class="dim">${esc(S.generals[hand.to] ? S.generals[hand.to].name : '')}에게 ${handWord()}하는 중 (${left}분 남음)</p><p class="cmds three"><button data-cmdr="fire">🚪 해고</button><button data-cmdr="cmdHandCancel">📜 취소</button><button data-cmdr="cmdResign">🏳 반납</button></p>`
       : `<p class="cmds three"><button data-cmdr="fire">🚪 해고</button><button data-cmdr="cmdHandPick">📜 ${handWord()}</button><button data-cmdr="cmdResign">🏳 반납</button></p>`;
     if (emptyMode()) body = body.replace(/<button data-cmdr="cmdResign">🏳 반납<\/button>/, '').replace('<button data-cmdr="fire">', (officeOn() ? '<button data-cmdr="office">🎖 관직</button><button data-cmdr="aide">👥 담당관</button>' : '') + '<button data-cmdr="fire">') /* 2026-12-16 기획자: 관직 / 해고 / 양도 */.replace('cmds three', 'cmds two'); // 담당관 단추가 생겨 관직·담당관 / 해고·양도 2줄 (2026-12-18) // 빈 땅 시작: 군주는 반납 없음 (2026-12-15), 그 자리에 관직 임명 (2026-12-16)
     if (IS_ADMIN && riseRec(p.faction)) body += '<p class="cmds one"><button data-cmdr="adminDissolve">🧪 세력 해체 (관리자 임시)</button></p>'; // 테스트용 (2026-12-16 기획자)
   } else if (aideOf(p)) { // 담당관 (2026-12-18 기획자): 군사 = 방침·동맹, 내정 = 보급·구휼
     body += aideOf(p) === 'mil' ? '<p class="cmds two"><button data-cmdr="policy">🧭 방침</button><button data-cmdr="ally">🤝 동맹</button></p>'
-      : '<p class="cmds two"><button data-cmdr="supply" title="어디에 있든 우리 성끼리 군량을 옮겨요. 예약표의 고른 칸에 들어가요">🚚 보급</button>' + (reliefOn() ? '<button data-cmdr="relief" title="치안 50 이하인 우리 성의 군량을 풀어 치안을 올려요. 예약표의 고른 칸에 들어가요">🍚 구휼</button>' : '') + '</p>';
+      : '<p class="cmds two"><button data-cmdr="supply" title="어디에 있든 우리 성끼리 군량을 옮겨요. 예약표의 고른 칸에 들어가요">🚚 보급</button>' + (reliefOn() ? '<button data-cmdr="relief" title="치안 ' + RULES.relief.peaceMax + ' 이하인 우리 성의 군량을 풀어 치안을 올려요. 예약표의 고른 칸에 들어가요">🍚 구휼</button>' : '') + '</p>';
   } else if (!c && emptyMode()) {
     body += '<p class="dim small">군주가 없어요.</p>';
   } else if (!c) {
