@@ -81,8 +81,8 @@ const RULES = {
   quest: {
     period: 3, cards: 3, dropFame: 5,
     kinds: {
-      carry: { name: '짐 나르기', icon: '📦', stat: null, gold: [100, 250], fame: 5, exp: 0, turns: 3, reserve: true, weight: 15 },
-      letter: { name: '문서 전달', icon: '✉', stat: 'int', gold: [150, 250], fame: 5, exp: 10 /* 2026-12-18 기획자 엑셀 2차 */, turns: 3, dest: 2, weight: 15 },
+      carry: { name: '짐 나르기', icon: '📦', stat: null, expStat: 'war' /* 능력치 표시 없이 무력 경험만 (2026-12-18 기획자 엑셀) */, gold: [150, 250], fame: 5, exp: 10, turns: 3, reserve: true, weight: 15 },
+      letter: { name: '문서 전달', icon: '✉', stat: 'int', gold: [150, 300] /* 2026-12-18 기획자 엑셀: 최대 250 → 300 */, fame: 5, exp: 10 /* 2026-12-18 기획자 엑셀 2차 */, turns: 3, dest: 2, weight: 15 },
       rock: { name: '바위 제거', icon: '🪨', stat: 'war', gold: [250, 350], fame: 10, exp: 15, turns: 3, reserve: true, rate: { plus: 15, min: 50, max: 95 }, weight: 10 }, // 2026-12-18 기획자 엑셀 2차: 새 의뢰 (아이콘은 Claude)
       escort: { name: '상단 호위', icon: '🐎', stat: 'lea', gold: [250, 350] /* 2026-12-18 기획자 엑셀 2차 */, fame: 10, exp: 15, turns: 3, reserve: true, rate: { plus: 15, min: 50, max: 95 } /* 2026-12-18 기획자 엑셀: +10 (30~95%) → +15 (50~95%) */, weight: 10 /* 2026-12-18 기획자 엑셀 2차 */ },
       // 대상단 호위 (2026-12-18 기획자): 성공률 = 통솔 - 15 + 병력 × perTroop (25~90%), 병력은 잃지 않음. perTroop 0.005 = 1,000명당 +5% (2026-12-18 기획자 확정, 엑셀 0.015%에서 낮춤)
