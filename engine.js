@@ -2580,6 +2580,8 @@ const questPeriod = () => Math.floor(questMonthIdx() / RULES.quest.period);
 const questLeft = () => RULES.quest.period - (questMonthIdx() % RULES.quest.period); // 의뢰판이 바뀔 때까지 남은 턴
 const questFactions = () => playable().filter(f => !f.bandit && !(typeof BANDIT !== 'undefined' && f.id === BANDIT.id)); // 약탈 청부 대상이 될 수 있는 세력
 // 성 cid에서 이웃을 따라 n번 안에 닿는 성들 (자기 성 빼고, 수색 숨은 성)
+// 수색 카드에 보이는 지역 (2026-12-18 기획자): 성이 1개뿐인 지역은 이웃 지역과 묶어 'A 또는 B'로 (어느 쪽이 답이든 같은 글)
+const searchRegionText = (r, Q) => { const m = (Q.merge || []).find(p => p.includes(r)); return m ? m.join(' 또는 ') : r; };
 function questNear(cid, n) {
   const seen = new Set([cid]); let ring = [cityById(cid)];
   for (let k = 0; k < n && ring.length; k++) { const next = []; for (const c of ring) for (const o of neighborsOf(MAP, c)) if (!seen.has(o.id)) { seen.add(o.id); next.push(o); } ring = next; }
@@ -2603,7 +2605,7 @@ function questBoard(cid, period = questPeriod()) {
     const k = kinds.splice(at, 1)[0], Q = R.kinds[k], card = { i: list.length, k };
     if (Q.dest) { const near = roninReach(cid, Q.dest); if (!near.length) continue; card.to = pick(near).id; }
     if (Q.foe) { card.foe = Q.foe[0] + Math.floor(rnd() * (Q.foe[1] - Q.foe[0] + 1)); card.foeName = pick(Q.foes); }
-    if (k === 'search') { const big = c => { const r = regionOf(c); return !!r && MAP.cities.filter(x => regionOf(x) === r).length >= 2; }; /* 2026-12-18 기획자: 성이 1개뿐인 지역(이름만 봐도 답이 나옴)·지역 없는 성은 목표에서 뺀다 */ const near = (Q.near ? questNear(cid, Q.near) : MAP.cities.filter(c => c.id !== cid)).filter(big); if (!near.length) continue; const c = pick(near); card.hide = c.id; card.region = regionOf(c); if (Q.whats) card.what = pick(Q.whats); } // 찾는 것 (2026-12-18) // 2026-12-18: 4칸 안, 그 성은 빼고
+    if (k === 'search') { const near = (Q.near ? questNear(cid, Q.near) : MAP.cities.filter(c => c.id !== cid)).filter(c => regionOf(c)); if (!near.length) continue; const c = pick(near); card.hide = c.id; card.region = searchRegionText(regionOf(c), Q); if (Q.whats) card.what = pick(Q.whats); } // 찾는 것 (2026-12-18) // 2026-12-18: 4칸 안, 그 성은 빼고
     if (k === 'raid') card.fac = pick(facs).id;
     list.push(card);
   }
