@@ -2729,9 +2729,8 @@ function questDuelStart(g) {
   const q = g.quest, Q = q && RULES.quest.kinds[q.k];
   if (!Q || !Q.duel) return '미니게임 의뢰를 맡고 있지 않아요.';
   if (q.duel && (S.questDuels || {})[q.duel]) return '';
-  if (q.triedAt === S.turn) return '이번 달엔 이미 겨뤘어요. 다음 달에 다시 도전하세요.'; // 지면 기한 안에 다시 도전, 한 달에 한 번 (2026-12-18 기획자)
   const id = 'q' + Date.now() + String(randInt(100, 999));
-  q.duel = id; q.triedAt = S.turn;
+  q.duel = id;
   (S.questDuels = S.questDuels || {})[id] = { uid: g.id, names: [g.name, q.foeName], wars: [effStats(g)[Q.stat], q.foe], startAt: Date.now() + 4000, kind: Q.duel };
   return '';
 }
@@ -2744,15 +2743,7 @@ function questDuelApply(results) {
     const g = S.generals[m.uid];
     if (!g || !g.quest || g.quest.duel !== r.id) continue;
     const Q = RULES.quest.kinds[g.quest.k], ok = r.win === 0;
-    const lost = `${g.quest.foeName}에게 ${Q.duel === 'debate' ? '말로 졌다' : '졌다'}`, tries = g.quest.until - S.turn - 1; // 다음 달부터 기한 전까지 남은 도전 횟수
-    if (!ok && tries > 0) { // 져도 의뢰는 남는다: 기한 안에 다음 달 다시 도전 (2026-12-18 기획자). 마지막 달에 지면 바로 실패
-      const text = `${lost}. 다음 달에 다시 도전할 수 있다 (남은 도전 ${tries}번).`;
-      delete g.quest.duel;
-      addLog(g, `📜 「${Q.name}」 ${text}`);
-      g.questPop = { id: r.id, ok, retry: true, text };
-      continue;
-    }
-    const text = questFinish(g, ok, ok ? '' : `${lost}. 기한 안에 다시 도전할 수 없다`);
+    const text = questFinish(g, ok, ok ? '' : `${g.quest.foeName}에게 ${Q.duel === 'debate' ? '말로 졌다' : '졌다'}`); // 2026-12-18 기획자: 다시 1회 도전 (지면 바로 실패)
     g.questPop = { id: r.id, ok, text };
   }
 }
