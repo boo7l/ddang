@@ -1542,7 +1542,7 @@ table.rank.ofTable th, table.rank.ofTable td, table.rank.ofTable .num { text-ali
 .qSide.qOn { color: var(--title); }
 .qHead .qTake { margin-left: auto; padding: 3px 14px; white-space: nowrap; }
 .qGoal { line-height: 1.5; }
-.qRew { font-size: 14px; } /* 2026-12-17 기획자: 보상 줄이 잘 안 보여서 흐린 색·13px → 기본 색·14px */
+.qRew { border-top: 1px solid rgba(107, 74, 58, .6); padding-top: 4px; } /* 2026-12-19 기획자: 글자 크기는 본문과 같게, 얇은 구분선만 (2026-12-17 14px였음) */
 .qRewL { color: var(--title); }
 .qNote { color: var(--title); font-size: 14px; margin: 4px 0; }
 /* 재야 예약 칸: 능력 고정을 수련 단추 바로 위에 두려고 단추 격자를 둘로 나눴다 (2026-12-17) */
