@@ -265,7 +265,7 @@ function helpTopics() {
           detail: ul([`위임: 명성 ${fmt(C.minMerit)} 이상인 같은 세력 장수에게. 받는 장수가 ${C.handWait / HOUR}시간 안에 수락해야 넘어가요.`, `직접 반납하면 ${C.resignWait}턴 동안 다시 못 맡아요 (위임은 괜찮아요).`, `${C.offline / HOUR}시간 넘게 접속하지 않거나, 명성·인원 조건이 깨지면 자리를 잃어요.`, '보급: 어디에 있든 우리 성 A에서 B로 군량을 옮겨요 (A·B는 우리 땅으로 이어진 가까운 성). 한 턴을 써요.']), related: ['faction.ally'] }
       ]),
       { id: 'ally', title: '동맹', keys: ['동맹', '파기', '외교'], body: ul([
-        `양쪽 ${CTga} 맺어요. 기간 ${C.allyMin}~${C.allyMax}턴, 세력당 ${C.allyMax2}개까지.`,
+        `양쪽 ${CTga} 맺어요${EM ? ` (제안·수락·거절은 군사 담당관도 할 수 있고, 파기는 ${CT}만 해요)` : ""}. 기간 ${C.allyMin}~${C.allyMax}턴, 세력당 ${C.allyMax2}개까지.`,
         '동맹 중에는 서로 <b>출진·파괴·유언</b>을 못 해요. 첩보는 돼요.',
         '동맹을 맺어도 양쪽 모두 적대 세력이 하나 이상 남아 있어야 해요.',
         `<b>파기</b>하면 ${C.allyBreakTurns}턴 뒤에 풀리고, 파기한 세력 장수 모두 명성 -${C.allyBreakMerit} (대도독 -${C.allyBreakMeritCmd}). 기간이 끝나 풀리면 벌칙은 없어요.`]), related: [] },
