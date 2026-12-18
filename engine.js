@@ -1981,6 +1981,7 @@ function runExplore(g, viaPeace = false) {
   const why = viaPeace ? '' : pay(g, 'explore');
   if (why) return why;
   if (!viaPeace && isRonin(g) && questSearch(g)) return ''; // 수색 의뢰 목표 성: 일반 탐색 대신 의뢰 성공 (2026-12-17)
+  const searchHint = !viaPeace && isRonin(g) ? questSearchHint(g) : ''; // 없는 성에서 탐색: 단서 한 줄 (2026-12-18 기획자)
   const table = isRonin(g) ? RONIN_EXPLORE : EXPLORE; // 재야는 따로 (2026-11-19)
   let e = rollExplore(table);
   const freeTreasures = freeTreasureNames();
@@ -2133,7 +2134,7 @@ function runExplore(g, viaPeace = false) {
     default:
       text = '주변을 살폈으나 별다른 일은 없었다.';
   }
-  addLog(g, viaPeace ? `🎲 ${city.name}에서 ${viaPeace}에 힘쓰던 중: ${text}` : `${city.name} 탐색: ${text}`);
+  addLog(g, viaPeace ? `🎲 ${city.name}에서 ${viaPeace}에 힘쓰던 중: ${text}` : `${city.name} 탐색: ${text}${searchHint ? '\n' + searchHint : ''}`);
   if (warExp) gainStatExp(g, 'war', warExp); // 도적과 싸움 (2026-11-08)
   if (!viaPeace) addMerit(g, RULES.merit.explore); // 수련을 뺀 모든 명령에는 명성이 붙는다
   return '';
@@ -2690,6 +2691,13 @@ function questSearch(g) {
   if (!q || q.k !== 'search' || !S.questSecret || S.questSecret[g.id] !== g.city) return false;
   questFinish(g, true, `${cityById(g.city).name}에서 ${q.what ? josa(q.what, '을를') : '찾던 물건을'} 찾았다`);
   return true;
+}
+// 수색 중 목표가 아닌 성에서 탐색했을 때 덧붙이는 한 줄 (2026-12-18 기획자): 목표 성이 바로 이웃이면 '근처에 있다는 소문', 아니면 단서 없음
+function questSearchHint(g) {
+  const q = g.quest, hide = S.questSecret && S.questSecret[g.id];
+  if (!q || q.k !== 'search' || !hide || hide === g.city) return '';
+  const what = q.what || '찾던 것', near = neighborsOf(MAP, cityById(g.city)).some(c => c.id === hide);
+  return near ? `🔍 ${josa(what, '은는')} 없었지만, 근처에 있다는 소문을 들었다.` : `🔍 ${josa(what, '은는')} 없었다. 어떤 단서도 찾지 못했다…`;
 }
 // 미니게임 (설득·산적 제압): 경기를 만든다. 경기 줄은 index.ts가 S.questDuels를 보고 만든다
 function questDuelStart(g) {
