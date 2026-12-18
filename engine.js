@@ -389,6 +389,8 @@ function recaptured(c, fid) {
   }
   return false;
 }
+// 여러 성 주인을 한꺼번에 바꾸는 동안 통일 판정을 미룬다 (2026-12-18: 36턴 1인 세력 정리 중간에 통일되면 처리 순서에 따라 승자가 바뀌었다). 다 바꾼 뒤 한 번 판정
+let unifyHold = false;
 function setOwner(c, fid) {
   const before = c.faction;
   c.faction = fid;
@@ -402,7 +404,7 @@ function setOwner(c, fid) {
   if (before && before !== BANDIT.id && citiesOfFaction(before).length === 0) logAll(`☆ ${factionById(before).name} 세력이 멸망했다.`);
   if (before && before !== BANDIT.id && fid && citiesOfFaction(before).length === 0) destroyReward(fid, before); // 도적군 성을 다 되찾아도 멸망 보상은 없다
   if (emptyMode() && !S.multiSeen && playable().length >= 2) S.multiSeen = true; // 빈 땅 시작: 세력이 둘 이상 있었던 적이 있어야 통일 (2026-12-15)
-  checkUnify(fid === BANDIT.id || (!fid && emptyMode()) ? soleFaction() : fid); // 도적군이 마지막 다른 세력을 무너뜨려도 남은 한 세력이 통일 (2026-11-22)
+  if (!unifyHold) checkUnify(fid === BANDIT.id || (!fid && emptyMode()) ? soleFaction() : fid); // 도적군이 마지막 다른 세력을 무너뜨려도 남은 한 세력이 통일 (2026-11-22)
   if (!emptyMode() && before && before !== fid && before !== BANDIT.id && citiesOfFaction(before).length === 0) absorbFree(soleFaction()); // 빈 땅 시작 시즌엔 통일할 때만 흡수 (2026-12-15) // 남은 세력이 하나면 재야를 모두 그 세력으로 (멸망한 세력 장수는 retreatFrom에서)
 }
 
@@ -660,7 +662,10 @@ function advance() {
     runOrders(mark);
     if (emptyMode() && S.turn >= RULES.empty.freeTurns && !S.soloSwept) { // 자유 거병 기간이 끝나는 턴: 장수 1명뿐인 거병 세력은 흩어진다 (2026-12-18 기획자)
       S.soloSwept = true;
-      for (const x of (S.extraFactions || []).slice()) if (soloRise(x.id)) soloDisband(x.id, false);
+      const solos = (S.extraFactions || []).filter(x => soloRise(x.id)).map(x => x.id); // 정리할 세력을 먼저 정해 둔다 (하나를 흩는 사이 다른 세력에 장수가 들어가 1인이 아니게 되지 않도록)
+      unifyHold = true;
+      try { for (const fid of solos) soloDisband(fid, false); } finally { unifyHold = false; }
+      if (solos.length) checkUnify(soleFaction()); // 다 흩은 뒤 한 번: 남은 세력이 하나고 성 절반 이상이면 통일 (처리 순서와 상관없이)
     }
     questTick(); // 재야 의뢰 기한 (2026-12-17)
     if (!S.joinCapOff && !emptyMode() && playable().length <= (RULES.joinCap.offAt || 2)) S.joinCapOff = true; // 임관 제한이 한번 꺼지면 이번 시즌엔 다시 안 켜진다 (2026-12-13 기획자, 거병으로 세력이 늘어도)
