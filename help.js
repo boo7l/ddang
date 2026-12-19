@@ -278,7 +278,7 @@ function helpTopics() {
       { id: 'basic', title: '재야의 기본', keys: ['재야', '재야 채팅'], body: `<p>재야는 세력에 들지 않고 혼자 살아가는 <b>독립된 플레이</b>예요. ${EM ? '공백지를 골라 재야로 시작할 수 있고, ' : ''}하야·해고·멸망하면 그 성에 재야로 남아요.</p>`
         + ul([`누구 땅이든 ${RN.moveRange}칸까지 이동해요.`, `<b>정기 금 수입이 없어요.</b> ${R.raid.off ? '의뢰·탐색' : '의뢰·탐색·약탈'}${seasonNow() >= R.chore.from ? '·소일' : ''}으로 직접 벌어요.`, '재야끼리는 <b>재야 채팅</b>을 써요.', `재야 명령은 따로 있어요: 이동·탐색·${seasonNow() >= R.chore.from ? '소일·' : ''}수련·의뢰·모병·군량 구매·${R.raid.off ? '' : '약탈·'}거병·임관.`]), related: ['ronin.join'] },
       // 2026-12-19 기획자: 탐색·소일·의뢰를 항목 셋으로 나눔
-      { id: 'explore', title: '재야 탐색', keys: ['재야 탐색', '현인', '주민 돕기'], body: ul([
+      { id: 'explore', title: '탐색', keys: ['재야 탐색', '현인', '주민 돕기'], body: ul([
         `금 ${R.myGoldCost.explore}. 금·현인(경험치)·주민 돕기(명성)·의병·장비·특성 주머니·보물을 찾거나 도적을 만나요. ${tbl('explore-ronin', '재야 확률표')}`]), related: ['ronin.quest'] },
       ...(seasonNow() >= R.chore.from ? [{ id: 'chore', title: '소일', keys: ['소일'], body: ul([
         '예약 명령이에요. 누르면 바로 예약되고 <b>항상 성공</b>해요.',
