@@ -1572,5 +1572,5 @@ table.rank.ofTable th, table.rank.ofTable td, table.rank.ofTable .num { text-ali
 #cmdr .cmds[class*="cg-"] button { min-height: 0; padding: 6px 2px 9px; white-space: nowrap; }
 #cmdr .cmds.two, #cmdr .cmds.three { margin-top: 0; }
 #cmdr h2 + .cmdrGrp, #cmdr h2 + p.dim + .cmdrGrp { margin-top: 2px; } /* 명단 상자가 없을 때 첫 묶음 이름을 제목에 붙임 */
-#commands .freeRiseBar { margin: 0 0 6px; padding-bottom: 6px; border-bottom: 1px solid rgba(128,128,128,.35); } /* 자유 거병 남은 턴 (2026-12-19) */
+#commands .freeRiseBar { margin: 4px 0 6px; padding-bottom: 6px; border-bottom: 1px solid rgba(128,128,128,.35); } /* 자유 거병 남은 턴 (2026-12-19) */
 #commands .freeRiseBar.soon { color: #e05a4a; }
