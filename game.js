@@ -2497,7 +2497,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261219230226&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261219230746&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2568,7 +2568,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261219230226&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261219230746&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2586,7 +2586,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261219230226&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261219230746&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2596,7 +2596,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261219230226&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261219230746&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -4050,7 +4050,7 @@ function syncChatChannel() {
     if (!$('#game').hidden) renderChatList();
     if (m.letter && m.letter.dir === 'in') letterAlert();
     if (!m.letter && m.name !== me().name && mentionsMe(m.text, me())) letterAlert(); // @ 멘션 (2026-11-18): 서신과 같은 빨간 점·제목 (개수)
-    if (m.letter && m.letter.dir === 'out') LETTER_UNTIL[m.letter.other] = Date.now() + LETTER_GAP; // 같은 세력 누가 보냈으면 간격 동안 그 세력은 못 보낸다
+    if (m.letter && m.letter.dir === 'out') LETTER_UNTIL[m.letter.toGid ? 'G:' + m.letter.toGid : m.letter.other] = Date.now() + LETTER_GAP; // 같은 세력 누가 보냈으면 간격 동안 그 세력은 못 보낸다
   }).subscribe();
 }
 // 틀(입력칸)은 한 번만 만든다. 다시 그리면 한글 입력 중이던 글자가 깨지므로 그 뒤로는 목록만 고친다
@@ -4067,7 +4067,7 @@ function renderChat() {
       </form>
       <p class="note">같은 세력 장수들끼리만 보여요. 새 글은 곧바로 떠요. (최근 ${CHAT_MAX}개)</p>`;
     box.querySelector('.chatList').onclick = e => {
-      const r = e.target.closest('[data-reply]'); if (r) { letterDialog(r.dataset.reply); return; }
+      const r = e.target.closest('[data-reply]'); if (r) { letterDialog(r.dataset.reply, r.dataset.rname); return; }
       const b = e.target.closest('[data-gid]'); if (b) memberDialog(b.dataset.gid);
     };
     box.querySelector('.letterBtn').onclick = () => letterDialog();
@@ -4079,7 +4079,7 @@ function renderChat() {
     };
   }
   $('#chatFaction').textContent = me().faction ? `· ${factionById(me().faction).name}` : '· 재야'; // 재야 채팅 (2026-11-16)
-  box.querySelector('.letterBtn').hidden = !me().faction; // 재야는 서신을 못 보내니 📜 단추를 숨긴다 (2026-12-19)
+  box.querySelector('.letterBtn').hidden = !me().faction && !(isRonin(me()) && roninOn()); // 재야도 세력에 개인 서신 (2026-12-19)
   const pin = (S.notices || {})[me().faction], pinEl = box.querySelector('.chatPin'); // 대도독 공지 (2026-11-13)
   if (pinEl) { pinEl.hidden = !pin; pinEl.innerHTML = pin ? `📌 ${esc(pin.text)} <span class="dim small">· 🚩 ${esc(pin.by)}</span>${isCommander(me()) ? ' <button class="mini x pinDel" title="공지 내리기">✕</button>' : ''}` : ''; }
   if (pinEl && !pinEl.onclick) pinEl.onclick = async e => { if (!e.target.closest('.pinDel') || !confirm('공지를 내릴까요?')) return; await call('noticeSet', { text: '' }); renderAll(); }; // 대도독은 고정 줄의 ✕로도 내린다 (2026-11-13)
@@ -4106,7 +4106,10 @@ function mentionHtml(text, p) {
   return out + esc(text.slice(last));
 }
 function renderChatList() {
-  const ul = $('#chat .chatList'), p = me(), list = chatOf(p.faction || (isRonin(p) ? RULES.ronin.chat : null)); // 재야 채팅 (2026-11-16)
+  const ul = $('#chat .chatList'), p = me(), base = chatOf(p.faction || (isRonin(p) ? RULES.ronin.chat : null)); // 재야 채팅 (2026-11-16)
+  const priv = !p.faction ? (p.log || []).filter(l => l.ltr).map(l => ({ t: l.ltr.at, name: p.name, text: l.ltr.text, letter: { priv: true, dir: l.ltr.dir, other: l.ltr.other, who: l.ltr.who } })) : []; // 재야 개인 서신 사본·답장: 내 채팅 목록에만 (2026-12-19)
+  const list = priv.length ? [...base, ...priv].sort((a, b) => a.t - b.t) : base;
+  if (priv.length) { const k = 'ltrSeen:' + p.id, last = Math.max(...priv.filter(m => m.letter.dir === 'in').map(m => m.t), 0); let seen = 0; try { seen = +localStorage.getItem(k) || 0; } catch (e) { /* */ } if (last > seen) { if (chatVisible()) { try { localStorage.setItem(k, String(last)); } catch (e) { /* */ } } else document.querySelector('#mTabs [data-tab=chat]').classList.add('dot'); } }
   ul.innerHTML = list.length
     ? list.map(m => m.letter ? letterLine(m, p) : `<li class="${m.name === p.name ? 'mine' : mentionsMe(m.text, p) ? 'atMe' : ''}"><span class="t">${fmtClock(m.t)}</span><span class="who">${chatWho(m, p.faction)}</span>${mentionHtml(m.text, p)}</li>`).join('')
     : '<li class="empty">아직 아무 말도 없어요. 첫마디를 남겨 보세요.</li>';
@@ -4140,6 +4143,10 @@ function letterLine(m, p) {
   if (m.letter.admin) return `<li class="adminNote"><span class="t">${fmtClock(m.t)}</span><span class="who"><b class="adminName">부기</b></span>${esc(m.text)}</li>`; // 관리자 글 (2026-11-15)
   if (m.letter.sys) return `<li class="sysNote"><span class="t">${fmtClock(m.t)}</span>${esc(m.text)}</li>`; // 세력 알림 한 줄 (2026-11-13 대도독)
   const other = m.letter.other, sw = factionById(other) ? `<span class="swatch" style="background:${factionById(other).color}"></span>` : '';
+  // 재야 개인 서신 (2026-12-19): priv = 재야 본인 목록에만 보이는 사본·답장, gid = 세력이 받은 재야의 서신, toGid = 군주가 재야에게 보낸 답장
+  if (m.letter.priv) return m.letter.dir === 'in' ? `<li class="letter"><span class="t">${fmtClock(m.t)}</span>📜 ${sw}<b>${fName(other)}</b> 세력 ${esc(m.letter.who || '')}의 답장: ${esc(m.text)}</li>` : `<li class="letter out"><span class="t">${fmtClock(m.t)}</span>📜 ${sw}<b>${fName(other)}</b> 세력에 보낸 서신: ${esc(m.text)}</li>`;
+  if (m.letter.gid) return `<li class="letter"><span class="t">${fmtClock(m.t)}</span>📜 <b>재야</b> ${letterWho(m)}의 서신: ${esc(m.text)}${isCommander(me()) || aideOf(me()) ? ` <button class="mini" data-reply="G:${esc(m.letter.gid)}" data-rname="${esc(m.name)}">답장</button>` : ''}</li>`;
+  if (m.letter.toGid) return `<li class="letter out"><span class="t">${fmtClock(m.t)}</span>📜 <b>재야</b> ${esc(m.letter.toName || '')}에게 보낸 답장 (${letterWho(m)}): ${esc(m.text)}</li>`;
   return m.letter.dir === 'in'
     ? `<li class="letter"><span class="t">${fmtClock(m.t)}</span>📜 ${sw}<b>${fName(other)}</b> 세력 ${letterWho(m)}의 서신: ${esc(m.text)}${citiesOfFaction(other).length && me().faction ? ` <button class="mini" data-reply="${esc(other)}">답장</button>` : ''}</li>`
     : other === RULES.ronin.chat ? `<li class="letter out"><span class="t">${fmtClock(m.t)}</span>📜 <b>재야</b>에 보낸 서신 (${letterWho(m)}): ${esc(m.text)}</li>` // 재야 채팅에 보낸 서신 (2026-12-19)
@@ -4154,14 +4161,17 @@ function letterAlert() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && unreadLetters) { unreadLetters = 0; document.title = BASE_TITLE; } });
 // 서신 쓰기 창: 받을 세력(멸망하지 않은 다른 세력)을 고르고 100자까지. to를 주면 그 세력이 골라져 있다 (답장)
-function letterDialog(to) {
-  const p = me(); if (!p || !p.faction) return;
-  const fs = MAP.factions.filter(f => f.id !== p.faction && citiesOfFaction(f.id).length);
-  if (roninOn() && isCommander(p)) fs.push({ id: RULES.ronin.chat, name: '재야', ron: true }); // 재야 채팅에 서신 (2026-12-19 기획자): 군주만
+function letterDialog(to, toName) {
+  const p = me(); if (!p) return;
+  const ron = !p.faction && isRonin(p) && roninOn(); // 재야 개인 서신 (2026-12-19)
+  if (!p.faction && !ron) return;
+  const reply = to && to.startsWith('G:'); // 군주가 재야에게 답장
+  const fs = reply ? [{ id: to, name: `재야 ${toName || ''}`, ron: true }] : MAP.factions.filter(f => f.id !== p.faction && citiesOfFaction(f.id).length);
+  if (!reply && !ron && roninOn() && isCommander(p)) fs.push({ id: RULES.ronin.chat, name: '재야', ron: true }); // 재야 채팅에 서신 (2026-12-19 기획자): 군주만
   if (!fs.length) { alert('서신을 보낼 세력이 없어요.'); return; }
   openModal(`<h2>📜 외교 서신</h2>
-    <p>다른 세력에 서신을 보내요. 받는 세력 채팅과 우리 세력 채팅에 함께 남아요. 한 세력에는 우리 세력 전체에서 ${LETTER_GAP / 60000}분에 한 통만 보낼 수 있어요.</p>
-    <div class="opts">${fs.map(f => { const left = (LETTER_UNTIL[f.id] || 0) - Date.now(), wait = left > 0; return `<label class="opt${wait ? ' dim' : ''}"><input type="radio" name="lto" value="${f.id}"${wait ? ' disabled' : f.id === to ? ' checked' : ''}>${f.ron ? '' : `<span class="swatch" style="background:${f.color}"></span>`}<b>${esc(f.name)}</b>${f.ron ? '<span class="dim small"> (재야 채팅, 군주만)</span>' : ''}${wait ? `<span class="r dim">${Math.ceil(left / 60000)}분 뒤</span>` : ''}</label>`; }).join('')}</div>
+    <p>${reply ? '이 재야 한 사람에게만 답장해요. 우리 세력 채팅에도 남아요.' : ron ? `세력에 서신을 보내요. 받는 세력 채팅에 남고, 내 채팅 목록에만 사본이 보여요 (재야 채팅엔 안 올라가요). 한 세력에는 ${LETTER_GAP / 60000}분, 전체로는 1분에 한 통이에요.` : ''}</p>${reply || ron ? '<p hidden>' : '<p>'}다른 세력에 서신을 보내요. 받는 세력 채팅과 우리 세력 채팅에 함께 남아요. 한 세력에는 우리 세력 전체에서 ${LETTER_GAP / 60000}분에 한 통만 보낼 수 있어요.</p>
+    <div class="opts">${fs.map(f => { const left = (LETTER_UNTIL[f.id] || 0) - Date.now(), wait = left > 0; return `<label class="opt${wait ? ' dim' : ''}"><input type="radio" name="lto" value="${f.id}"${wait ? ' disabled' : f.id === to ? ' checked' : ''}>${f.ron ? '' : `<span class="swatch" style="background:${f.color}"></span>`}<b>${esc(f.name)}</b>${f.id === RULES.ronin.chat ? '<span class="dim small"> (재야 채팅, 군주만)</span>' : ''}${wait ? `<span class="r dim">${Math.ceil(left / 60000)}분 뒤</span>` : ''}</label>`; }).join('')}</div>
     <p><input type="text" id="letterText" maxlength="${CHAT_LEN}" placeholder="서신 내용 (${CHAT_LEN}자까지)" style="width:100%"></p>
     <div class="modalBtns"><button data-close>취소</button><button id="letterOk" class="main">보내기</button></div>`, box => {
     box.querySelector('#letterOk').onclick = async () => {
@@ -4169,14 +4179,14 @@ function letterDialog(to) {
       if (!sel) { alert('받을 세력을 골라 주세요.'); return; }
       if (!text) { alert('서신 내용을 적어 주세요.'); return; }
       const fn = sel.value === RULES.ronin.chat ? '재야' : fName(sel.value);
-      if (sel.value === RULES.ronin.chat ? !confirm(`재야 채팅에 서신을 보내면 ${LETTER_GAP / 60000}분 동안 우리 세력은 재야에 다시 서신을 보낼 수 없어요. 보낼까요?`) : !confirm(`${fn} 세력에 서신을 보내면 ${LETTER_GAP / 60000}분 동안 우리 세력 누구도 ${fn} 세력에 서신을 보낼 수 없어요. 보낼까요?`)) return;
-      if (await call('letter', { to: sel.value, text })) { LETTER_UNTIL[sel.value] = Date.now() + LETTER_GAP; closeModal(); renderChatList(); }
+      if (reply || ron ? !confirm(reply ? `${toName || '이 재야'}에게 답장을 보낼까요?` : `${fn} 세력에 서신을 보낼까요?`) : sel.value === RULES.ronin.chat ? !confirm(`재야 채팅에 서신을 보내면 ${LETTER_GAP / 60000}분 동안 우리 세력은 재야에 다시 서신을 보낼 수 없어요. 보낼까요?`) : !confirm(`${fn} 세력에 서신을 보내면 ${LETTER_GAP / 60000}분 동안 우리 세력 누구도 ${fn} 세력에 서신을 보낼 수 없어요. 보낼까요?`)) return;
+      if (await call('letter', { to: sel.value, text })) { if (ron) for (const f of fs) LETTER_UNTIL[f.id] = Math.max(LETTER_UNTIL[f.id] || 0, Date.now() + 60000); /* 재야는 전체 1분에 한 통 */ LETTER_UNTIL[sel.value] = Date.now() + LETTER_GAP; closeModal(); renderChatList(); }
     };
   });
 }
 
 function renderLog() {
-  $('#log').innerHTML = `<h2>기록</h2><ul>${(me().log || []).map(l =>
+  $('#log').innerHTML = `<h2>기록</h2><ul>${(me().log || []).filter(l => !l.ltr).map(l => // 재야 개인 서신은 기록 창 말고 채팅 목록에 (2026-12-19)
     `<li class="${l.text.includes('\n') ? 'report' : ''}${l.all ? ' notice' : ''}"><span class="t">${fmtTime(l.t)}</span>${esc(l.text).replace(/\n/g, '<br>')}</li>`).join('')}</ul>`;
 }
 
