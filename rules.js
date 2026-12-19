@@ -436,7 +436,7 @@ const dateText = (turn, year) => { const d = dateOf(turn, year); return `${yearT
 // 임관 제한 단계 (2026-12-13): 그 턴에 걸리는 단계 { turns, rate } (없으면 제한 끝)
 const JOIN_CAP_BASE = { steps: [{ turns: 60, rate: 0.3 }, { turns: 120, rate: 0.5 }], minTotal: 5, offAt: 3 };
 // 빈 땅 시작 시즌 (2026-12-17 기획자): 3년간 30%, 4년째 40%, 5년째 50%, 6년 1월부터 해제. 장수 free명 이하 세력은 늘 임관 가능. 세력 수가 적어도 꺼지지 않는다 (offAt 0)
-const JOIN_CAP_EMPTY = { steps: [{ turns: 35, rate: 0.3 }, { turns: 47, rate: 0.4 }, { turns: 59, rate: 0.5 }], minTotal: 0, offAt: 0, free: 2 };
+const JOIN_CAP_EMPTY = { steps: [{ turns: 35, rate: 0.3 }, { turns: 47, rate: 0.4 }, { turns: 59, rate: 0.5 }], minTotal: 0, offAt: 0, free: 4 }; // 2026-12-19 기획자: free 2 → 4 (세력이 5명이 될 때까지는 제한 없음)
 const joinCapStep = turn => (RULES.joinCap.steps || []).find(s => turn <= s.turns) || null;
 const joinCapText = () => RULES.joinCap.steps.map(s => `${dateText(s.turns)}까지 ${Math.round(s.rate * 100)}%`).join(', ');
 

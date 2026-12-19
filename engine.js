@@ -502,7 +502,7 @@ function joinCapInfo(fid) {
   const list = allGenerals().filter(x => x.faction && !x.test);
   if (list.length < R.minTotal) return null;
   const n = list.filter(x => x.faction === fid).length;
-  if (n <= (R.free || 0)) return null; // 장수 2명 이하 세력은 늘 들어갈 수 있다 (2026-12-17 기획자, 빈 땅 시작)
+  if (n <= (R.free || 0)) return null; // 장수 free명 이하 세력은 늘 들어갈 수 있다 (2026-12-17 기획자, 빈 땅 시작)
   return n >= list.length * st.rate ? { n, total: list.length, rate: st.rate, until: st.turns } : null;
 }
 // 재야 (2026-11-16, 시즌 8부터): 세력은 없지만 성에 머무는 장수
