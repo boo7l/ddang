@@ -2688,10 +2688,10 @@ function runChore(g) {
   return '';
 }
 // 의뢰 끝: ok면 보상. 돌려줌: 결과 글
-function questFinish(g, ok, why = '') {
+function questFinish(g, ok, why = '', instant = false) {
   const q = g.quest, Q = RULES.quest.kinds[q.k];
   questClear(g);
-  g.questDoneTurn = S.turn;
+  if (instant) g.questDoneTurn = S.turn; // 2026-12-19 기획자: '끝낸 턴엔 새 의뢰 X'는 즉시 대결 의뢰만. 예약 칸에서 끝난 의뢰는 그 턴에 바로 새 의뢰를 맡을 수 있다 (그 전엔 예약형이 2턴에 하나였음)
   if (!ok) { const t = `📜 「${Q.name}」 의뢰 실패${why ? ': ' + why : ''}`; addLog(g, t); addRecord(g, 'q_fail'); return t; }
   const gold = earnGold(g, q.gold || randInt(Q.gold[0], Q.gold[1])) /* q.gold: 의뢰판에서 정한 금 (2026-12-18) */, fame = Q.fame < 0 ? -Math.min(g.merit || 0, -Q.fame) : addMerit(g, Q.fame, true); // 호족 비호: 명성이 깎인다 (0 밑으로 안 감, 2026-12-19)
   if (fame < 0) g.merit += fame;
@@ -2783,7 +2783,7 @@ function questDuelApply(results) {
     const g = S.generals[m.uid];
     if (!g || !g.quest || g.quest.duel !== r.id) continue;
     const Q = RULES.quest.kinds[g.quest.k], ok = r.win === 0;
-    const text = questFinish(g, ok, ok ? '' : `${g.quest.foeName}에게 ${Q.duel === 'debate' ? '말로 졌다' : '졌다'}`); // 2026-12-18 기획자: 다시 1회 도전 (지면 바로 실패)
+    const text = questFinish(g, ok, ok ? '' : `${g.quest.foeName}에게 ${Q.duel === 'debate' ? '말로 졌다' : '졌다'}`, true); // 2026-12-18 기획자: 다시 1회 도전 (지면 바로 실패)
     g.questPop = { id: r.id, ok, text };
   }
 }
