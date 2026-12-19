@@ -2620,6 +2620,7 @@ function questBoard(cid, period = questPeriod()) {
     if (Q.foe) { card.foe = Q.foe[0] + Math.floor(rnd() * (Q.foe[1] - Q.foe[0] + 1)); card.foeName = pick(Q.foes); }
     if (k === 'search') { const near = (Q.near ? questNear(cid, Q.near) : MAP.cities.filter(c => c.id !== cid)).filter(c => regionOf(c)); if (!near.length) continue; const c = pick(near); card.hide = c.id; card.region = searchRegionText(regionOf(c), Q); if (Q.whats) card.what = pick(Q.whats); } // 찾는 것 (2026-12-18) // 2026-12-18: 4칸 안, 그 성은 빼고
     if (k === 'raid') card.fac = pick(facs).id;
+    if (Q.army) { const A = Q.army, ri = r => r[0] + Math.floor(rnd() * (r[1] - r[0] + 1)); card.army = { name: pick(A.names), unit: pick(A.units), troops: Math.round(ri(A.troops) / 100) * 100, lea: ri(A.lea), war: ri(A.war), int: ri(A.int) }; } // 잔당 토벌 (2026-12-19)
     card.gold = Math.round((Q.gold[0] + rnd() * (Q.gold[1] - Q.gold[0])) / 10) * 10; // 의뢰판에 뜰 때 금을 하나로 정함, 일의 자리 반올림 (2026-12-18 기획자)
     list.push(card);
   }
@@ -2652,6 +2653,7 @@ function questAccept(g, i, admin = false) {
   if (card.what) g.quest.what = card.what;
   if (card.gold) g.quest.gold = card.gold;
   if (card.fac) g.quest.fac = card.fac;
+  if (card.army) g.quest.army = { ...card.army };
   if (Q.reserve) { // 다음 턴 예약 칸에 '의뢰(이름)' (2026-12-18 기획자)
     const o = { cmd: 'questDo', type: card.k };
     g.queue[0] = o; // 첫 칸을 덮어씌운다 (2026-12-18 기획자: 밀지 않고 단순하게)
@@ -2665,6 +2667,7 @@ function questGoalText(q) {
   if (q.foe) return `${q.foeName}(${Q.stat === 'int' ? '지력' : '무력'} ${q.foe})과 ${Q.duel === 'debate' ? '설전' : '결투'}`;
   if (q.region) return `${q.region} 어딘가의 성에서 탐색`;
   if (q.fac) return `${(factionById(q.fac) || {}).name || '?'} 세력의 성에서 약탈 성공`;
+  if (q.army) return `${q.army.name}(${q.army.unit} ${fmt(q.army.troops)}) 토벌 — 의뢰 창에서 [출진]`;
   if (Q.reserve) return '다음 턴 예약 명령으로 수행';
   return '';
 }
@@ -2698,9 +2701,31 @@ function questArrive(g) {
 // 예약 명령 '의뢰(이름)' (짐 나르기·상단 호위·글자 교육, 2026-12-18): 어느 성에서든. 성공률이 있으면 굴린다
 function runQuestDo(g, o) {
   const q = g.quest, Q = q && RULES.quest.kinds[q.k];
-  if (!Q || !Q.reserve || (o && o.type && o.type !== q.k)) return '맡고 있는 의뢰가 아님';
+  if (!Q || !(Q.reserve || Q.army) || (o && o.type && o.type !== q.k)) return '맡고 있는 의뢰가 아님';
+  if (Q.army) return questFight(g, q, Q);
   if (Q.rate) { const r = questRate(g, Q); if (Math.random() * 100 >= r) { questFinish(g, false, `일을 그르쳤다 (성공률 ${r}%)`); return ''; } }
   questFinish(g, true);
+  return '';
+}
+// 잔당 토벌 (2026-12-19 기획자): 재야 토벌과 같은 5합. 잔당 전멸 또는 5합 끝에 flee명 이하 → 성공. 출진 금·군량 없음. 병력 0이면 이번 턴은 넘김
+function questFight(g, q, Q) {
+  const A = q.army, F = Q.army;
+  if (!A) return '잔당 정보가 없음';
+  if (g.troops <= 0) { addLog(g, `🏴 병력이 없어 ${josa(A.name, '을를')} 치러 나서지 못했다. (병력을 모은 뒤 의뢰 창에서 다시 [출진])`); return ''; }
+  const cs = S.cities[g.city], att = unitOf(g), d = { name: A.name, troops: A.troops, stats: { lea: A.lea, war: A.war, int: A.int }, type: A.unit, faction: null };
+  const a0 = g.troops, r0 = A.troops;
+  const lines = [`🏴 잔당 토벌: ${g.name}(${g.unitType} ${fmt(g.troops)}) 부대가 ${A.name}(${A.unit} ${fmt(A.troops)})을 쳤다!`];
+  siegeRolled = new Set(); treasureRolled = new Set();
+  roninFight(g, att, d, cs, F.rounds, lines);
+  const lost = a0 - g.troops, dealt = r0 - d.troops;
+  healAfter(g, lost, lines);
+  const win = d.troops <= 0 || (g.troops > 0 && d.troops <= F.flee), gs = UNIT_TYPES[g.unitType] ? UNIT_TYPES[g.unitType].stat : 'lea';
+  gainStatExp(g, gs, RULES.statExp.battle);
+  if (win) gainStatExp(g, gs, RULES.statExp.win);
+  const ev = u => (u.duelWins || 0) * RULES.merit.duel + (u.schemes || 0) * RULES.merit.scheme + (u.charges || 0) * RULES.merit.charge;
+  lines.push(`${g.name} 명성 +${addMerit(g, RULES.merit.lose + Math.floor(dealt / RULES.meritPerKill) + ev(att), true)}`); // 재야지만 이 전투 명성은 받음 (기획자 엑셀: 원래 룰대로)
+  addLog(g, lines.join('\n'));
+  questFinish(g, win, d.troops <= 0 ? `${josa(A.name, '을를')} 모두 쓰러뜨렸다` : win ? `남은 잔당 ${fmt(d.troops)}명이 달아났다` : `잔당 ${fmt(d.troops)}명이 버텨 냈다`);
   return '';
 }
 // 약탈에 성공했을 때 (약탈 청부): 그 성이 대상 세력이면 성공
