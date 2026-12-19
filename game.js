@@ -2497,7 +2497,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261219204921&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261219210505&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2568,7 +2568,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261219204921&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261219210505&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2586,7 +2586,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261219204921&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261219210505&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2596,7 +2596,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261219204921&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261219210505&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3879,7 +3879,7 @@ const CMD_TIPS = {
   destroy: '적 성 방어를 깎아요', rumor: '적 성 치안을 깎아요', spy: '적 성 사정을 엿봐요', sorcery: '적 성에 재해를 일으켜요',
   explore: '주변을 둘러보며 금·보물 등을 찾아요', train: '능력치 경험을 쌓아요', buyFood: '금으로 군량을 사요', transport: '다른 우리 성과 군량을 주고받아요',
   gift: '우리 세력 장수에게 금·보물을 줘요', expand: '성을 한 단계 키워요', levy: '백성에게서 금을 거둬요 (치안 하락)', supply: '어디에 있든 우리 성끼리 군량을 옮겨요', adminPouch: '관리자 · 특성을 바로 뽑아요',
-  r_draft: '재야 병사를 모아요', quest: '이 성 의뢰판에서 의뢰를 골라 맡아요', questDuel: '맡은 의뢰의 대결을 바로 시작해요', raid: '성을 약탈해 금·군량을 빼앗아요', enlist: '이 성 세력에 들어가요', rise: '빈 땅이나 도적 성에서 새 세력을 세워요',
+  r_draft: '재야 병사를 모아요', chore: '소량의 금·명성과 무작위 능력치 경험을 얻어요', quest: '이 성 의뢰판에서 의뢰를 골라 맡아요', questDuel: '맡은 의뢰의 대결을 바로 시작해요', raid: '성을 약탈해 금·군량을 빼앗아요', enlist: '이 성 세력에 들어가요', rise: '빈 땅이나 도적 성에서 새 세력을 세워요',
 };
 function renderCommands() {
   const p = me();
@@ -3926,7 +3926,7 @@ function renderCommands() {
     <p class="sub">${dateText(S.turn + 1 + slot)} (${fmtClock(slotTime(slot))}) 에 넣을 명령 <span class="dim atCity">(${esc(at.name)}에서)</span></p>
     <p class="sub subRow">📜 예약 명령<span style="display:inline-flex;gap:10px">${roninArmyOn() && roninLockUnit(p, slot) ? `<label class="lockSw" title="켜 두면 모병을 누르자마자 지금 병종으로 예약해요"><input type="checkbox" id="draftLock"${draftLock ? ' checked' : ''}> 병과 고정</label>` : ''}</span></p>
     <div class="cmds cg-etc">
-      ${btn('move', '이동', '')}${roninArmyOn() ? btn('draft', '모병', draftLock && roninLockUnit(p, slot) ? `${roninLockUnit(p, slot)} 고정` : `금 ${RULES.myGoldCost.draft}`) : ''}${btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`)}${questBtns(p, btn)}${roninArmyOn() ? btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`) : ''}${(RULES.raid.off ? '' : btn('raid', '약탈', `명성 -${RULES.raid.merit}`))}${btn('train', '수련', trainBlocked(p, slot) ? COOL : trainLock && lockStat ? `${statName(lockStat)} 고정` : "능력치 경험")}
+      ${btn('move', '이동', '')}${roninArmyOn() ? btn('draft', '모병', draftLock && roninLockUnit(p, slot) ? `${roninLockUnit(p, slot)} 고정` : `금 ${RULES.myGoldCost.draft}`) : ''}${btn('explore', '탐색', `금 ${RULES.myGoldCost.explore}`)}${questBtns(p, btn)}${btn('chore', '소일', '소량의 금·명성')}${btn('train', '수련', trainBlocked(p, slot) ? COOL : trainLock && lockStat ? `${statName(lockStat)} 고정` : "능력치 경험")}${roninArmyOn() ? btn('buyFood', '군량 구매', `금 1 → 군량 ${foodPriceOf(p)}`) : ''}${(RULES.raid.off ? '' : btn('raid', '약탈', `명성 -${RULES.raid.merit}`))}
     </div>
     ${lockStat && cmdOn('train', p) ? `<p class="sub subRow lockRow lockBelow" style="justify-content:flex-end"><label class="lockSw" title="켜 두면 수련을 누르자마자 지금 능력치로 예약해요"><input type="checkbox" id="trainLock"${trainLock ? ' checked' : ''}> 능력 고정</label></p>` : ''}
     ${freeRise() ? '' : `<div class="cmds cg-etc">${btn('rise', '거병', emptyMode() && p.rose ? '이미 거병함' : `금 ${fmt(RULES.rise.gold)}`, emptyMode() && p.rose)}</div>`}
@@ -4532,8 +4532,8 @@ const KEY_ACTIONS = [ // [이름, 기본 키, 그룹]
   ['draft', '징병', 'KeyA', '군사'], ['attack', '출진', 'KeyS', '군사'], ['move', '이동', 'KeyD', '군사'], ['siege', '병기', 'KeyF', '군사'],
   ['destroy', '파괴', 'KeyT', '계략'], ['rumor', '유언', 'KeyY', '계략'], ['spy', '첩보', 'KeyU', '계략'], ['plotExtra', '추가 명령', 'KeyI', '계략'], // 2026-12-07 기획자: 계략 추가 명령 = 요술 (보물)
   ['train', '수련', 'KeyG', '기타'], ['gift', '증여', 'KeyH', '기타'], ['buyFood', '군량 구매', 'KeyJ', '기타'], ['transport', '군량 수송', 'KeyK', '기타'] /* 2026-12-19 기획자: 구매 J·수송 K (단추 순서대로) */, ['expand', '증축', 'KeyB', '기타'], ['extra', '추가 명령', 'KeyN', '기타'], /* 2026-12-10 기획자: 수련 G·증여 H·군량 구매 K·수송 J·증축 B·추가 N (단추 순서, 음악은 M 그대로) */ /* 2026-11-28 기획자: 기타 GHJKL = 단추 순서 (군량 구매·수송·증여·증축·추가 명령) */ // 2026-11-28 기획자: 기타 GHJK (시즌 9에 없어진 탐색·수련은 단축키 항목에서 뺌) // 특성으로 생기는 명령 (지금은 갈취). 새로 생기면 EXTRA_CMDS에 넣는다
-  ['r_move', '이동', 'KeyQ', '재야'], ['r_draft', '모병', 'KeyW', '재야'], ['r_explore', '탐색', 'KeyE', '재야'], ['r_quest', '의뢰', 'KeyR', '재야'], /* 2026-12-18 기획자: 이동Q 모병W 탐색E 의뢰R / 군량A 수련S 임관D 거병F */ // 재야 전용 (2026-11-25 기획자: QWERASDF, 2026-11-28 단추 순서 바꿈, 2026-12-10 수련 R 껴넣고 의뢰 T)
-  ['r_buyFood', '군량 구매', 'KeyA', '재야'], ['r_train', '수련', 'KeyS', '재야'], ['r_enlist', '임관', 'KeyD', '재야'], ['r_rise', '거병', 'KeyF', '재야'], ['r_extra', '추가 명령', 'KeyG', '재야'] /* 2026-12-19 기획자: 재야 갈취 */, ...(RULES.raid.off ? [] : [['r_raid', '약탈', '', '재야']]),
+  ['r_move', '이동', 'KeyQ', '재야'], ['r_draft', '모병', 'KeyW', '재야'], ['r_explore', '탐색', 'KeyE', '재야'], ['r_quest', '의뢰', 'KeyR', '재야'], ['r_chore', '소일', 'KeyA', '재야'], /* 2026-12-18 기획자: 이동Q 모병W 탐색E 의뢰R / 군량A 수련S 임관D 거병F */ // 재야 전용 (2026-11-25 기획자: QWERASDF, 2026-11-28 단추 순서 바꿈, 2026-12-10 수련 R 껴넣고 의뢰 T)
+  ['r_train', '수련', 'KeyS', '재야'], ['r_buyFood', '군량 구매', 'KeyD', '재야'], ['r_enlist', '임관', 'KeyF', '재야'], ['r_rise', '거병', 'KeyG', '재야'], ['r_extra', '추가 명령', 'KeyH', '재야'] /* 2026-12-19 기획자: 의뢰R 소일A 수련S 군량D / 임관F 거병G 추가H */ /* 2026-12-19 기획자: 재야 갈취 */, ...(RULES.raid.off ? [] : [['r_raid', '약탈', '', '재야']]),
   ['home', '내 성 보기', 'Space', '기타 화면'], ['chat', '채팅 입력', 'Slash', '기타 화면'], ['letter', '외교 서신', 'Quote', '기타 화면'], ['music', '음악 켜기·끄기', 'KeyM', '기타 화면'], // 2026-11-22 기획자
 ];
 const KEY_GROUP = Object.fromEntries(KEY_ACTIONS.map(a => [a[0], a[3]]));
@@ -4548,7 +4548,7 @@ function loadKeys() {
   try { saved = JSON.parse(localStorage.getItem(KEYS_KEY) || '{}') || {}; } catch (e) { /* 기본값 */ }
   // 2026-11-28 기타 키 GHJK로 바꿈: 저장된 값이 옛 기본값 그대로면 새 기본값을 쓴다 (직접 바꾼 키는 그대로)
   // 2026-12-19 기획자: 군량 구매 K → J, 수송 J → K (옛 기본값 그대로면 새 기본값)
-  const OLD_ETC = { buyFood: ['KeyG', 'KeyJ', 'KeyK'], transport: ['KeyV', 'KeyH', 'KeyB', 'KeyJ'], expand: ['KeyJ', 'KeyK', 'KeyN'], extra: ['KeyK', 'KeyL', 'KeyM'], gift: ['KeyL', 'KeyJ'], music: ['KeyK'], r_quest: ['KeyT'], r_train: ['KeyR'], r_buyFood: ['KeyS'], r_raid: ['KeyA'] }; // 2026-12-10 재야 수련 R 껴넣음 → 의뢰가 옛 기본값 R이면 T로 // 2026-12-10 한 번 더 바꿈 (수련 G·증여 H·구매 K·수송 J·증축 B·추가 N, 음악 M): 옛 기본값 그대로면 새 기본값으로 // 2026-11-28 GHJKL로 한 번 더 바꿈 (증축 J→K, 추가 명령 K→L, 증여 L→J)
+  const OLD_ETC = { buyFood: ['KeyG', 'KeyJ', 'KeyK'], transport: ['KeyV', 'KeyH', 'KeyB', 'KeyJ'], expand: ['KeyJ', 'KeyK', 'KeyN'], extra: ['KeyK', 'KeyL', 'KeyM'], gift: ['KeyL', 'KeyJ'], music: ['KeyK'], r_quest: ['KeyT'], r_train: ['KeyR'], r_buyFood: ['KeyS', 'KeyA'], r_raid: ['KeyA'], r_enlist: ['KeyD'], r_rise: ['KeyF'], r_extra: ['KeyG'] }; // 2026-12-19 소일 A 껴넣음 // 2026-12-10 재야 수련 R 껴넣음 → 의뢰가 옛 기본값 R이면 T로 // 2026-12-10 한 번 더 바꿈 (수련 G·증여 H·구매 K·수송 J·증축 B·추가 N, 음악 M): 옛 기본값 그대로면 새 기본값으로 // 2026-11-28 GHJKL로 한 번 더 바꿈 (증축 J→K, 추가 명령 K→L, 증여 L→J)
   for (const [id, olds] of Object.entries(OLD_ETC)) if (olds.includes(saved[id])) delete saved[id];
   KEYMAP = Object.fromEntries(KEY_ACTIONS.map(([id, , def]) => [id, id in saved ? saved[id] : def]));
 }

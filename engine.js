@@ -608,7 +608,7 @@ const meritRanking = () => allGenerals()
 // 기능 스위치가 꺼진 명령인지
 const FEATURE_OF = { tech: 'tech', siege: 'siege', spy: 'spy', explore: 'explore', shop: 'shop', buy: 'shop' };
 // 시즌 9부터 없어진 명령 (2026-11-23): 수련은 모두, 탐색은 재야만 남김. g가 없으면 일반 장수로 본다
-const cmdGone = (cmd, g) => (cmd === 'raid' && (RULES.raid.off || seasonNow() < RULES.raid.fromSeason)) || (cmd === 'rise' && seasonNow() < RULES.rise.fromSeason) || (cmd === 'gift' && seasonNow() < RULES.gift.fromSeason) || (seasonNow() >= RULES.s9cmd.fromSeason && cmd === 'explore' && !isRonin(g)) /* 2026-12-10: 수련은 시즌 9에 다시 */; // 약탈·거병은 시즌 9부터 (2026-11-25)
+const cmdGone = (cmd, g) => (cmd === 'chore' && seasonNow() < RULES.chore.from) || (cmd === 'raid' && (RULES.raid.off || seasonNow() < RULES.raid.fromSeason)) || (cmd === 'rise' && seasonNow() < RULES.rise.fromSeason) || (cmd === 'gift' && seasonNow() < RULES.gift.fromSeason) || (seasonNow() >= RULES.s9cmd.fromSeason && cmd === 'explore' && !isRonin(g)) /* 2026-12-10: 수련은 시즌 9에 다시 */; // 약탈·거병은 시즌 9부터 (2026-11-25)
 const cmdOn = (cmd, g) => (!FEATURE_OF[cmd] || RULES.features[FEATURE_OF[cmd]]) && !cmdGone(cmd, g);
 // 뽑을 수 있는 특성 (시즌마다 off로 빠지는 것 제외, 2026-11-23)
 const traitIds = () => Object.keys(GENERAL_TRAITS).filter(k => !GENERAL_TRAITS[k].off);
@@ -975,6 +975,7 @@ function setOrder(g, i, order) {
   if (g.queue[i] && g.queue[i].cmd === 'farArrive') return '먼 길 행군 칸이라 바꿀 수 없어요.'; // 2026-11-28: 앞 칸의 먼 길 출진을 바꾸거나 지우면 함께 사라진다
   if (order && order.cmd === 'farArrive') return '쓸 수 없는 명령이에요.'; // 행군 칸은 먼 길 출진이 스스로 만든다
   if (order && (!COMMANDS[order.cmd] || !cmdOn(order.cmd, g))) return '쓸 수 없는 명령이에요.'; // 2026-11-25: g를 넘겨야 재야 탐색(시즌 9)이 막히지 않는다
+  if (order && order.cmd === 'chore' && !isRonin(g)) return '재야만 쓰는 명령이에요.'; // 소일 (2026-12-19)
   if (order && order.cmd === 'levy') return '갈취는 예약 없이 바로 쓰는 명령이에요.'; // 2026-12-16 기획자: 즉시 실행으로 바뀜
   if (order && order.cmd === 'gift') { const why = giftBlocked(g, i); if (why) return why; }
   if (order && order.cmd === 'relief' && (!reliefOn() || !aideCan(g, 'dom'))) return cmdWord('대도독·내정 보좌관만 쓰는 명령이에요.'); // 구휼 (2026-12-18)
@@ -2677,6 +2678,15 @@ function questGoalText(q) {
 }
 function questClear(g) { if (!g) return; delete g.quest; if (g.queue) g.queue = g.queue.map(o => o && o.cmd === 'questDo' ? null : o); // 남은 의뢰 예약도 지운다 (2026-12-18 기획자: 포기하면 예약도)
   if (S.questSecret) delete S.questSecret[g.id]; }
+// 소일 (2026-12-19 기획자): 항상 성공. 금·명성·통무지 중 무작위 하나 경험
+function runChore(g) {
+  if (!isRonin(g)) return '재야만 할 수 있음';
+  const C = RULES.chore, st = STATS[Math.floor(Math.random() * STATS.length)];
+  const gold = earnGold(g, randInt(C.gold[0], C.gold[1])), fame = addMerit(g, C.fame, true);
+  const up = addStatExp(g, st.key, C.exp);
+  addLog(g, `🧺 소일: 금 +${fmt(gold)} · 명성 +${fame} · ${st.name} 경험 +${C.exp}` + (up ? ` · ★ ${josa(st.name, '이가')} 올랐다! (${g.stats[st.key]})` : ''));
+  return '';
+}
 // 의뢰 끝: ok면 보상. 돌려줌: 결과 글
 function questFinish(g, ok, why = '') {
   const q = g.quest, Q = RULES.quest.kinds[q.k];
@@ -3133,6 +3143,7 @@ const COMMANDS = {
   gift: { label: o => `증여 → ${(S.generals[o.target] || { name: '?' }).name} (${o.type === 'treasure' ? o.item : `금 ${fmt(Math.floor(+o.amount) || 0)}`})`, run: runGift }, // 2026-11-28, 시즌 9부터
   transport: { label: o => `수송 ${o.dir === 'fetch' ? '←' : '→'} ${cityName(o.to)} (${fmt(transportAmount(o))})`, run: runTransport },
   quest: { label: () => '의뢰', run: runQuest }, // 재야 (2026-11-16)
+  chore: { label: () => '소일', run: runChore }, // 재야 (2026-12-19, 시즌 10부터)
   questDo: { label: o => `의뢰(${(RULES.quest.kinds[o && o.type] || {}).name || '?'})`, run: runQuestDo }, // 의뢰판 예약 수행 (2026-12-18)
   enlist: { label: () => '임관', run: runEnlist }, // 재야: 머무는 성의 세력에 (2026-11-16)
   raid: { label: () => '약탈', run: runRaid }, // 재야 (2026-11-25, 시즌 9부터)
