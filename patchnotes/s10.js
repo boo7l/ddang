@@ -40,7 +40,7 @@ PATCH_NOTES.unshift({
       '<b>보급관</b> — 삭제',
     ] },
     { head: '📖 더 알고 싶다면', items: [
-      '<button class="link" data-help="">📖 도움말</button>에 군주·관직·거병·의뢰의 자세한 규칙이 있어요. 궁금한 건 ☰ 🪶 제갈량에게 물어봐도 돼요.',
+      '<button class="link" data-help="">📖 도움말</button>에 군주·관직·거병·의뢰의 자세한 규칙이 있어요. 궁금한 건 위쪽 🪶 공명의 조언에 물어봐도 돼요.',
     ] },
   ],
 });
