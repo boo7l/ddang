@@ -285,7 +285,7 @@ function helpTopics() {
         // 의뢰 종류 표 (2026-12-19 기획자: 난잡해서 표로 요약)
         + (() => { const Ks = Object.values(R.quest.kinds), sn = k => (STATS.find(x => x.key === k) || {}).name || '-';
           const how = Q => Q.reserve ? (Q.rate ? `예약 · 성공률 ${Q.rate.min}~${Q.rate.max}%` : '예약 · 항상 성공') : Q.dest ? `${Q.dest}칸 안 목적지 성 도착` : Q.duel ? `${Q.duel === 'debate' ? '설전' : '결투'} 승리 (상대 ${Q.foe[0]}~${Q.foe[1]})` : Q.army ? `[출진] 예약 · ${Q.army.rounds}합 안에 전멸 또는 ${fmt(Q.army.flee)}명 이하` : Q.minFactions ? '정해진 세력 성에서 약탈' : '지역 속 숨은 성에서 탐색';
-          return table(['의뢰', '능력', '금', '명성', '경험', '기한', '성공 조건'] /* 확률은 비공개 (2026-12-19 기획자) */, Ks.map(Q => [`${Q.icon} ${Q.name}`, sn(Q.stat), Q.gold[0] === Q.gold[1] ? Q.gold[0] : `${Q.gold[0]}~${Q.gold[1]}`, `${Q.fame > 0 ? '+' : ''}${Q.fame}`, Q.exp ? `${sn(Q.stat || Q.expStat)} +${Q.exp}` : Q.expAll ? `통무지 +${Q.expAll}` : '-', `${Q.turns}개월`, how(Q)])); })()
+          return table(['의뢰', '금', '명성', '경험', '성공 조건'] /* 확률은 비공개, 능력·기한은 의뢰판에 나와서 뺌 (2026-12-19 기획자) */, Ks.map(Q => [`${Q.icon} ${Q.name}`, Q.gold[0] === Q.gold[1] ? Q.gold[0] : `${Q.gold[0]}~${Q.gold[1]}`, `${Q.fame > 0 ? '+' : ''}${Q.fame}`, Q.exp ? `${sn(Q.stat || Q.expStat)} +${Q.exp}` : Q.expAll ? `통무지 +${Q.expAll}` : '-', how(Q)])); })()
         + ul([
           ...Object.values(R.quest.kinds).filter(Q => Q.rate).map(Q => `${Q.name} 성공률 = ${(STATS.find(x => x.key === Q.stat) || {}).name} ${Q.rate.plus < 0 ? '- ' + -Q.rate.plus : '+ ' + Q.rate.plus}%${Q.rate.perTroop ? ` + 병력 1,000명당 ${Math.round(Q.rate.perTroop * 10000) / 10}% (병력은 잃지 않아요)` : ''}`),
           '설전·결투는 카드 대결 1회 도전이에요. 지면 바로 실패해요.',
