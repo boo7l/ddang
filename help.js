@@ -80,7 +80,7 @@ function helpTopics() {
         '<b>군량</b>은 성마다 따로 있어요. 그 성에 머무는 우리 세력 장수들의 병사가 함께 먹어요.',
         `<b>재야</b>는 성 군량 대신 <b>개인 군량</b>을 써요. ${link('ronin.army', '재야 모병')}`]), related: [] },
       { id: 'gold', title: '금 수입', keys: ['금 수입', '수입', '상업'], body: `<p>${R.goldMonths.join('·')}월에 들어와요. 내가 있는 성의 상업과 우리 세력 평균 상업을 ${pct(R.goldFloor.own)}:${pct(R.goldFloor.avg)}로 섞어서 정해요.</p>`
-        + ul([`명성 ${fmt(Math.round(0.01 / R.meritIncome))}마다 +1%${R.meritIncomeMax < 1 ? `, 최대 +${pct(R.meritIncomeMax)}%` : ''}·세력 성 하나마다 +${Math.round(R.goldFloor.perCity * 1000) / 10}% (최대 +${pct(R.goldFloor.cityMax)}%)`, `대도독 +${pct(C.perkGold)}%·수도가 있는 세력 +${pct(CP.gold)}%`, `치안이 낮으면 줄고(${link('city.peace', '치안')}), 한 성에 장수가 정원보다 많으면 줄어요(${link('city.size', '성 크기')}).`, `최대 ${fmt(R.playerGoldMax)}까지 가질 수 있어요.`, `<b>재야는 정기 금 수입이 없어요.</b> ${R.raid.off ? '의뢰·탐색' : '의뢰·탐색·약탈'}로 직접 벌어요.`]),
+        + ul([`명성 ${fmt(Math.round(0.01 / R.meritIncome))}마다 +1%${R.meritIncomeMax < 1 ? `, 최대 +${pct(R.meritIncomeMax)}%` : ''}·세력 성 하나마다 +${Math.round(R.goldFloor.perCity * 1000) / 10}% (최대 +${pct(R.goldFloor.cityMax)}%)`, `대도독 +${pct(C.perkGold)}%·수도가 있는 세력 +${pct(CP.gold)}%`, `치안이 낮으면 줄고(${link('city.peace', '치안')}), 한 성에 장수가 정원보다 많으면 줄어요(${link('city.size', '성 크기')}).`, `최대 ${fmt(R.playerGoldMax)}까지 가질 수 있어요.`, `<b>재야는 정기 금 수입이 없어요.</b> ${R.raid.off ? '의뢰·탐색' : '의뢰·탐색·약탈'}으로 직접 벌어요.`]),
         detail: R.lateGold ? `<p><b>중도 참가 지원금</b>: 시즌 도중에 이번 시즌 첫 장수를 만들면, 시즌이 시작한 뒤 ${R.lateGold.perTurns}턴마다 금 ${R.lateGold.gold}씩 쳐서 받고 시작해요 (최대 ${fmt(R.lateGold.max)}).</p>` : '', related: [] },
       { id: 'spend', title: '금 쓰는 곳', keys: ['지출', '비용'], body: table(['쓰는 곳', '금'], [
         ['징병', `${R.myGoldCost.draft} (정예 병종 ${fmt(T2.gold)})`], ['승급', `1,000명당 ${T2.upPer1000}`],
@@ -206,7 +206,7 @@ function helpTopics() {
         `수비 부대를 다 쓰러뜨리면 성벽을 공격해요. 남은 병력의 ${+(R.siegeRate.min * 100).toFixed(1)}~${+(R.siegeRate.max * 100).toFixed(1)}%만큼 방어를 깎고, 그 ${R.siegeLossMax > R.siegeLoss ? `${R.siegeLoss}~${R.siegeLossMax}` : R.siegeLoss}배의 병력을 잃어요.`,
         `<b>방어가 0이 되면 점령</b>. 점령한 장수는 금 ${fmt(R.battleReward)}을 받아요 (${R.recaptureGold.turns}턴 안에 주인이 바뀐 성이면 절반).`,
         `적 성을 점령하면 낮은 확률로 <b>보물</b>이나 <b>특성 주머니</b>를 얻어요.`]),
-        detail: ul([`점령한 성은 군량이 ${pct(R.captureKeep.min)}~${pct(R.captureKeep.max)}%만 남고(최소 ${fmt(R.captureFoodMin)}), 농업·상업·치안이 깎이고, 방어는 ${grades.slice(0, 3).map(k => `${gName[k]} ${R.captureWall[k]}`).join('·')}로 다시 세워져요.`, `${R.captureRepeatTurns}턴 안에 다시 함락된 성은 농업·상업이 덜 깎여요.`]), related: [] },
+        detail: ul([`점령한 성은 군량이 ${pct(R.captureKeep.min)}~${pct(R.captureKeep.max)}%만 남고(최소 ${fmt(R.captureFoodMin)}), 농업·상업·치안이 깎이고, 방어는 ${grades.slice(0, 3).map(k => `${gName[k]} ${R.captureWall[k]}`).join('·')}으로 다시 세워져요.`, `${R.captureRepeatTurns}턴 안에 다시 함락된 성은 농업·상업이 덜 깎여요.`]), related: [] },
       { id: 'skill', title: '전투 기술', keys: ['단기접전', '책략', '돌격', '일기토'], body: ul([
         `<b>단기접전</b>: 양쪽 무력 ${R.duel.minWar} 이상이면 합마다 가끔. 이긴 쪽은 피해가 없고 진 쪽만 크게 잃어요.`,
         `<b>책략</b>(지력)·<b>돌격</b>(무력): ${R.scheme.minInt} 이상이면 상대보다 낮아도 합마다 가끔 일방적으로 쳐요. 능력치가 높을수록 자주, 차이가 클수록 아파요.`,
@@ -276,12 +276,12 @@ function helpTopics() {
     ] },
     { id: 'ronin', icon: '🏴', title: '재야 생활', blurb: R.raid.off ? '의뢰·모병·거병' : '의뢰·모병·약탈·거병', subs: [
       { id: 'basic', title: '재야의 기본', keys: ['재야', '재야 채팅'], body: `<p>재야는 세력에 들지 않고 혼자 살아가는 <b>독립된 플레이</b>예요. ${EM ? '공백지를 골라 재야로 시작할 수 있고, ' : ''}하야·해고·멸망하면 그 성에 재야로 남아요.</p>`
-        + ul([`누구 땅이든 ${RN.moveRange}칸까지 이동해요.`, `<b>정기 금 수입이 없어요.</b> ${R.raid.off ? '의뢰·탐색' : '의뢰·탐색·약탈'}로 직접 벌어요.`, '재야끼리는 <b>재야 채팅</b>을 써요.', `재야 명령은 따로 있어요: 이동·탐색·수련·의뢰·모병·군량 구매·${R.raid.off ? '' : '약탈·'}거병·임관.`]), related: ['ronin.join'] },
+        + ul([`누구 땅이든 ${RN.moveRange}칸까지 이동해요.`, `<b>정기 금 수입이 없어요.</b> ${R.raid.off ? '의뢰·탐색' : '의뢰·탐색·약탈'}으로 직접 벌어요.`, '재야끼리는 <b>재야 채팅</b>을 써요.', `재야 명령은 따로 있어요: 이동·탐색·수련·의뢰·모병·군량 구매·${R.raid.off ? '' : '약탈·'}거병·임관.`]), related: ['ronin.join'] },
       { id: 'quest', title: '탐색과 의뢰', keys: ['재야 탐색', '의뢰', '현인', '주민 돕기'], body: ul([
         `<b>탐색</b>: 금 ${R.myGoldCost.explore}. 금·현인(경험치)·주민 돕기(명성)·의병·장비·특성 주머니·보물을 찾거나 도적을 만나요. ${tbl('explore-ronin', '재야 확률표')}`,
         `<b>의뢰</b>: 즉시 실행의 [의뢰]에서 머무는 성의 의뢰 ${R.quest.cards}장 중 하나를 골라 맡아요 (맡기·포기는 턴을 쓰지 않아요).`,
         `의뢰판은 분기(1·4·7·10월)마다 바뀌어요. 한 번에 하나만, 같은 의뢰는 한 번만 맡아요. 의뢰를 끝낸 턴엔 새로 못 맡아요.`,
-        `포기하면 명성 -${R.quest.dropFame}, 실패·기한 지남은 벌칙 없어요. 성공 조건에 <b>예약</b>이라 적힌 의뢰는 맡으면 다음 턴 예약 칸에 저절로 들어가요.`])
+        `포기하면 명성 -${R.quest.dropFame}이고, 실패하거나 기한이 지나도 벌칙은 없어요. 성공 조건에 <b>예약</b>이라 적힌 의뢰는 맡으면 다음 턴 예약 칸에 저절로 들어가요.`])
         // 의뢰 종류 표 (2026-12-19 기획자: 난잡해서 표로 요약)
         + (() => { const god = Q => Q.duel && Q.foe[0] >= 90, Ks = [...Object.values(R.quest.kinds).filter(Q => !god(Q)), ...Object.values(R.quest.kinds).filter(god)]; // 모든 무술·화술의 신은 맨 아래 (2026-12-19 기획자)
           const how = Q => Q.reserve ? (Q.rate ? `예약 · 성공률 ${Q.rate.min}~${Q.rate.max}%` : '예약 · 항상 성공') + (Q.fame < 0 ? ` (명성 ${-Q.fame} 이상만)` : '') : Q.dest ? `${Q.dest}칸 안 목적지 성 도착` : Q.duel ? `${Q.duel === 'debate' ? '설전' : '결투'} 승리 (상대 ${Q.foe[0]}~${Q.foe[1]})` : Q.army ? `예약 · ${Q.army.rounds}합 안에 전멸 또는 ${fmt(Q.army.flee)}명 이하` : Q.minFactions ? '정해진 세력 성에서 약탈' : '지역 속 숨은 성에서 탐색';
@@ -293,8 +293,8 @@ function helpTopics() {
           '수색은 지역 이름만 알려 줘요 (지역은 성 정보에 나와요).']), related: [] },
       { id: 'army', title: '모병과 개인 군량', keys: ['모병', '개인 군량', '재야 군량'], body: ul([
         `<b>모병</b>: 금 ${R.myGoldCost.draft}, 세력 장수 징병의 ${pct(RAr.draftRate)}%만 모여요. 기본 병종만, 성 치안은 깎지 않아요.`,
-        `재야 병사는 <b>개인 군량</b>을 먹어요 (최대 ${fmt(RAr.foodMax)}). 수확 달(${R.harvestMonths.join('·')}월)마다 ${RAr.foodBase} + 통솔 × ${RAr.foodPerLea}이 들어오고, 군량 구매도 개인 군량으로 들어와요.`,
-        `모자라면 그달 병력의 ${pct(R.starveLoss)}%가 흩어져요. 재야가 될 때 개인 군량 ${RAr.startFood}로 시작해요.`]), related: [] },
+        `재야 병사는 <b>개인 군량</b>을 먹어요 (최대 ${fmt(RAr.foodMax)}). 수확 달(${R.harvestMonths.join('·')}월)마다 ${RAr.foodBase} + 통솔 × ${RAr.foodPerLea}만큼 들어오고, 군량 구매도 개인 군량으로 들어와요.`,
+        `모자라면 그달 병력의 ${pct(R.starveLoss)}%가 흩어져요. 재야가 될 때 개인 군량 ${RAr.startFood}으로 시작해요.`]), related: [] },
       ...(R.raid.off ? [] : [ // 2026-12-18 기획자: 약탈 삭제
       { id: 'raid', title: '약탈', keys: ['약탈', '토벌'], body: `<p>머무는 성에서 금과 군량을 빼앗아요. <b>성은 차지하지 않아요.</b></p>`
         + ul([`병력 ${fmt(RA.minTroops)}명 이상. <b>시도할 때마다 명성 -${RA.merit}</b>.`, `얻는 것: 금 ≈ 그 성 상업 × ${RA.gold}, 군량 ≈ 농업 × ${RA.food} (개인 군량 빈자리까지).`, `지키는 부대가 있으면 ${pct(RA.fightChance)}% 확률로 ${RA.rounds}합을 싸워요. <b>전멸하면 실패</b>.`, ...(RA.suppress ? [`<b>토벌</b>: 약탈한 뒤 ${RA.suppress.window}턴 안에 그 성에 남아 있으면, 그 성의 세력 장수가 출진해 쳐들어올 수 있어요 (성벽 없이 ${RA.suppress.rounds}합). 부대가 <b>전멸하면 토벌당해 명성 -${RA.suppress.meritLoss}</b>, ${RA.suppress.ban}턴 동안 모병·약탈을 할 수 없어요.`] : [])]), // 토벌 (2026-12-14 기획자)
