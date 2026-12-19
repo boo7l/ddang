@@ -279,9 +279,18 @@ function helpTopics() {
         + ul([`누구 땅이든 ${RN.moveRange}칸까지 이동해요.`, `<b>정기 금 수입이 없어요.</b> ${R.raid.off ? '의뢰·탐색' : '의뢰·탐색·약탈'}로 직접 벌어요.`, '재야끼리는 <b>재야 채팅</b>을 써요.', `재야 명령은 따로 있어요: 이동·탐색·수련·의뢰·모병·군량 구매·${R.raid.off ? '' : '약탈·'}거병·임관.`]), related: ['ronin.join'] },
       { id: 'quest', title: '탐색과 의뢰', keys: ['재야 탐색', '의뢰', '현인', '주민 돕기'], body: ul([
         `<b>탐색</b>: 금 ${R.myGoldCost.explore}. 금·현인(경험치)·주민 돕기(명성)·의병·장비·특성 주머니·보물을 찾거나 도적을 만나요. ${tbl('explore-ronin', '재야 확률표')}`,
-        `<b>의뢰</b>: 즉시 실행의 [의뢰]에서 머무는 성의 의뢰 ${R.quest.cards}장 중 하나를 골라 맡아요. 맡기·포기는 턴을 쓰지 않아요. 의뢰판은 ${R.quest.period}개월마다 바뀌고, 한 번에 하나만 맡아요. 포기하면 명성 -${R.quest.dropFame}, 기한이 지나면 벌칙 없이 사라져요. 의뢰를 끝낸 턴에는 새 의뢰를 맡을 수 없어요.`,
-        `의뢰판은 달력 분기(1·4·7·10월)마다 바뀌어요. 종류마다 나오는 확률이 달라요.`,
-        ...Object.values(R.quest.kinds).map(Q => `${Q.icon} <b>${Q.name}</b>: 금 ${Q.gold[0] === Q.gold[1] ? Q.gold[0] : `${Q.gold[0]}~${Q.gold[1]}`}${Q.fame ? ` · 명성 ${Q.fame > 0 ? '+' : ''}${Q.fame}` : ''}${Q.exp ? ` · ${(STATS.find(x => x.key === (Q.stat || Q.expStat)) || {}).name} 경험 +${Q.exp}` : ''}${Q.expAll ? ` · 통무지 경험 +${Q.expAll}` : ''} · 기한 ${Q.turns}개월 — ${Q.reserve ? `맡으면 다음 턴 예약 칸에 '의뢰(${Q.name})'이 저절로 들어가요${Q.rate ? ` (성공률 ${(STATS.find(x => x.key === Q.stat) || {}).name} ${Q.rate.plus < 0 ? '- ' + -Q.rate.plus : '+ ' + Q.rate.plus}%${Q.rate.perTroop ? ` + 병력 1,000명당 ${Math.round(Q.rate.perTroop * 10000) / 10}%` : ''}, ${Q.rate.min}~${Q.rate.max}%${Q.rate.perTroop ? ', 병력은 잃지 않아요' : ''})` : ' (항상 성공)'}` : Q.dest ? `${Q.dest}칸 안 목적지 성에 가면 성공` : Q.duel ? `${josa(Q.foeLabel || (Q.duel === 'debate' ? '문관' : '산적 대장'), '과와')} ${Q.duel === 'debate' ? '설전' : '결투'} (상대 ${Q.stat === 'int' ? '지력' : '무력'} ${Q.foe[0]}~${Q.foe[1]}), 이기면 성공` : Q.minFactions ? `정해진 세력의 성에서 약탈에 성공하면 성공, 그 세력 성에서 약탈에 실패하면 의뢰도 실패 (세력이 ${Q.minFactions}개 이상일 때만 나와요)` : Q.army ? `맡은 뒤 의뢰 창의 [출진]으로 예약해요. 그 턴에 잔당(병력 ${fmt(Q.army.troops[0])}~${fmt(Q.army.troops[1])})과 ${Q.army.rounds}합을 싸워, 전멸시키거나 ${fmt(Q.army.flee)}명 이하로 줄이면 성공 (출진 금·군량 없음)` : `지역 이름만 알려 줘요. 그 지역의 숨은 성에서 탐색하면 성공 (지역은 성 정보에 나와요)`}`)]), related: [] },
+        `<b>의뢰</b>: 즉시 실행의 [의뢰]에서 머무는 성의 의뢰 ${R.quest.cards}장 중 하나를 골라 맡아요 (맡기·포기는 턴을 쓰지 않아요).`,
+        `의뢰판은 분기(1·4·7·10월)마다 바뀌어요. 한 번에 하나만, 같은 의뢰는 한 번만 맡아요. 의뢰를 끝낸 턴엔 새로 못 맡아요.`,
+        `포기하면 명성 -${R.quest.dropFame}, 실패·기한 지남은 벌칙 없어요. 성공 조건에 <b>예약</b>이라 적힌 의뢰는 맡으면 다음 턴 예약 칸에 저절로 들어가요.`])
+        // 의뢰 종류 표 (2026-12-19 기획자: 난잡해서 표로 요약)
+        + (() => { const Ks = Object.values(R.quest.kinds), tot = Ks.reduce((n, Q) => n + Q.weight, 0), sn = k => (STATS.find(x => x.key === k) || {}).name || '-';
+          const how = Q => Q.reserve ? (Q.rate ? `예약 · 성공률 ${Q.rate.min}~${Q.rate.max}%` : '예약 · 항상 성공') : Q.dest ? `${Q.dest}칸 안 목적지 성 도착` : Q.duel ? `${Q.duel === 'debate' ? '설전' : '결투'} 승리 (상대 ${Q.foe[0]}~${Q.foe[1]})` : Q.army ? `[출진] 예약 · ${Q.army.rounds}합 안에 전멸 또는 ${fmt(Q.army.flee)}명 이하` : Q.minFactions ? '정해진 세력 성에서 약탈' : '지역 속 숨은 성에서 탐색';
+          return table(['의뢰', '능력', '금', '명성', '경험', '기한', '확률', '성공 조건'], Ks.map(Q => [`${Q.icon} ${Q.name}`, sn(Q.stat), Q.gold[0] === Q.gold[1] ? Q.gold[0] : `${Q.gold[0]}~${Q.gold[1]}`, `${Q.fame > 0 ? '+' : ''}${Q.fame}`, Q.exp ? `${sn(Q.stat || Q.expStat)} +${Q.exp}` : Q.expAll ? `통무지 +${Q.expAll}` : '-', `${Q.turns}개월`, `${Math.round(Q.weight / tot * 1000) / 10}%`, how(Q)])); })()
+        + ul([
+          ...Object.values(R.quest.kinds).filter(Q => Q.rate).map(Q => `${Q.name} 성공률 = ${(STATS.find(x => x.key === Q.stat) || {}).name} ${Q.rate.plus < 0 ? '- ' + -Q.rate.plus : '+ ' + Q.rate.plus}%${Q.rate.perTroop ? ` + 병력 1,000명당 ${Math.round(Q.rate.perTroop * 10000) / 10}% (병력은 잃지 않아요)` : ''}`),
+          '설전·결투는 카드 대결 1회 도전이에요. 지면 바로 실패해요.',
+          ...Object.values(R.quest.kinds).filter(Q => Q.army).map(Q => `${Q.name}: 잔당 병력 ${fmt(Q.army.troops[0])}~${fmt(Q.army.troops[1])}, 출진 금·군량 없음`),
+          '수색은 지역 이름만 알려 줘요 (지역은 성 정보에 나와요).']), related: [] },
       { id: 'army', title: '모병과 개인 군량', keys: ['모병', '개인 군량', '재야 군량'], body: ul([
         `<b>모병</b>: 금 ${R.myGoldCost.draft}, 세력 장수 징병의 ${pct(RAr.draftRate)}%만 모여요. 기본 병종만, 성 치안은 깎지 않아요.`,
         `재야 병사는 <b>개인 군량</b>을 먹어요 (최대 ${fmt(RAr.foodMax)}). 수확 달(${R.harvestMonths.join('·')}월)마다 ${RAr.foodBase} + 통솔 × ${RAr.foodPerLea}이 들어오고, 군량 구매도 개인 군량으로 들어와요.`,
