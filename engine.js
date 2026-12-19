@@ -2593,6 +2593,9 @@ function runQuest(g) { // 2026-12-17부터 의뢰는 [의뢰] 창(의뢰판)에�
 // 달력 분기(1·4·7·10월)마다 바뀐다 (2026-12-18 기획자). 한 턴 = 한 달
 const questMonthIdx = () => RULES.startMonth - 1 + S.turn;
 const questPeriod = () => Math.floor(questMonthIdx() / RULES.quest.period);
+// 2026-12-19 기획자 엑셀 2차 (마을 야경·군량 납품, 확률 w2): 시즌 10 다음 의뢰판(4월, period 9)부터. 다음 시즌부터는 처음부터
+const questV2 = (period = questPeriod()) => (S.season || 1) > 10 || ((S.season || 1) === 10 && period >= 9);
+const questW = (Q, period) => (questV2(period) && Q.w2) || Q.weight || 1;
 const questLeft = () => RULES.quest.period - (questMonthIdx() % RULES.quest.period); // 의뢰판이 바뀔 때까지 남은 턴
 const questFactions = () => playable().filter(f => !f.bandit && !(typeof BANDIT !== 'undefined' && f.id === BANDIT.id)); // 약탈 청부 대상이 될 수 있는 세력
 // 성 cid에서 이웃을 따라 n번 안에 닿는 성들 (자기 성 빼고, 수색 숨은 성)
@@ -2614,17 +2617,18 @@ function questBoard(cid, period = questPeriod()) {
   if (!S.questSeed || !cityById(cid)) return [];
   const R = RULES.quest, rr = questRerollOf(cid), rnd = questRng(S.questSeed, S.season || 1, cid, period, ...(rr ? [rr] : [])), pick = a => a[Math.floor(rnd() * a.length)];
   const facs = questFactions();
-  const kinds = Object.keys(R.kinds).filter(k => !R.kinds[k].minFactions || facs.length >= R.kinds[k].minFactions), list = []; // 약탈 청부: 세력 2개 이상일 때만
+  const kinds = Object.keys(R.kinds).filter(k => (!R.kinds[k].minFactions || facs.length >= R.kinds[k].minFactions) && (!R.kinds[k].v2 || questV2(period)) && (!R.kinds[k].food || roninArmyOn())), list = []; // v2·군량 납품 (2026-12-19) // 약탈 청부: 세력 2개 이상일 때만
   while (list.length < R.cards && kinds.length) {
-    let w = rnd() * kinds.reduce((a, k) => a + (R.kinds[k].weight || 1), 0), at = 0; // 종류마다 나올 확률 (weight, 2026-12-18 기획자)
-    for (; at < kinds.length - 1; at++) { w -= R.kinds[kinds[at]].weight || 1; if (w < 0) break; }
+    let w = rnd() * kinds.reduce((a, k) => a + questW(R.kinds[k], period), 0), at = 0; // 종류마다 나올 확률 (weight, 2026-12-18 기획자)
+    for (; at < kinds.length - 1; at++) { w -= questW(R.kinds[kinds[at]], period); if (w < 0) break; }
     const k = kinds.splice(at, 1)[0], Q = R.kinds[k], card = { i: list.length, k };
     if (Q.dest) { const near = roninReach(cid, Q.dest); if (!near.length) continue; card.to = pick(near).id; }
     if (Q.foe) { card.foe = Q.foe[0] + Math.floor(rnd() * (Q.foe[1] - Q.foe[0] + 1)); card.foeName = pick(Q.foes); }
     if (k === 'search') { const near = (Q.near ? questNear(cid, Q.near) : MAP.cities.filter(c => c.id !== cid)).filter(c => regionOf(c)); if (!near.length) continue; const c = pick(near); card.hide = c.id; card.region = searchRegionText(regionOf(c), Q); if (Q.whats) card.what = pick(Q.whats); } // 찾는 것 (2026-12-18) // 2026-12-18: 4칸 안, 그 성은 빼고
     if (k === 'raid') card.fac = pick(facs).id;
     if (Q.army) { const A = Q.army, ri = r => r[0] + Math.floor(rnd() * (r[1] - r[0] + 1)); card.army = { name: pick(A.names), unit: pick(A.units), troops: Math.round(ri(A.troops) / 100) * 100, lea: ri(A.lea), war: ri(A.war), int: ri(A.int) }; } // 잔당 토벌 (2026-12-19)
-    card.gold = Math.round((Q.gold[0] + rnd() * (Q.gold[1] - Q.gold[0])) / 10) * 10; // 의뢰판에 뜰 때 금을 하나로 정함, 일의 자리 반올림 (2026-12-18 기획자)
+    card.gold = Math.round((Q.gold[0] + rnd() * (Q.gold[1] - Q.gold[0])) / 10) * 10;
+    if (Q.food) { card.food = Math.round((Q.food[0] + rnd() * (Q.food[1] - Q.food[0])) / 50) * 50; card.gold = Math.floor(card.food / Q.foodPerGold); } // 군량 납품: 바칠 군량 (50 단위) → 금 // 의뢰판에 뜰 때 금을 하나로 정함, 일의 자리 반올림 (2026-12-18 기획자)
     list.push(card);
   }
   return list;
@@ -2635,19 +2639,20 @@ const questKey = (cid, i, period = questPeriod()) => `${cid}:${period}:${questRe
 // 상단 호위 성공률 (%)
 const questRate = (g, Q) => Q.rate ? Math.max(Q.rate.min, Math.min(Q.rate.max, Math.round(effStats(g)[Q.stat] + Q.rate.plus + (Q.rate.perTroop ? (g.troops || 0) * Q.rate.perTroop : 0)))) : 100; // perTroop: 대상단 호위 병력 보너스
 // 의뢰를 맡을 수 없는 이유 ('' = 됨)
-function questBlocked(g, cid, i, admin = false, k = null) { // admin: 관리자는 한 턴에 여러 의뢰 (2026-12-17 기획자, 시험용)
+function questBlocked(g, cid, i, admin = false, k = null, card = null) { // admin: 관리자는 한 턴에 여러 의뢰 (2026-12-17 기획자, 시험용)
   if (!isRonin(g)) return '재야만 맡을 수 있어요';
   if (g.quest) return g.quest.key === questKey(cid, i) ? '맡는 중' : '이미 맡은 의뢰가 있어요';
   if (g.questDoneTurn === S.turn && !admin) return '이번 턴엔 이미 의뢰를 끝냈어요';
   if ((g.questTaken || []).includes(questKey(cid, i))) return '이미 맡았던 의뢰예요';
   const Q = k && RULES.quest.kinds[k];
-  if (Q && Q.fame < 0 && (g.merit || 0) < -Q.fame) return `명성 ${-Q.fame} 미만`; // 호족 비호: 깎일 명성이 있어야 맡는다 (2026-12-19 기획자)
+  if (Q && Q.fame < 0 && (g.merit || 0) < -Q.fame) return `명성 ${-Q.fame} 미만`;
+  if (Q && Q.food && card && (g.food || 0) < card.food) return `군량 ${fmt(card.food)} 필요`; // 군량 납품 (2026-12-19) // 호족 비호: 깎일 명성이 있어야 맡는다 (2026-12-19 기획자)
   return '';
 }
 function questAccept(g, i, admin = false) {
   const cid = g.city, card = questBoard(cid).find(c => c.i === Number(i));
   if (!card) return '없는 의뢰예요.';
-  const why = questBlocked(g, cid, card.i, admin, card.k);
+  const why = questBlocked(g, cid, card.i, admin, card.k, card);
   if (why) return why + '.';
   const Q = RULES.quest.kinds[card.k], key = questKey(cid, card.i), per = `:${questPeriod()}:`;
   g.questTaken = [...(g.questTaken || []).filter(x => x.includes(per)), key]; // 지난 의뢰판 기록은 버린다
@@ -2659,6 +2664,7 @@ function questAccept(g, i, admin = false) {
   if (card.gold) g.quest.gold = card.gold;
   if (card.fac) g.quest.fac = card.fac;
   if (card.army) g.quest.army = { ...card.army };
+  if (Q.food) { g.food = (g.food || 0) - card.food; g.quest.food = card.food; questFinish(g, true, `군량 ${fmt(card.food)} 납품`, true); return ''; } // 군량 납품: 바로 성공 (즉시 의뢰라 이번 턴엔 새 의뢰 X)
   if (Q.reserve) { // 다음 턴 예약 칸에 '의뢰(이름)' (2026-12-18 기획자)
     const o = { cmd: 'questDo', type: card.k };
     g.queue[0] = o; // 첫 칸을 덮어씌운다 (2026-12-18 기획자: 밀지 않고 단순하게)
