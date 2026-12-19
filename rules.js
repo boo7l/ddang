@@ -91,7 +91,7 @@ const RULES = {
       persuade: { name: '설득', icon: '🗣', stat: 'int', gold: [350, 500] /* 2026-12-19 기획자 엑셀: 400~600 → 350~500 */ /* 2026-12-18 기획자 엑셀 3차 */, fame: 20 /* 2026-12-18 기획자 엑셀 2차 */, exp: 30, turns: 3, duel: 'debate', foe: [60, 80], foeLabel: '문관', foes: ['고집 센 향리', '깐깐한 호족 모사', '말 많은 서생', '늙은 현령'], weight: 6 /* 2026-12-19 기획자 엑셀: 10 → 8 → 6 */ },
       bandit: { name: '산적 제압', icon: '⚔', stat: 'war', gold: [350, 500] /* 2026-12-19 기획자 엑셀: 400~600 → 350~500 */ /* 2026-12-18 기획자 엑셀 3차 */, fame: 20, exp: 30, turns: 3, duel: 'martial', foe: [60, 80], foeLabel: '산적 대장', foes: ['산적 두목', '황건 잔당 두목', '흑산 산적 대장', '산채 두령'], weight: 6 /* 2026-12-19 기획자 엑셀: 10 → 8 → 6 */ },
       // 호족 비호 (2026-12-19 기획자 엑셀): 백성을 착취하는 호족의 불법 행위를 은폐한다. 항상 성공, 명성이 깎인다 (0 밑으로 안 감). 아이콘은 Claude
-      patron: { name: '호족 비호', icon: '🤫', desc: '백성을 착취하는 호족의 불법 행위를 은폐한다.', stat: 'int', gold: [400, 600], fame: -20, exp: 20, turns: 3, reserve: true, weight: 7 },
+      patron: { name: '호족 비호', icon: '🤫', desc: '백성을 착취하는 호족의 불법 행위를 은폐한다.', stat: 'int', gold: [400, 550] /* 2026-12-19 기획자 엑셀: 600 → 550 */, fame: -20, exp: 20, turns: 3, reserve: true, weight: 7 },
       // 무술의 신·화술의 신 (2026-12-19 기획자 엑셀): 능력치 90~100 은둔 고수와 카드 대결 1회. 상대 이름은 Claude 임시값
       martialGod: { name: '모든 무술의 신', icon: '🥋', stat: 'war', gold: [700, 1000], fame: 35, exp: 50, turns: 3, duel: 'martial', foe: [90, 100], foeLabel: '은둔 고수', foes: ['산속의 무명 검객', '은거한 노장', '떠돌이 창술 고수', '맨손의 은자'], weight: 2.5 /* 2026-12-19 기획자 엑셀: 3 → 2.5 */ },
       debateGod: { name: '모든 화술의 신', icon: '📜', stat: 'int', gold: [700, 1000], fame: 35, exp: 50, turns: 3, duel: 'debate', foe: [90, 100], foeLabel: '은둔 고수', foes: ['은거한 대학자', '산중의 노현자', '말로 천하를 돈 세객', '이름 없는 논객'], weight: 2.5 /* 2026-12-19 기획자 엑셀: 3 → 2.5 */ },
