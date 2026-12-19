@@ -24,7 +24,7 @@ PATCH_NOTES.unshift({
       '<b>관직</b> — 군주가 명성 높은 장수를 <b>무관·문관 관직</b>에 앉혀요. 관직마다 능력치·병력 같은 <b>실제 효과</b>가 있어요. <button class="link" data-help="faction.office">관직 →</button>',
       '<b>보좌관</b> — 군주는 관직에 앉은 장수 중에서 <b>군사 보좌관</b>(방침·동맹)과 <b>내정 보좌관</b>(보급·구휼)을 한 명씩 정해 일을 나눌 수 있어요.',
       '<b>구휼</b> — 치안이 떨어진 우리 성에 그 성 군량을 풀어 <b>치안을 되살려요</b>.',
-      '<b>천하통일</b> — 세력이 하나만 남고, 그 세력이 <b>지도 전체 성의 절반 이상</b>을 가지면 시즌이 끝나요. <button class="link" data-help="faction.unify">멸망과 천하통일 →</button>',
+      '<b>천하통일</b> — 세력이 하나만 남고, 그 세력이 <b>지도 전체 성의 80% 이상</b>을 가지면 시즌이 끝나요. <button class="link" data-help="faction.unify">멸망과 천하통일 →</button>',
     ] },
     { head: '⚠ 먼저 꼭 확인하세요 — 손에 익은 행동이 바뀌었어요', items: [
       '<b>세력을 고르지 않아요.</b> 처음엔 모두 재야예요. 들어갈 세력이 생기면 그 성에 가서 <b>[임관]</b>하거나, 직접 거병하세요. <button class="link" data-help="start.join">세력 고르기와 재야 →</button>',

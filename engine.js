@@ -222,7 +222,7 @@ function riseColorWhy(color) {
   const near = [...MAP.factions.filter(f => f.id !== BANDIT.id && citiesOfFaction(f.id).length).map(f => [f.name + ' 세력', f.color]), [BANDIT.name, BANDIT.color], ['공백지', E.emptyColor]].find(([, x]) => rgbGap(c, x) < E.colorGap);
   return near ? `${near[0]} 색과 너무 비슷해요. 다른 색을 골라 주세요.` : '';
 }
-const unifyNeed = () => Math.ceil(MAP.cities.length * RULES.empty.unifyRate); // 빈 땅 시작 통일에 필요한 성 수 (지도 전체의 절반, 올림)
+const unifyNeed = () => Math.ceil(MAP.cities.length * RULES.empty.unifyRate); // 빈 땅 시작 통일에 필요한 성 수 (지도 전체의 unifyRate(80%), 올림)
 // 거병 보호 중인 세력이 to 성으로 출진할 수 없는지. 빈 땅 시작 시즌엔 공백지·도적군 성은 된다 (2026-12-15 기획자)
 const riseBlocksAttack = (fid, to) => !!riseProtected(fid) && !(emptyMode() && to && (!to.faction || to.faction === BANDIT.id));
 const riseLocked = g => { const r = riseFounder(g) && riseRec(g.faction); return r && S.turn < r.lockUntil ? r.lockUntil - S.turn : 0; }; // 남은 잠금 턴
@@ -665,7 +665,7 @@ function advance() {
       const solos = (S.extraFactions || []).filter(x => soloRise(x.id)).map(x => x.id); // 정리할 세력을 먼저 정해 둔다 (하나를 흩는 사이 다른 세력에 장수가 들어가 1인이 아니게 되지 않도록)
       unifyHold = true;
       try { for (const fid of solos) soloDisband(fid, false); } finally { unifyHold = false; }
-      if (solos.length) checkUnify(soleFaction()); // 다 흩은 뒤 한 번: 남은 세력이 하나고 성 절반 이상이면 통일 (처리 순서와 상관없이)
+      if (solos.length) checkUnify(soleFaction()); // 다 흩은 뒤 한 번: 남은 세력이 하나고 성 unifyRate 이상이면 통일 (처리 순서와 상관없이)
     }
     questTick(); // 재야 의뢰 기한 (2026-12-17)
     if (!S.joinCapOff && !emptyMode() && playable().length <= (RULES.joinCap.offAt || 2)) S.joinCapOff = true; // 임관 제한이 한번 꺼지면 이번 시즌엔 다시 안 켜진다 (2026-12-13 기획자, 거병으로 세력이 늘어도)
