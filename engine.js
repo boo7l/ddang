@@ -2403,11 +2403,13 @@ function runLevy(g) {
   const city = cityById(g.city), cs = S.cities[g.city];
   // 이스터에그 (2026-10-31): 대한민국 시나리오의 안산에서는 갈취해도 치안이 줄지 않는다
   const ansan = MAP.scenario === '대한민국' && city.name === '안산';
-  const [lo, hi] = levyRange(g), got = earnGold(g, randInt(lo, hi)), drop = ansan ? 0 : Math.min(cs.peace, L.peace);
+  const [lo, hi] = levyRange(g), got = earnGold(g, randInt(lo, hi)), drop = ansan || !g.faction ? 0 : Math.min(cs.peace, L.peace); // 2026-12-19 기획자: 재야는 치안을 깎지 않는다
+  const cut = Math.min(g.merit || 0, L.merit || 0); // 2026-12-19 기획자: 명성 -5 (0 밑으로 안 감)
+  g.merit = (g.merit || 0) - cut;
   cs.peace -= drop;
   g.levyTurn = S.turn;
   gainStatExp(g, 'war', L.warExp || 0); // 2026-11-26 기획자: 갈취하면 무력 경험치 +20 (설명에는 따로 쓰지 않는다)
-  addLog(g, `${josa(city.name, '은는')} 이게 일상이야.. 백성에게서 금을 거두었다. 내 금 +${fmt(got)} · ${ansan ? '왜인지 치안이 줄지 않았다!' : `치안 -${drop} (${cs.peace})`}`);
+  addLog(g, `${josa(city.name, '은는')} 이게 일상이야.. 백성에게서 금을 거두었다. 내 금 +${fmt(got)}${cut ? ` · 명성 -${cut} (${fmt(g.merit)})` : ''}${!g.faction ? '' : ansan ? ' · 왜인지 치안이 줄지 않았다!' : ` · 치안 -${drop} (${cs.peace})`}`);
   return '';
 }
 
