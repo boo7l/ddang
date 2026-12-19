@@ -896,6 +896,7 @@ details.fold > summary:hover h2 { color: var(--title); }
   #commands .cmds[class*="cg-"] { grid-template-columns: repeat(4, 1fr); gap: 4px; }
   #commands .cmds[class*="cg-"] button { min-height: 0; padding: 8px 2px 10px; white-space: nowrap; }
   #commands .cmds[class*="cg-"] button small { display: none; }
+  #game #commands .cmds .lockCell { order: 99; grid-column: 1 / -1; justify-content: flex-end; } /* 4칸이라 수련 밑을 맞출 수 없어 맨 끝 줄 오른쪽 (2026-12-19) */
   #commands .cmds[class*="cg-"] button.cool { opacity: .45; } /* 쿨타임 칸: 흐리게 (누르면 지금처럼 안내가 나온다) */
   #commands .atCity { display: block; } /* (이때 ○○에 있을 예정)은 다음 줄에 */
   #queueBox h2 { display: flex; align-items: center; }
@@ -1574,3 +1575,5 @@ table.rank.ofTable th, table.rank.ofTable td, table.rank.ofTable .num { text-ali
 #cmdr h2 + .cmdrGrp, #cmdr h2 + p.dim + .cmdrGrp { margin-top: 2px; } /* 명단 상자가 없을 때 첫 묶음 이름을 제목에 붙임 */
 #commands .freeRiseBar { margin: 4px 0 6px; padding-bottom: 6px; border-bottom: 1px solid rgba(128,128,128,.35); } /* 자유 거병 남은 턴 (2026-12-19) */
 #commands .freeRiseBar.soon { color: #e05a4a; }
+/* 능력 고정 체크박스를 수련 바로 아래 칸에 (2026-12-19 기획자). 휴대폰(한 줄 4칸)은 격자 맨 끝 오른쪽 */
+#commands .cmds .lockCell { display: flex; align-items: flex-start; justify-content: center; padding-top: 2px; }
