@@ -284,7 +284,7 @@ function helpTopics() {
         `포기하면 명성 -${R.quest.dropFame}, 실패·기한 지남은 벌칙 없어요. 성공 조건에 <b>예약</b>이라 적힌 의뢰는 맡으면 다음 턴 예약 칸에 저절로 들어가요.`])
         // 의뢰 종류 표 (2026-12-19 기획자: 난잡해서 표로 요약)
         + (() => { const god = Q => Q.duel && Q.foe[0] >= 90, Ks = [...Object.values(R.quest.kinds).filter(Q => !god(Q)), ...Object.values(R.quest.kinds).filter(god)]; // 모든 무술·화술의 신은 맨 아래 (2026-12-19 기획자)
-          const how = Q => Q.reserve ? (Q.rate ? `예약 · 성공률 ${Q.rate.min}~${Q.rate.max}%` : '예약 · 항상 성공') : Q.dest ? `${Q.dest}칸 안 목적지 성 도착` : Q.duel ? `${Q.duel === 'debate' ? '설전' : '결투'} 승리 (상대 ${Q.foe[0]}~${Q.foe[1]})` : Q.army ? `[의뢰 수행] 예약 · ${Q.army.rounds}합 안에 전멸 또는 ${fmt(Q.army.flee)}명 이하` : Q.minFactions ? '정해진 세력 성에서 약탈' : '지역 속 숨은 성에서 탐색';
+          const how = Q => Q.reserve ? (Q.rate ? `예약 · 성공률 ${Q.rate.min}~${Q.rate.max}%` : '예약 · 항상 성공') : Q.dest ? `${Q.dest}칸 안 목적지 성 도착` : Q.duel ? `${Q.duel === 'debate' ? '설전' : '결투'} 승리 (상대 ${Q.foe[0]}~${Q.foe[1]})` : Q.army ? `예약 · ${Q.army.rounds}합 안에 전멸 또는 ${fmt(Q.army.flee)}명 이하` : Q.minFactions ? '정해진 세력 성에서 약탈' : '지역 속 숨은 성에서 탐색';
           return table(['의뢰', '금', '명성', '성공 조건'] /* 확률은 비공개, 능력·기한·경험은 의뢰판에 나와서 뺌 (2026-12-19 기획자) */, Ks.map(Q => [`${Q.icon} ${Q.name}`, Q.gold[0] === Q.gold[1] ? Q.gold[0] : `${Q.gold[0]}~${Q.gold[1]}`, `${Q.fame > 0 ? '+' : ''}${Q.fame}`, how(Q)])); })()
         + ul([
           ...Object.values(R.quest.kinds).filter(Q => Q.rate).map(Q => `${Q.name} 성공률 = ${(STATS.find(x => x.key === Q.stat) || {}).name} ${Q.rate.plus < 0 ? '- ' + -Q.rate.plus : '+ ' + Q.rate.plus}%${Q.rate.perTroop ? ` + 병력 1,000명당 ${Math.round(Q.rate.perTroop * 10000) / 10}% (병력은 잃지 않아요)` : ''}`),
