@@ -2497,7 +2497,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261219232843&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261220001109&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2569,7 +2569,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261219232843&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261220001109&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2587,7 +2587,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261219232843&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261220001109&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2597,7 +2597,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261219232843&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261220001109&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3738,20 +3738,21 @@ function memberDialog(id) {
   const seenRow = amCommander() && g !== me() && g.faction === me().faction ? `<tr><th>마지막 접속</th><td>${g.seenAt ? `${agoText(g.seenAt)}${fireable(g) ? ' 💤' : ''}` : '<span class="dim">기록 없음</span>'}</td></tr>` : '';
   const f = factionById(g.faction), t = GENERAL_TRAITS[g.trait], none = '<span class="dim">없음</span>';
   const tierNo = t ? { SSR: 0, SR: 1, R: 2, N: 3 }[t.tier] : 3; // 색은 특성 확률표(.oddsTier)와 같다
-  const eff = effStats(g);
+  const eff = g.stats ? effStats(g) : null;
   const gear = Object.keys(SHOP).filter(k => gearCount(g, k)).map(k => `${k} ${gearCount(g, k)}`).join(' · ');
   const siege = Object.keys(SIEGE).filter(k => g.siege && g.siege[k]).map(k => k + siegeDurText(g) + (g.siegeFix && !siegeDurOn() ? '(강화)' : '')).join(' · '); // 기술자 강화 (2026-11-15), 내구도 (시즌 9)
   const guarding = g.defense && g.troops > 0; // 장수 창과 같이 병력이 없으면 꺼짐
+  const priv = !g.stats, hid = '<span class="dim">비공개</span>'; // 서버가 정보를 안 보낸 장수 (다른 성 재야·남의 세력): 능력치 등은 비공개 (2026-12-19 기획자, 그 전엔 NaN)
   openModal(`<div class="mHead"><span id="mFace"></span><div><div class="mName">${esc(g.name)}${flagOf(g.id)}</div><div>${f ? `<span class="swatch" style="background:${f.color}"></span>${esc(f.name)}` : '<span class="dim">재야</span>'}</div></div></div>
     <table class="mTable">
       <tr><th>위치</th><td>${esc(cityById(g.city).name)}</td></tr>
-      <tr><th>특성</th><td>${t ? `<span class="oddsTier t${tierNo}">${esc(t.name)}</span> <span class="dim">(${t.tier})</span><span class="mDesc">${esc(t.desc)}</span>` : none}</td></tr>
-      <tr><th>능력치</th><td>${STATS.map(s => `${s.name} ${eff[s.key]}`).join(' · ')}</td></tr>
-      <tr><th>장비</th><td>${gear ? esc(gear) : none}</td></tr>
+      <tr><th>특성</th><td>${priv ? hid : t ? `<span class="oddsTier t${tierNo}">${esc(t.name)}</span> <span class="dim">(${t.tier})</span><span class="mDesc">${esc(t.desc)}</span>` : none}</td></tr>
+      <tr><th>능력치</th><td>${priv ? hid : STATS.map(s => `${s.name} ${eff[s.key]}`).join(' · ')}</td></tr>
+      <tr><th>장비</th><td>${priv ? hid : gear ? esc(gear) : none}</td></tr>
       ${treasuresOf(g).length ? `<tr><th>보물</th><td>${treasuresOf(g).map(n => `<span class="treasure">💎${esc(n)} <span class="dim">${trLabel(n)}</span></span>`).join(' ')}</td></tr>` : ''}<!-- 보물 (2026-11-07) -->
-      <tr><th>병력</th><td>${g.unitType ? `${g.unitType} ` : ''}${fmt(g.troops)}</td></tr>
-      <tr><th>병기</th><td>${siege ? esc(siege) : none}</td></tr>
-      <tr><th>수비</th><td class="${guarding ? 'mOn' : 'dim'}">${guarding ? '켜짐' : '꺼짐'}</td></tr>
+      <tr><th>병력</th><td>${priv ? hid : `${g.unitType ? `${g.unitType} ` : ''}${fmt(g.troops)}`}</td></tr>
+      <tr><th>병기</th><td>${priv ? hid : siege ? esc(siege) : none}</td></tr>
+      ${g.faction ? `<tr><th>수비</th><td class="${guarding ? 'mOn' : 'dim'}">${guarding ? '켜짐' : '꺼짐'}</td></tr>` : ''}<!-- 재야는 수비 없음 (2026-12-19) -->
       <tr><th>명성</th><td>${fmt(g.merit)}${rankTag(g)}</td></tr>
       <tr><th>훈장</th><td>${(S.medals && S.medals[id]) || 0}개</td></tr>
       ${allyOrders(g) ? `<tr><th>예약</th><td>${allyOrders(g)}</td></tr>` : ''}
@@ -3786,7 +3787,7 @@ function renderGeneral() {
         <tr><th>위치</th><td>${esc(city.name)}</td></tr>
         ${isRonin(p) && roninArmyOn() ? `<tr><th>군량</th><td>${fmt(p.food || 0)} <span class="dim">/ ${fmt(RULES.roninArmy.foodMax)} (개인)</span></td></tr>` : `<tr><th>군량</th><td>${S.cities[p.city].food === undefined ? '?' : fmt(S.cities[p.city].food)} <span class="dim">/ ${fmt(foodMax(city.grade))}</span></td></tr>`}<!-- 재야 개인 군량 (2026-11-24) -->
         <tr><th>병력</th><td>${p.unitType ? `${p.unitType} ` : ''}${fmt(p.troops)} <span class="dim">/ ${fmt(troopsMax(p))}</span></td></tr>
-        <tr><th>방어</th><td><button id="gDefense" class="mini${p.defense && p.troops > 0 ? ' on' : ''}"${p.troops > 0 ? '' : ' disabled title="병력이 없으면 켤 수 없어요"'}>${p.defense && p.troops > 0 ? '켜짐' : '꺼짐'}</button></td></tr>
+        ${p.faction ? `<tr><th>방어</th><td><button id="gDefense" class="mini${p.defense && p.troops > 0 ? ' on' : ''}"${p.troops > 0 ? '' : ' disabled title="병력이 없으면 켤 수 없어요"'}>${p.defense && p.troops > 0 ? '켜짐' : '꺼짐'}</button></td></tr>` : ''} <!-- 재야는 방어 없음 (2026-12-19 기획자) -->
         ${RULES.features.siege ? '' : '<!--'}<tr><th>병기</th><td>${Object.keys(SIEGE).filter(t => p.siege && p.siege[t]).map(t => t + siegeDurText(p) + (p.siegeFix && !siegeDurOn() ? '(강화)' : '')).join(' · ') || '<span class="dim">없음</span>'}${siegeModeOn() && Object.values(p.siege || {}).some(Boolean) ? ` <span class="dim">· ${siegeModeLabel(p)}</span> <button id="gSiegeMode" class="mini">설정</button>` : ''}</td></tr>${RULES.features.siege ? '' : '-->'}
         ${RULES.features.shop ? '' : '<!--'}<tr><th>장비</th><td>${Object.keys(SHOP).filter(t => gearCount(p, t)).map(t => `<span class="gear">${t} ${gearCount(p, t)}</span>`).join('') || '<span class="dim">없음</span>'} <button id="gShop" class="mini">상점</button></td></tr>${RULES.features.shop ? '' : '-->'}
         ${treasuresOf(p).length ? `<tr><th>보물</th><td>${treasuresOf(p).map(n => `<span class="treasure">💎${esc(n)} <span class="dim">${trLabel(n)}</span></span> <button class="mini gSell" data-sell="${esc(n)}">팔기</button>`).join(' ')}</td></tr>` : ''}<!-- 보물 (2026-11-07) -->
@@ -3810,7 +3811,7 @@ function renderGeneral() {
   if ($('#gPouch')) $('#gPouch').onclick = () => pouchDialog();
   if ($('#gTreasureFound')) $('#gTreasureFound').onclick = () => treasureFoundDialog();
   $('#gTraits').ontoggle = e => { traitsOpen = e.target.open; try { localStorage.setItem(TRAITS_KEY, traitsOpen ? '1' : '0'); } catch (err) { /* 저장 못 해도 이번엔 그대로 */ } };
-  $('#gDefense').onclick = onDefense;
+  if ($('#gDefense')) $('#gDefense').onclick = onDefense;
   if ($('#gSiegeMode')) $('#gSiegeMode').onclick = siegeModeDialog; // 병기 사용 모드 (2026-11-29)
   if ($('#gShop')) $('#gShop').onclick = () => shopDialog();
   $('#general').querySelectorAll('[data-sell]').forEach(b => { b.onclick = async () => { // 보물 팔기 (2026-11-08)
