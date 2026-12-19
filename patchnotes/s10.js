@@ -1,10 +1,9 @@
-// 시즌 10 패치노트 (2026-12-19 사이트에 올림, 관리자만 보임: hidden — 공개할 때 hidden 줄을 지우고 date 정하기). (초안 docs/patchnote_s10_draft.js에서 옮김, 이제 이 파일을 고친다)
+// 시즌 10 패치노트 (2026-12-19 사이트에 올림, 같은 날 공개). (초안 docs/patchnote_s10_draft.js에서 옮김, 이제 이 파일을 고친다)
 // 소소한 수치는 빼고, 굵직한 변화만. 가장 큰 포인트 = 군주제 (기획자 2026-12-18).
 // 링크: <button class="link" data-help="분류.항목">…</button> → 새 도움말 그 항목으로 (game.js noteDialog)
 PATCH_NOTES.unshift({
   title: '시즌 10 대규모 개편 안내',
-  hidden: true, // 2026-12-19 기획자: 일단 관리자만 (game.js shownNotes)
-  date: '12월 19일', // 임시: 시즌 10 열리는 날 (nextOpen 2026-12-19 19:00)
+  date: '12월 19일',
   introAt: 1,
   intro: '<p>시즌 10은 <b>정해진 세력이 하나도 없는</b> 시즌이에요. 모두가 재야로 시작해, 누군가는 깃발을 올려 <b>군주</b>가 되고, 누군가는 마음에 드는 군주를 찾아가요.</p>'
     + '<p><b>달라진 시작 방법</b>과 <b>군주로 세력을 이끄는 법</b>을 중심으로 소개해요. 정확한 수치는 <button class="link" data-help="">📖 도움말</button>에 있어요.</p>',
