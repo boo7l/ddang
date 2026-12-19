@@ -2639,6 +2639,8 @@ function questBlocked(g, cid, i, admin = false, k = null) { // admin: 관리자�
   if (g.quest) return g.quest.key === questKey(cid, i) ? '맡는 중' : '이미 맡은 의뢰가 있어요';
   if (g.questDoneTurn === S.turn && !admin) return '이번 턴엔 이미 의뢰를 끝냈어요';
   if ((g.questTaken || []).includes(questKey(cid, i))) return '이미 맡았던 의뢰예요';
+  const Q = k && RULES.quest.kinds[k];
+  if (Q && Q.fame < 0 && (g.merit || 0) < -Q.fame) return `명성 ${-Q.fame} 미만`; // 호족 비호: 깎일 명성이 있어야 맡는다 (2026-12-19 기획자)
   return '';
 }
 function questAccept(g, i, admin = false) {
