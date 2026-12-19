@@ -925,7 +925,7 @@ const RONIN_EXPLORE = [
   { key: 'sage', get weight() { return seasonNow() >= 9 ? 20 : 18; }, min: 40, max: 60 },
   { key: 'help', get weight() { return seasonNow() >= 9 ? 15 /* 2026-11-29 20 → 15 */ : 19; }, get min() { return seasonNow() >= 9 ? 10 : 5; } /* 2026-11-29 기획자: 시즌 9 명성 10~25 */, get max() { return seasonNow() >= 9 ? 40 : 25; } /* 2026-12-10 기획자: 시즌 9 명성 10~40 */ }, // 명성 5~25 (2026-11-19 기획자, 10~30에서). 2026-11-19 기획자: 18 → 19 (주머니에서 옮김)
   { key: 'item', weight: 10 },
-  { key: 'bandit', get weight() { return seasonNow() >= 9 ? 10 : 8; }, goldMinRate: 0.10, goldMaxRate: 0.15 },
+  { key: 'bandit', get weight() { return seasonNow() >= 9 ? 10 : 8; }, minRate: 0.05, maxRate: 0.10, warExp: 20, goldMinRate: 0.10, goldMaxRate: 0.15 }, // 2026-12-19 버그: 병사 있는 재야가 도적을 만나면 피해 비율이 없어 NaN → 병력 0. 세력 장수와 같은 5~10%·무력 경험 20 (Claude 임시값)
   { key: 'pouch', weight: 6 }, // 2026-11-19 기획자: 7 → 6 (SSR이 너무 많음)
   { key: 'treasure', get weight() { return seasonNow() >= 9 ? 4 : 3; } },
   { key: 'troops', get weight() { return seasonNow() >= 9 ? 10 /* 2026-11-29 5 → 10 */ : 0; }, get min() { return seasonNow() >= 9 ? 1000 : 1500; } /* 2026-12-10 기획자: 1,000~3,000 */, max: 3000, ronin: true }, // 재야 의병 합류 (시즌 9, 재야 모병이 생겨서): 1티어로, 넘치면 돌려보냄 (수비대 없음)
