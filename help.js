@@ -112,7 +112,7 @@ function helpTopics() {
         ['치안', sn(DOMESTIC.peace.stat), '수입·징병 회복, 도적 예방', '첩자 색출 기회']])
         + ul([`금 없이 1턴을 써요. 명성 +${R.merit.domestic} (최대치에서 하면 +${R.fullDev.merit}).`, `농업·상업·방어가 그 성의 처음 값보다 낮으면 효과가 ×${R.recoverBuff.mult}예요 (성 정보에 하늘색).`]), related: ['city.event', 'city.peace'] },
       { id: 'event', title: '탐색 이벤트', keys: ['탐색', '탐색 이벤트', '확률표', '의병', '잔치'], body: `<p>세력 장수가 내정을 하면 ${pct(R.s9cmd.domExplore)}% 확률로 <b>탐색 이벤트</b>가 함께 일어나요. 금·군량·의병·장비·마을 잔치·밀서 입수·특성 주머니·기술자·보물·현인의 가르침(경험치)을 얻거나, 가끔 도적을 만나요. ${tbl('explore-normal', '확률표')}</p>
-        <p>재야는 <b>탐색</b> 명령으로 따로 찾아요. ${link('ronin.quest', '재야 탐색')}</p>`, related: [] },
+        <p>재야는 <b>탐색</b> 명령으로 따로 찾아요. ${link('ronin.explore', '재야 탐색')}</p>`, related: [] },
       { id: 'peace', title: '치안', keys: ['치안', '첩자 색출', '징병 불가'], body: ul([
         `치안 ${R.peaceOk} 아래: 금 수입·수확 -${pct(1 - peaceIncome(R.peaceLow))}%, 징병 -${pct(1 - peaceDraft(R.peaceLow))}%.`,
         `치안 ${R.peaceLow} 아래: 금 수입·수확 -${pct(1 - peaceIncome(0))}%, <b>징병할 수 없어요</b>.`,
@@ -277,9 +277,14 @@ function helpTopics() {
     { id: 'ronin', icon: '🏴', title: '재야 생활', blurb: R.raid.off ? '의뢰·모병·거병' : '의뢰·모병·약탈·거병', subs: [
       { id: 'basic', title: '재야의 기본', keys: ['재야', '재야 채팅'], body: `<p>재야는 세력에 들지 않고 혼자 살아가는 <b>독립된 플레이</b>예요. ${EM ? '공백지를 골라 재야로 시작할 수 있고, ' : ''}하야·해고·멸망하면 그 성에 재야로 남아요.</p>`
         + ul([`누구 땅이든 ${RN.moveRange}칸까지 이동해요.`, `<b>정기 금 수입이 없어요.</b> ${R.raid.off ? '의뢰·탐색' : '의뢰·탐색·약탈'}${seasonNow() >= R.chore.from ? '·소일' : ''}으로 직접 벌어요.`, '재야끼리는 <b>재야 채팅</b>을 써요.', `재야 명령은 따로 있어요: 이동·탐색·${seasonNow() >= R.chore.from ? '소일·' : ''}수련·의뢰·모병·군량 구매·${R.raid.off ? '' : '약탈·'}거병·임관.`]), related: ['ronin.join'] },
-      { id: 'quest', title: seasonNow() >= R.chore.from ? '탐색·소일·의뢰' : '탐색과 의뢰', keys: ['재야 탐색', '의뢰', '소일', '현인', '주민 돕기'], body: ul([
-        ...(seasonNow() >= R.chore.from ? [`<b>소일</b>: 예약 명령. 항상 성공하고 금 ${R.chore.gold[0]}~${R.chore.gold[1]}·명성 ${R.chore.fame}, 통솔·무력·지력 중 무작위 하나 경험 +${R.chore.exp}를 얻어요. 의뢰와 따로라 몇 번이든 예약할 수 있어요.`] : []), // 소일 (2026-12-19)
-        `<b>탐색</b>: 금 ${R.myGoldCost.explore}. 금·현인(경험치)·주민 돕기(명성)·의병·장비·특성 주머니·보물을 찾거나 도적을 만나요. ${tbl('explore-ronin', '재야 확률표')}`,
+      // 2026-12-19 기획자: 탐색·소일·의뢰를 항목 셋으로 나눔
+      { id: 'explore', title: '재야 탐색', keys: ['재야 탐색', '현인', '주민 돕기'], body: ul([
+        `금 ${R.myGoldCost.explore}. 금·현인(경험치)·주민 돕기(명성)·의병·장비·특성 주머니·보물을 찾거나 도적을 만나요. ${tbl('explore-ronin', '재야 확률표')}`]), related: ['ronin.quest'] },
+      ...(seasonNow() >= R.chore.from ? [{ id: 'chore', title: '소일', keys: ['소일'], body: ul([
+        '예약 명령이에요. 누르면 바로 예약되고 <b>항상 성공</b>해요.',
+        `금 ${R.chore.gold[0]}~${R.chore.gold[1]} · 명성 ${R.chore.fame} · 통솔·무력·지력 중 무작위 하나 경험 +${R.chore.exp}`,
+        '의뢰로 치지 않아서 의뢰와 상관없이 몇 번이든 예약할 수 있어요 (빈 칸 모두 채우기도 돼요).']), related: ['ronin.quest'] }] : []),
+      { id: 'quest', title: '의뢰', keys: ['의뢰', '의뢰판'], body: ul([
         `<b>의뢰</b>: 즉시 실행의 [의뢰]에서 머무는 성의 의뢰 ${R.quest.cards}장 중 하나를 골라 맡아요 (맡기·포기는 턴을 쓰지 않아요).`,
         `의뢰판은 분기(1·4·7·10월)마다 바뀌어요. 한 번에 하나만, 같은 의뢰는 한 번만 맡아요. 대결 의뢰를 끝낸 턴엔 새로 못 맡아요 (예약 칸에서 끝난 의뢰는 그 턴에 바로 새로 맡을 수 있어요).`,
         `포기하면 명성 -${R.quest.dropFame}이고, 실패하거나 기한이 지나도 벌칙은 없어요. 성공 조건에 <b>예약</b>이라 적힌 의뢰는 맡으면 다음 턴 예약 칸에 저절로 들어가요.`])
