@@ -2681,13 +2681,14 @@ function questFinish(g, ok, why = '') {
   questClear(g);
   g.questDoneTurn = S.turn;
   if (!ok) { const t = `📜 「${Q.name}」 의뢰 실패${why ? ': ' + why : ''}`; addLog(g, t); addRecord(g, 'q_fail'); return t; }
-  const gold = earnGold(g, q.gold || randInt(Q.gold[0], Q.gold[1])) /* q.gold: 의뢰판에서 정한 금 (2026-12-18) */, fame = addMerit(g, Q.fame, true);
+  const gold = earnGold(g, q.gold || randInt(Q.gold[0], Q.gold[1])) /* q.gold: 의뢰판에서 정한 금 (2026-12-18) */, fame = Q.fame < 0 ? -Math.min(g.merit || 0, -Q.fame) : addMerit(g, Q.fame, true); // 호족 비호: 명성이 깎인다 (0 밑으로 안 감, 2026-12-19)
+  if (fame < 0) g.merit += fame;
   let exp = 0;
   const xs = Q.stat || Q.expStat; // expStat: 능력치 표시 없는 의뢰의 경험 능력치 (짐 나르기 무력, 2026-12-18)
   if (Q.exp && xs) { exp = Q.exp; addStatExp(g, xs, exp); }
   if (Q.expAll) for (const st of STATS) addStatExp(g, st.key, Q.expAll); // 수색: 통무지 모두 (2026-12-18)
   addRecord(g, 'q_ok');
-  const t = `📜 「${Q.name}」 의뢰 성공! 금 +${fmt(gold)}${fame ? ` · 명성 +${fame}` : ''}${exp ? ` · ${statLabel(xs)} 경험 +${exp}` : ''}${Q.expAll ? ` · 통무지 경험 +${Q.expAll}` : ''}${why ? ` (${why})` : ''}`;
+  const t = `📜 「${Q.name}」 의뢰 성공! 금 +${fmt(gold)}${fame ? ` · 명성 ${fame > 0 ? '+' : ''}${fame}` : ''}${exp ? ` · ${statLabel(xs)} 경험 +${exp}` : ''}${Q.expAll ? ` · 통무지 경험 +${Q.expAll}` : ''}${why ? ` (${why})` : ''}`;
   addLog(g, t);
   return t;
 }
