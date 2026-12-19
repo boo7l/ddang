@@ -2669,7 +2669,7 @@ function questGoalText(q) {
   if (q.foe) return `${q.foeName}(${Q.stat === 'int' ? '지력' : '무력'} ${q.foe})과 ${Q.duel === 'debate' ? '설전' : '결투'}`;
   if (q.region) return `${q.region} 어딘가의 성에서 탐색`;
   if (q.fac) return `${(factionById(q.fac) || {}).name || '?'} 세력의 성에서 약탈 성공`;
-  if (q.army) return `${q.army.name}(${q.army.unit} ${fmt(q.army.troops)}) 토벌 — 의뢰 창에서 [출진]`;
+  if (q.army) return `${q.army.name}(${q.army.unit} ${fmt(q.army.troops)}) 토벌 — 의뢰 창에서 [의뢰 수행]`;
   if (Q.reserve) return '다음 턴 예약 명령으로 수행';
   return '';
 }
@@ -2714,7 +2714,7 @@ function runQuestDo(g, o) {
 function questFight(g, q, Q) {
   const A = q.army, F = Q.army;
   if (!A) return '잔당 정보가 없음';
-  if (g.troops <= 0) { addLog(g, `🏴 병력이 없어 ${josa(A.name, '을를')} 치러 나서지 못했다. (병력을 모은 뒤 의뢰 창에서 다시 [출진])`); return ''; }
+  if (g.troops <= 0) { addLog(g, `🏴 병력이 없어 ${josa(A.name, '을를')} 치러 나서지 못했다. (병력을 모은 뒤 의뢰 창에서 다시 [의뢰 수행])`); return ''; }
   const cs = S.cities[g.city], att = unitOf(g), d = { name: A.name, troops: A.troops, stats: { lea: A.lea, war: A.war, int: A.int }, type: A.unit, faction: null };
   const a0 = g.troops, r0 = A.troops;
   const lines = [`🏴 잔당 토벌: ${g.name}(${g.unitType} ${fmt(g.troops)}) 부대가 ${A.name}(${A.unit} ${fmt(A.troops)})을 쳤다!`];
