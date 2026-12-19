@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>무술대회</title>
-<link rel="stylesheet" href="style.css?v=20261219093115">
+<link rel="stylesheet" href="style.css?v=20261219093155">
 <!-- 무술대회 대결 화면 (웹, 2026-11-14). 게임 화면(game.js tourOpenDuel)이 iframe으로 띄운다: duel.html#web&id=경기id
      lab/martial.html(연구용)에서 만들었다. 규칙은 duel_rules.js, 판정·손패는 서버(duel_core.js)가 한다.
      서버와는 부모 창(게임)의 로그인을 그대로 쓴다: parent.api('duelView'|'duelAct'), parent.sb(실시간 알림 'duel-경기id') -->
@@ -280,7 +280,7 @@
   </div>
 </div>
 
-<script src="duel_rules.js?v=20261219093115"></script>
+<script src="duel_rules.js?v=20261219093155"></script>
 <script>
 // ↓ game.js와 같은 글자 손질 (2026-11-15 기획자: 경기장·규칙 창에도 물결 내리기 적용). game.js 쪽을 바꾸면 여기도
 // 가운데 점 붙이기·물결 내리기 (2026-11-03, 삼국지3글꼴): 이 글꼴은 '·' 자체가 넓어서 양옆 띄어쓰기를 화면에서 뺀다 ("통솔 87 · 무력" → "통솔 87·무력").
@@ -917,7 +917,7 @@ async function webApply(p) {
   $('cv').parentNode.classList.toggle('waiting', p.phase === 'lobby'); // 시작 전에만 어둡게
   if (p.phase === 'lobby') {
     bgmMode('wait'); // 경기 시작 대기 곡
-    over = true; $('bShuffle').disabled = $('bSubmit').disabled = true; // 시작 전엔 단추를 끈다 $('resBox').innerHTML = '';
+    over = true; $('bShuffle').disabled = $('bGuard').disabled = $('bSubmit').disabled = true; // 시작 전엔 단추를 끈다 $('resBox').innerHTML = '';
     const left = Math.max(0, p.startAt - wNow());
     $('reveal').innerHTML = `<span class="vs">${left > 0 ? `${fmtLeft(left)} 뒤 시작` : '곧 시작'}${SPECT() ? '' : ' · 이 화면을 열어 두면 직접 참가해요'}</span>`;
     $('round').textContent = '대기';
@@ -995,7 +995,7 @@ function showIntro(p) {
 const fmtLeft = ms => { const s = Math.ceil(ms / 1000); return s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`; };
 function webInit() {
   document.body.classList.add('live');
-  $('log').innerHTML = '<div class="dim">불러오는 중…</div>'; $('bShuffle').disabled = $('bSubmit').disabled = true;
+  $('log').innerHTML = '<div class="dim">불러오는 중…</div>'; $('bShuffle').disabled = $('bGuard').disabled = $('bSubmit').disabled = true;
   F = [newFighter(100), newFighter(100)];
   try { WS.ch = BR.sb.channel('duel-' + WEB.id).on('broadcast', { event: 'msg' }, ({ payload }) => { if (WS.seatKnown && SPECT()) webGot({ pub: payload, serverNow: payload.now }); else webFetch(); }).subscribe(); } catch (e) { /* 알림 없이 묻기만 */ }
   webFetch();
@@ -1016,7 +1016,7 @@ if (location.hash.startsWith('#demo')) setTimeout(() => $('start').click(), 300)
 if (PRACTICE) { // 바로 시작하지 않고 [대결 시작]을 눌러야 시작 (2026-11-15 기획자). 기다리는 동안은 대기 곡 + 어두운 경기장
   $('myWar').value = $('opWar').value = 100;
   F = [newFighter(100), newFighter(100)]; F[0].hand = []; F[1].hand = []; // 시작 전엔 손패 없이 체력만
-  bgmMode('wait'); $('cv').parentNode.classList.add('waiting'); $('bShuffle').disabled = $('bSubmit').disabled = true;
+  bgmMode('wait'); $('cv').parentNode.classList.add('waiting'); $('bShuffle').disabled = $('bGuard').disabled = $('bSubmit').disabled = true;
   $('round').textContent = '대기';
   $('resBox').innerHTML = '<div class="resCard"><div class="big">' + (DEBATE ? '🗣 연습 설전' : '🥋 연습 경기') + '</div><button id="pStart" class="main">대결 시작</button></div>';
   $('pStart').onclick = () => { $('cv').parentNode.classList.remove('waiting'); bgmMode('main'); $('start').click(); };
