@@ -2658,9 +2658,10 @@ function questBlocked(g, cid, i, admin = false, k = null, card = null) { // admi
   if (Q && Q.food && card && (g.food || 0) < card.food) return `군량 ${fmt(card.food)} 필요`; // 군량 납품 (2026-12-19) // 호족 비호: 깎일 명성이 있어야 맡는다 (2026-12-19 기획자)
   return '';
 }
-function questAccept(g, i, admin = false) {
+function questAccept(g, i, admin = false, seen = null) { // key: 화면이 그린 의뢰판의 키. 창을 연 채 의뢰판이 바뀌면 같은 칸의 새 의뢰가 수락되던 문제 (2026-12-20 제보)
   const gen = !isRonin(g), cid = g.city, card = questBoard(cid, questPeriod(), gen).find(c => c.i === Number(i));
   if (!card) return '없는 의뢰예요.';
+  if (seen !== questKey(cid, card.i, questPeriod(), gen)) return '의뢰판이 바뀌었어요. 다시 열어 주세요.';
   const why = questBlocked(g, cid, card.i, admin, card.k, card);
   if (why) return why + '.';
   const Q = questKind(card.k, gen), key = questKey(cid, card.i, questPeriod(), gen), per = `:${questPeriod()}:`;
