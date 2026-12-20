@@ -352,6 +352,7 @@ button.pick.on .grade, button.pick:hover .grade { color: #8a1e0a; text-shadow: n
 #modalBox p { margin: 6px 0; }
 #boardCover { position: fixed; z-index: 51; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .6); color: var(--text); font-size: 16px; } /* 게시판 다시 불러오는 동안 창을 덮는다 (2026-11-03) */
 .opts { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; }
+.opts .optGroup { margin: 8px 0 0; padding: 0 2px 2px; border-bottom: 1px dotted var(--gold-dark); } .opts .optGroup:first-child { margin-top: 0; } /* 재야 이동: 거리별 묶음 제목 (2026-12-20) */
 .exTable th { width: 128px; white-space: nowrap; } /* 증축 확인 창: 항목 이름이 줄바꿈되지 않게 (2026-11-08) */
 #modalBox .bad { color: var(--bad); } /* 창 안의 경고 글씨 (증축 조건 모자람·금 부족, 2026-11-08) */
 #modalBox .exHead { margin: 20px 0 6px; padding-bottom: 3px; color: var(--title); font-size: 16px; border-bottom: 1px dotted var(--gold-dark); } /* 증축 확인 창 구역 제목 (2026-11-08) */
