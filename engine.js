@@ -2555,7 +2555,7 @@ function runSupply(g, o) {
 }
 
 // ----- 구휼 (2026-12-18 기획자, 시즌 10부터, RULES.relief): 군주(대도독)만. 어디에 있든 우리 성 하나(치안 50 이하)의 그 성 군량을 풀어 치안을 올린다 -----
-// 군량 50당 치안 +1, 100까지 필요한 만큼만 쓴다. 명성 = 쓴 군량 1,000당 8, 경험치 없음. 세력별 쿨타임 (성공할 때만). 조건이 안 맞으면 실패 (군량·쿨타임 그대로)
+// 군량 80당 치안 +1 (2026-12-20, 50에서), 100까지 필요한 만큼만 쓴다. 명성 = 쓴 군량 1,000당 8, 경험치 없음. 세력별 쿨타임 (성공할 때만). 조건이 안 맞으면 실패 (군량·쿨타임 그대로)
 const reliefLeft = fid => { const at = (S.reliefAt || {})[fid]; return at == null ? 0 : Math.max(0, at + RULES.relief.cooldown - S.turn); }; // 남은 쿨타임 턴
 const reliefOn = () => seasonNow() >= RULES.relief.fromSeason && commanderOn();
 function runRelief(g, o) {
@@ -2579,7 +2579,7 @@ function runRelief(g, o) {
   (S.reliefAt = S.reliefAt || {})[g.faction] = S.turn;
   const m = addMerit(g, Math.floor(use * R.meritPer1000 / 1000));
   addLog(g, `🍚 구휼: ${c.name} 군량 ${fmt(use)}${use < want ? ' (치안 100까지 필요한 만큼만)' : ''}을 풀어 치안 ${p0} → ${cs.peace} · 남은 군량 ${fmt(cs.food)} · 명성 +${m} · 다음 구휼은 ${R.cooldown}턴 뒤`);
-  if (typeof factionNotice === 'function') factionNotice(g.faction, `🍚 ${josa(g.name, '이가')} ${c.name}에 군량 ${fmt(use)}을 풀어 구휼했다. (치안 ${p0} → ${cs.peace})`);
+  for (const x of membersOf(g.faction)) if (x !== g) addLog(x, `🍚 ${josa(g.name, '이가')} ${c.name}에 군량 ${fmt(use)}을 풀어 구휼했다. (치안 ${p0} → ${cs.peace})`); // 2026-12-20 기획자: 세력 채팅 → 기록 창
   return '';
 }
 
