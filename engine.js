@@ -57,7 +57,7 @@ const catchUpMul = g => {
 const traitExp = (g, key, amount) => { const t = traitOf(g.faction), m = gTrait(g).exp || {}, tr = treasuresOf(g).reduce((a, n) => a + (TREASURES[n].exp || 0), 0); return Math.round(amount * (1 + (t.exp || 0) + (key === 'int' ? t.expInt || 0 : 0) + (m[key] || 0) + tr) * catchUpMul(g)); }; // 개인 특성 차돌애호가 · 보물 옥새 경험치 (2026-11-14)
 // 이동 거리: 보통 2칸, 개인 특성 뼈에게 닿기를은 4칸 (군량 수송은 그대로 2칸)
 const moveRangeOf = g => Math.max(1, (gTrait(g).moveRange || RULES.moveRange) + (traitOf(g.faction).move || 0) + trMove(g)); // 보물 적토마 +1 (2026-11-26)
-const roninMoveOf = g => RULES.ronin.moveRange + trMove(g); // 재야 이동 칸 수 (적토마 +1, 2026-11-26) // 세력 특성 이동 거리 (2026-11-06)
+const roninMoveOf = g => Math.max(RULES.ronin.moveRange, gTrait(g).moveRange || 0) + trMove(g); // 뼈에게 닿기를: 재야도 4칸 (2026-12-20 기획자, 누누아 제보) // 재야 이동 칸 수 (적토마 +1, 2026-11-26) // 세력 특성 이동 거리 (2026-11-06)
 // 시각은 언제나 한국 시간으로 적는다 (서버는 다른 나라 시간일 수 있다)
 const kst = t => new Date(t + 9 * HOUR);
 const fmtTime = t => { const d = kst(t); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
@@ -2710,7 +2710,7 @@ function questFinish(g, ok, why = '', instant = false) {
   questClear(g);
   if (instant) g.questDoneTurn = S.turn; // 2026-12-19 기획자: '끝낸 턴엔 새 의뢰 X'는 즉시 대결 의뢰만. 예약 칸에서 끝난 의뢰는 그 턴에 바로 새 의뢰를 맡을 수 있다 (그 전엔 예약형이 2턴에 하나였음)
   if (!ok) { const t = `📜 「${Q.name}」 의뢰 실패${why ? ': ' + why : ''}`; addLog(g, t); addRecord(g, 'q_fail'); return t; }
-  const gold = earnGold(g, q.gold || randInt(Q.gold[0], Q.gold[1])) /* q.gold: 의뢰판에서 정한 금 (2026-12-18) */, fame = Q.fame < 0 ? -Math.min(g.merit || 0, -Q.fame) : addMerit(g, Q.fame, true); // 호족 비호: 명성이 깎인다 (0 밑으로 안 감, 2026-12-19)
+  const gold = earnGold(g, Math.floor((q.gold || randInt(Q.gold[0], Q.gold[1])) * (isRonin(g) ? 1 + (gTrait(g).gold || 0) : 1))) /* 부호: 재야는 의뢰 금 +10% (2026-12-20 기획자, 누누아 제보) */ /* q.gold: 의뢰판에서 정한 금 (2026-12-18) */, fame = Q.fame < 0 ? -Math.min(g.merit || 0, -Q.fame) : addMerit(g, Q.fame, true); // 호족 비호: 명성이 깎인다 (0 밑으로 안 감, 2026-12-19)
   if (fame < 0) g.merit += fame;
   let exp = 0;
   const xs = Q.stat || Q.expStat; // expStat: 능력치 표시 없는 의뢰의 경험 능력치 (짐 나르기 무력, 2026-12-18)
