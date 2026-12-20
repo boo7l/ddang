@@ -2497,7 +2497,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261220143123&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261220143343&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2569,7 +2569,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261220143123&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261220143343&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2587,7 +2587,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261220143123&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261220143343&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2597,7 +2597,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261220143123&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261220143343&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3437,6 +3437,7 @@ function renderCommander() {
     if (!commanderBlock(p)) body += '<p class="cmds one"><button data-cmdr="cmdAccept" class="main">도독직 수락</button></p>';
   }
   body += allyBoxHtml(p, c === p || aideOf(p) === 'mil');
+  if (officeOn() && c !== p) body += '<p class="cmds one"><button data-oflist>🎖 관직표</button></p>'; // 관직표 (2026-12-20 기획자: 장수 창이 아니라 군주 칸에, 군주는 🎖 관직 임명 창을 씀)
   if (emptyMode() && c && c !== p && !aideOf(p) && !(hand && hand.to === p.id) && !body.trim()) { box.hidden = true; return; } // 2026-12-19 기획자: 일반 장수는 보좌관·동맹 등 보여 줄 게 있을 때만 군주 칸을 띄운다
   // 대도독 혜택 작은 툴팁 (2026-11-25 기획자): PC는 마우스를 올리면, 폰은 누르면 제목 아래 한 줄
   const perk = seasonNow() >= R.perkFromSeason ? `대도독 혜택: 병력 상한 +${fmt(R.perkTroops)} · 금 수입 +${Math.round(R.perkGold * 100)}%` : '';
@@ -3649,7 +3650,7 @@ function officeRow(p) {
   if (!officeOn() || !p.faction || isCommander(p)) return ''; // 군주는 관직 줄 없음 (2026-12-16 기획자)
   const seat = officeOf(p), on = p.ofx || null;
   const plain = esc(p.rankTitle || ''); // 관직이 없으면 군주·공통 직위 (명성 줄에서 옮김)
-  const olb = OFLIST_BTN; // 관직표 (2026-12-20 기획자: 일반 장수도 우리 세력 관직 목록 보기)
+  const olb = ''; // 관직표 단추는 군주 칸으로 옮김 (2026-12-20 기획자)
   if (!seat) return `<tr><th>관직</th><td>${olb}${plain || '<span class="dim">없음</span>'}${on ? ` <span class="dim">(${esc(seatLabel(on))} 효과는 이번 턴까지)</span>` : ''}</td></tr>`; // 해임·강등: 효과만 다음 턴에 빠진다
   const s = officeSeat(seat);
   const ai = aideOf(p); // 보좌관 (2026-12-18)
