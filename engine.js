@@ -135,9 +135,8 @@ function applyOfficeFx() {
     delete g.ofxNext;
     const old = g.ofx;
     if (n.seat) g.ofx = n.seat; else delete g.ofx;
-    if (old === g.ofx) continue;
-    if (g.ofx) addLog(g, `🎖 ${seatLabel(g.ofx)} 효과가 켜졌다. (${officeFxText(officeFxOf(g))})`);
-    else addLog(g, `🎖 ${seatLabel(old)} 효과가 사라졌다.`);
+    if (old === g.ofx) continue; // 2026-12-20 기획자: '효과가 켜졌다'는 기록에 안 남긴다 (임명 때 '다음 턴부터'로 이미 알림)
+    if (!g.ofx) addLog(g, `🎖 ${seatLabel(old)} 효과가 사라졌다.`);
     trimOver(g);
   }
 }
