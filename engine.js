@@ -2628,7 +2628,7 @@ function questBoard(cid, period = questPeriod(), gen = false) { // gen: 일반 �
   const R = RULES.quest, rr = questRerollOf(cid), rnd = questRng(S.questSeed, S.season || 1, cid, period, ...(gen ? ['g'] : []), ...(rr ? [rr] : [])), pick = a => a[Math.floor(rnd() * a.length)];
   const facs = questFactions();
   const kinds = gen ? Object.keys(R.gen.kinds).filter(k => questKind(k, true)) : Object.keys(R.kinds).filter(k => (!R.kinds[k].minFactions || facs.length >= R.kinds[k].minFactions) && (!R.kinds[k].v2 || questV2(period)) && (!R.kinds[k].food || roninArmyOn())), list = []; // v2·군량 납품 (2026-12-19) // 약탈 청부: 세력 2개 이상일 때만
-  while (list.length < R.cards && kinds.length) {
+  while (list.length < ((gen && R.gen.cards) || R.cards) && kinds.length) {
     let w = rnd() * kinds.reduce((a, k) => a + questW(questKind(k, gen), period), 0), at = 0; // 종류마다 나올 확률 (weight, 2026-12-18 기획자)
     for (; at < kinds.length - 1; at++) { w -= questW(questKind(kinds[at], gen), period); if (w < 0) break; }
     const k = kinds.splice(at, 1)[0], Q = questKind(k, gen), card = { i: list.length, k };

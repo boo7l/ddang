@@ -115,6 +115,7 @@ const RULES = {
     // public: false = 아직 공개 전 (관리자만 맡을 수 있고 단추도 관리자에게만)
     gen: {
       public: false,
+      cards: 2, // 일반 장수판은 성마다 2장 (2026-12-20 기획자 엑셀, 재야는 3장)
       kinds: {
         carry: { w: 12 },
         watch: { w: 12 },
@@ -125,7 +126,7 @@ const RULES = {
         persuade: { w: 7, foe: [65, 80] },
         bandit: { w: 7, foe: [65, 80] },
         patron: { w: 8 },
-        remnant: { w: 7, army: { lea: [65, 80], war: [60, 85], int: [40, 50], troops: [3500, 5000], flee: 500 } },
+        remnant: { w: 7, army: { lea: [65, 80], war: [60, 85], int: [40, 50], troops: [4000, 6000], flee: 500 } },
         martialGod: { w: 3, foe: [92, 100] },
         debateGod: { w: 3, foe: [92, 100] },
       },
