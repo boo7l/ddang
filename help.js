@@ -287,15 +287,14 @@ function helpTopics() {
       { id: 'quest', title: '의뢰', keys: ['의뢰', '의뢰판'], body: ul([
         `<b>의뢰</b>: 즉시 실행의 [의뢰]에서 머무는 성의 의뢰 ${R.quest.cards}장 중 하나를 골라 맡아요 (맡기·포기는 턴을 쓰지 않아요).`,
         `의뢰판은 분기(1·4·7·10월)마다 바뀌어요. 한 번에 하나만, 같은 의뢰는 한 번만 맡아요. 대결 의뢰를 끝낸 턴엔 새로 못 맡아요 (예약 칸에서 끝난 의뢰는 그 턴에 바로 새로 맡을 수 있어요).`,
-        `포기하면 명성 -${R.quest.dropFame}이고, 실패하거나 기한이 지나도 벌칙은 없어요. 성공 조건에 <b>예약</b>이라 적힌 의뢰는 맡으면 다음 턴 예약 칸에 저절로 들어가요.`])
+        `포기하면 명성 -${R.quest.dropFame}이고, 실패하거나 기한이 지나도 벌칙은 없어요. 일부 의뢰는 맡으면 다음 턴 예약 칸에 저절로 들어가요. 성공 조건은 의뢰판 카드에 나와요.`])
         // 의뢰 종류 표 (2026-12-19 기획자: 난잡해서 표로 요약)
         + (() => { const god = Q => Q.duel && Q.foe[0] >= 90, Ks = [...Object.values(R.quest.kinds).filter(Q => !god(Q)), ...Object.values(R.quest.kinds).filter(god)]; // 모든 무술·화술의 신은 맨 아래 (2026-12-19 기획자)
-          const how = Q => Q.food ? `개인 군량 ${fmt(Q.food[0])}~${fmt(Q.food[1])} 바치면 바로 성공 (군량 ${Q.foodPerGold}당 금 1)` : Q.reserve ? (Q.rate ? `예약 · 성공률 ${Q.rate.min}~${Q.rate.max}%` : '예약 · 항상 성공') + (Q.fame < 0 ? ` (명성 ${-Q.fame} 이상만)` : '') : Q.dest ? `${Q.dest}칸 안 목적지 성 도착` : Q.duel ? `${Q.duel === 'debate' ? '설전' : '결투'} 승리 (상대 ${Q.foe[0]}~${Q.foe[1]})` : Q.army ? `예약 · ${Q.army.rounds}합 안에 전멸 또는 ${fmt(Q.army.flee)}명 이하` : Q.minFactions ? '정해진 세력 성에서 약탈' : '지역 속 숨은 성에서 탐색';
-          return table(['의뢰', '금', '명성', '성공 조건'] /* 확률은 비공개, 능력·기한·경험은 의뢰판에 나와서 뺌 (2026-12-19 기획자) */, Ks.map(Q => [`${Q.icon} ${Q.name}`, Q.gold[0] === Q.gold[1] ? Q.gold[0] : `${Q.gold[0]}~${Q.gold[1]}`, `${Q.fame > 0 ? '+' : ''}${Q.fame}`, how(Q)])); })()
+          // 2026-12-20 기획자: 성공 조건은 재야·일반 장수마다 달라서 빼고 간단한 설명으로 (설명 글은 Claude 임시)
+          const QDESC = { carry: '마을의 짐을 날라 줘요.', watch: '밤에 마을을 순찰해요.', supply: '개인 군량을 바쳐요.', letter: '가까운 성에 문서를 전해요.', rock: '길을 막은 바위를 치워요.', escort: '상단을 지켜 줘요.', teach: '마을 사람들에게 글을 가르쳐요.', bigEscort: '큰 상단을 지켜 줘요. 병력이 많을수록 유리해요.', persuade: '고집 센 문관을 말로 설득해요.', bandit: '산적 대장과 결투해요.', remnant: '병력을 이끌고 잔당을 토벌해요.', search: '지역 이름만 듣고 숨은 성에서 찾아내요.', martialGod: '은둔한 무술 고수와 결투해요.', debateGod: '은둔한 말의 고수와 설전해요.' };
+          return table(['의뢰', '금', '명성', '설명'] /* 확률은 비공개, 능력·기한·경험은 의뢰판에 나와서 뺌 (2026-12-19 기획자) */, Ks.map(Q => [`${Q.icon} ${Q.name}`, Q.gold[0] === Q.gold[1] ? Q.gold[0] : `${Q.gold[0]}~${Q.gold[1]}`, `${Q.fame > 0 ? '+' : ''}${Q.fame}`, Q.desc || QDESC[Object.keys(R.quest.kinds).find(k => R.quest.kinds[k] === Q)] || ''])); })()
         + ul([
-          ...Object.values(R.quest.kinds).filter(Q => Q.rate).map(Q => `${Q.name} 성공률 = ${(STATS.find(x => x.key === Q.stat) || {}).name} ${Q.rate.plus < 0 ? '- ' + -Q.rate.plus : '+ ' + Q.rate.plus}%${Q.rate.perTroop ? ` + 병력 1,000명당 ${Math.round(Q.rate.perTroop * 10000) / 10}% (병력은 잃지 않아요)` : ''}`),
           '설전·결투는 카드 대결 1회 도전이에요. 지면 바로 실패해요.',
-          ...Object.values(R.quest.kinds).filter(Q => Q.army).map(Q => `${Q.name}: 잔당 병력 ${fmt(Q.army.troops[0])}~${fmt(Q.army.troops[1])}, 출진 금·군량 없음`),
           '수색은 지역 이름만 알려 줘요 (지역은 성 정보에 나와요).']), related: [] },
       { id: 'army', title: '모병과 개인 군량', keys: ['모병', '개인 군량', '재야 군량'], body: ul([
         `<b>모병</b>: 금 ${R.myGoldCost.draft}, 세력 장수 징병의 ${pct(RAr.draftRate)}%만 모여요. 기본 병종만, 성 치안은 깎지 않아요.`,
