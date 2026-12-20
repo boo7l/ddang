@@ -125,7 +125,7 @@ const RULES = {
         bigEscort: { w: 8, rate: { plus: -17 } },
         persuade: { w: 7, foe: [65, 83] },
         bandit: { w: 7, foe: [65, 83] },
-        patron: { w: 8 },
+        patron: { w: 8, fame: -25 }, // 2026-12-20 기획자 엑셀: 일반 장수는 명성 -25 (재야 -20)
         remnant: { w: 7, army: { lea: [65, 80], war: [65, 80], int: [40, 50], troops: [4000, 6000], flee: 500 } },
         martialGod: { w: 3, foe: [92, 100] },
         debateGod: { w: 3, foe: [92, 100] },
