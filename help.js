@@ -25,6 +25,22 @@ function helpTopics() {
   const E = R.empty, CT = EM ? '군주' : '대도독', CTga = EM ? '군주가' : '대도독이', JC = EM ? JOIN_CAP_EMPTY : JOIN_CAP_BASE, riseMax = EM ? E.riseMax : RI.max;
   const OF = R.office10, ofxText = fx => [fx.lea && `통솔 +${fx.lea}`, fx.war && `무력 +${fx.war}`, fx.int && `지력 +${fx.int}`, fx.troops && `병력 상한 +${fmt(fx.troops)}`].filter(Boolean).join(' · ');
   const jcText = JC.steps.map((x, i) => `${i ? `${JC.steps[i - 1].turns + 1}~` : '처음 '}${x.turns}턴${EM ? `(${Math.ceil((x.turns + 1) / 12)}년째까지)` : ''}은 전체 장수의 ${pct(x.rate)}% 이상`).join(', ');
+  // 의뢰 (2026-12-20 기획자): 일반 장수 의뢰가 공개되면(RULES.quest.gen.public) 재야 생활 → 금과 군량으로 옮긴다
+  const QG = !!(R.quest.gen && R.quest.gen.public), QREF = QG ? 'economy.quest' : 'ronin.quest';
+  const QUEST_SUB = { id: 'quest', title: '의뢰', keys: ['의뢰', '의뢰판'], body: ul([
+        ...(QG ? [`<b>의뢰</b>: [의뢰]에서 의뢰판 카드 중 하나를 골라 맡아요 (맡기·포기는 턴을 쓰지 않아요). 재야는 머무는 성의 의뢰 ${R.quest.cards}장, 세력 장수는 우리 세력 성의 의뢰 ${R.quest.gen.cards}장 중에서 골라요. 군주는 맡을 수 없어요.`, '세력 장수가 재야가 되거나(하야·해고·멸망) 군주가 되면, 재야가 임관·거병하면 맡은 의뢰는 사라져요.'] : [`<b>의뢰</b>: 즉시 실행의 [의뢰]에서 머무는 성의 의뢰 ${R.quest.cards}장 중 하나를 골라 맡아요 (맡기·포기는 턴을 쓰지 않아요).`]),
+        `의뢰판은 분기(1·4·7·10월)마다 바뀌어요. 한 번에 하나만, 같은 의뢰는 한 번만 맡아요. 대결 의뢰를 끝낸 턴엔 새로 못 맡아요 (예약 칸에서 끝난 의뢰는 그 턴에 바로 새로 맡을 수 있어요).`,
+        `포기하면 명성 -${R.quest.dropFame}이고, 실패하거나 기한이 지나도 벌칙은 없어요. 일부 의뢰는 맡으면 다음 턴 예약 칸에 저절로 들어가요. 성공 조건은 의뢰판 카드에 나와요.`])
+        // 의뢰 종류 표 (2026-12-19 기획자: 난잡해서 표로 요약). 2026-12-20 기획자: 표와 그 아래는 화면에서 숨기고 제갈량(AI 규칙 자료)만 본다 (AI_RULES_BUILD = tools/make_ai_rules.js)
+        + (typeof AI_RULES_BUILD === 'undefined' || !AI_RULES_BUILD ? '' : (() => { const god = Q => Q.duel && Q.foe[0] >= 90, Ks = [...Object.values(R.quest.kinds).filter(Q => !god(Q)), ...Object.values(R.quest.kinds).filter(god)];
+          const QDESC = { carry: '마을의 짐을 날라 줘요.', watch: '밤에 마을을 순찰해요.', supply: '개인 군량을 바쳐요.', letter: '가까운 성에 문서를 전해요.', rock: '길을 막은 바위를 치워요.', escort: '상단을 지켜 줘요.', teach: '마을 사람들에게 글을 가르쳐요.', bigEscort: '큰 상단을 지켜 줘요. 병력이 많을수록 유리해요.', persuade: '고집 센 문관을 말로 설득해요.', bandit: '산적 대장과 결투해요.', remnant: '병력을 이끌고 잔당을 토벌해요.', search: '지역 이름만 듣고 숨은 성에서 찾아내요.', martialGod: '은둔한 무술 고수와 결투해요.', debateGod: '은둔한 말의 고수와 설전해요.' };
+          const how = Q => Q.food ? `개인 군량 ${fmt(Q.food[0])}~${fmt(Q.food[1])} 바치면 바로 성공 (군량 ${Q.foodPerGold}당 금 1)` : Q.reserve ? (Q.rate ? `예약 · 성공률 ${Q.rate.min}~${Q.rate.max}%` : '예약 · 항상 성공') + (Q.fame < 0 ? ` (명성 ${-Q.fame} 이상만)` : '') : Q.dest ? `${Q.dest}칸 안 목적지 성 도착` : Q.duel ? `${Q.duel === 'debate' ? '설전' : '결투'} 승리 (상대 ${Q.foe[0]}~${Q.foe[1]})` : Q.army ? `예약 · ${Q.army.rounds}합 안에 전멸 또는 ${fmt(Q.army.flee)}명 이하` : '지역 속 숨은 성에서 탐색';
+          return table(['의뢰', '금', '명성', '설명', '성공 조건 (재야 기준)'], Ks.map(Q => [`${Q.icon} ${Q.name}`, Q.gold[0] === Q.gold[1] ? Q.gold[0] : `${Q.gold[0]}~${Q.gold[1]}`, `${Q.fame > 0 ? '+' : ''}${Q.fame}`, Q.desc || QDESC[Object.keys(R.quest.kinds).find(k => R.quest.kinds[k] === Q)] || '', how(Q)]))
+        + ul([
+          ...Object.values(R.quest.kinds).filter(Q => Q.rate).map(Q => `${Q.name} 성공률 (재야) = ${(STATS.find(x => x.key === Q.stat) || {}).name} ${Q.rate.plus < 0 ? '- ' + -Q.rate.plus : '+ ' + Q.rate.plus}%${Q.rate.perTroop ? ` + 병력 1,000명당 ${Math.round(Q.rate.perTroop * 10000) / 10}% (병력은 잃지 않아요)` : ''}`),
+          '설전·결투는 카드 대결 1회 도전이에요. 지면 바로 실패해요.',
+          ...Object.values(R.quest.kinds).filter(Q => Q.army).map(Q => `${Q.name} (재야): 잔당 병력 ${fmt(Q.army.troops[0])}~${fmt(Q.army.troops[1])}, 병종 ${Q.army.units.join('·')} 중 무작위, 출진 금·군량 없음`),
+          '수색은 지역 이름만 알려 줘요 (지역은 성 정보에 나와요).']); })()), related: [] };
   return [
     { id: 'start', icon: '🎯', title: '처음 시작하기', blurb: '목표·첫 행동·예약', subs: [
       { id: 'goal', title: '게임 목표', keys: ['천하통일', '목표'], body: `<p>장수 한 명을 키우며 여러 유저와 함께 하는 턴제 전략 게임이에요. ${EM ? `이번 시즌은 <b>모든 성이 공백지</b>인 빈 땅에서 시작해요. 세력이 둘 이상 생긴 뒤 다른 세력이 모두 멸망하고, 남은 우리 세력이 <b>지도 전체 성의 ${Math.round(RULES.empty.unifyRate * 100)}%(올림) 이상</b>을 가지면 <b>천하통일</b>로 시즌이 끝나요.` : '다른 세력이 모두 멸망하고 우리 세력만 남으면 <b>천하통일</b>로 시즌이 끝나요. 공백지는 모두 차지하지 않아도 돼요.'}</p>
@@ -74,7 +90,7 @@ function helpTopics() {
         ['개수', '여러 개 (살 때마다 비싸짐)', '세상에 하나씩, 장수 한 명당 1개'],
         ['잃는 경우', '—', `내 부대가 전멸하면 사라지거나(${pct(TREASURE_RULES.loseRate)}%) 적에게 빼앗김(${pct(TREASURE_RULES.takeRate)}%)`]]), related: [] },
     ] },
-    { id: 'economy', icon: '💰', title: '금과 군량', blurb: cmdOn('gift') ? '수입·수확·지출·수송·증여' : '수입·수확·지출·수송', subs: [
+    { id: 'economy', icon: '💰', title: '금과 군량', blurb: (QG ? '수입·의뢰·' : '수입·') + (cmdOn('gift') ? '수확·지출·수송·증여' : '수확·지출·수송'), subs: [
       { id: 'kinds', title: '금과 군량은 누구 것', keys: ['금', '군량', '개인 군량'], body: ul([
         '<b>금</b>은 장수 개인 것이에요. 내 명령에 내가 써요.',
         '<b>군량</b>은 성마다 따로 있어요. 그 성에 머무는 우리 세력 장수들의 병사가 함께 먹어요.',
@@ -82,6 +98,7 @@ function helpTopics() {
       { id: 'gold', title: '금 수입', keys: ['금 수입', '수입', '상업'], body: `<p>${R.goldMonths.join('·')}월에 들어와요. 내가 있는 성의 상업과 우리 세력 평균 상업을 ${pct(R.goldFloor.own)}:${pct(R.goldFloor.avg)}로 섞어서 정해요.</p>`
         + ul([`명성 ${fmt(Math.round(0.01 / R.meritIncome))}마다 +1%${R.meritIncomeMax < 1 ? `, 최대 +${pct(R.meritIncomeMax)}%` : ''}·세력 성 하나마다 +${Math.round(R.goldFloor.perCity * 1000) / 10}% (최대 +${pct(R.goldFloor.cityMax)}%)`, `대도독 +${pct(C.perkGold)}%·수도가 있는 세력 +${pct(CP.gold)}%`, `치안이 낮으면 줄고(${link('city.peace', '치안')}), 한 성에 장수가 정원보다 많으면 줄어요(${link('city.size', '성 크기')}).`, `최대 ${fmt(R.playerGoldMax)}까지 가질 수 있어요.`, `<b>재야는 정기 금 수입이 없어요.</b> ${R.raid.off ? '의뢰·탐색' : '의뢰·탐색·약탈'}으로 직접 벌어요.`]),
         detail: R.lateGold ? `<p><b>중도 참가 지원금</b>: 시즌 도중에 이번 시즌 첫 장수를 만들면, 시즌이 시작한 뒤 ${R.lateGold.perTurns}턴마다 금 ${R.lateGold.gold}씩 쳐서 받고 시작해요 (최대 ${fmt(R.lateGold.max)}).</p>` : '', related: [] },
+      ...(QG ? [QUEST_SUB] : []),
       { id: 'spend', title: '금 쓰는 곳', keys: ['지출', '비용'], body: table(['쓰는 곳', '금'], [
         ['징병', `${R.myGoldCost.draft} (정예 병종 ${fmt(T2.gold)})`], ['승급', `1,000명당 ${T2.upPer1000}`],
         ['출진', `병력 1,000명당 ${R.attackGold.per1000}`], ['병기', sieges.map(t => `${t} ${siegePriceText(t)}`).join('·')],
@@ -279,25 +296,12 @@ function helpTopics() {
         + ul([`누구 땅이든 ${RN.moveRange}칸까지 이동해요.`, `<b>정기 금 수입이 없어요.</b> ${R.raid.off ? '의뢰·탐색' : '의뢰·탐색·약탈'}${seasonNow() >= R.chore.from ? '·소일' : ''}으로 직접 벌어요.`, '재야끼리는 <b>재야 채팅</b>을 써요.', '채팅의 📜로 세력에 <b>개인 서신</b>을 보낼 수 있어요. 그 세력 채팅에만 가고 재야 채팅엔 안 올라가요. 답장은 그 세력 군주·보좌관만 할 수 있어요.', /* 2026-12-19 */ `재야 명령은 따로 있어요: 이동·탐색·${seasonNow() >= R.chore.from ? '소일·' : ''}수련·의뢰·모병·군량 구매·${R.raid.off ? '' : '약탈·'}거병·임관.`]), related: ['ronin.join'] },
       // 2026-12-19 기획자: 탐색·소일·의뢰를 항목 셋으로 나눔
       { id: 'explore', title: '탐색', keys: ['탐색', '현인', '주민 돕기'], body: ul([
-        `금 ${R.myGoldCost.explore}. 금·현인(경험치)·주민 돕기(명성)·의병·장비·특성 주머니·보물을 찾거나 도적을 만나요. ${tbl('explore-ronin', '재야 확률표')}`]), related: ['ronin.quest'] },
+        `금 ${R.myGoldCost.explore}. 금·현인(경험치)·주민 돕기(명성)·의병·장비·특성 주머니·보물을 찾거나 도적을 만나요. ${tbl('explore-ronin', '재야 확률표')}`]), related: [QREF] },
       ...(seasonNow() >= R.chore.from ? [{ id: 'chore', title: '소일', keys: ['소일'], body: ul([
         '예약 명령이에요. 누르면 바로 예약되고 <b>항상 성공</b>해요.',
         `금 ${R.chore.gold[0]}~${R.chore.gold[1]} · 명성 ${R.chore.fame} · 통솔·무력·지력 중 무작위 하나 경험 +${R.chore.exp}`,
-        '의뢰로 치지 않아서 의뢰와 상관없이 몇 번이든 예약할 수 있어요 (빈 칸 모두 채우기도 돼요).']), related: ['ronin.quest'] }] : []),
-      { id: 'quest', title: '의뢰', keys: ['의뢰', '의뢰판'], body: ul([
-        `<b>의뢰</b>: 즉시 실행의 [의뢰]에서 머무는 성의 의뢰 ${R.quest.cards}장 중 하나를 골라 맡아요 (맡기·포기는 턴을 쓰지 않아요).`,
-        `의뢰판은 분기(1·4·7·10월)마다 바뀌어요. 한 번에 하나만, 같은 의뢰는 한 번만 맡아요. 대결 의뢰를 끝낸 턴엔 새로 못 맡아요 (예약 칸에서 끝난 의뢰는 그 턴에 바로 새로 맡을 수 있어요).`,
-        `포기하면 명성 -${R.quest.dropFame}이고, 실패하거나 기한이 지나도 벌칙은 없어요. 일부 의뢰는 맡으면 다음 턴 예약 칸에 저절로 들어가요. 성공 조건은 의뢰판 카드에 나와요.`])
-        // 의뢰 종류 표 (2026-12-19 기획자: 난잡해서 표로 요약). 2026-12-20 기획자: 표와 그 아래는 화면에서 숨기고 제갈량(AI 규칙 자료)만 본다 (AI_RULES_BUILD = tools/make_ai_rules.js)
-        + (typeof AI_RULES_BUILD === 'undefined' || !AI_RULES_BUILD ? '' : (() => { const god = Q => Q.duel && Q.foe[0] >= 90, Ks = [...Object.values(R.quest.kinds).filter(Q => !god(Q)), ...Object.values(R.quest.kinds).filter(god)];
-          const QDESC = { carry: '마을의 짐을 날라 줘요.', watch: '밤에 마을을 순찰해요.', supply: '개인 군량을 바쳐요.', letter: '가까운 성에 문서를 전해요.', rock: '길을 막은 바위를 치워요.', escort: '상단을 지켜 줘요.', teach: '마을 사람들에게 글을 가르쳐요.', bigEscort: '큰 상단을 지켜 줘요. 병력이 많을수록 유리해요.', persuade: '고집 센 문관을 말로 설득해요.', bandit: '산적 대장과 결투해요.', remnant: '병력을 이끌고 잔당을 토벌해요.', search: '지역 이름만 듣고 숨은 성에서 찾아내요.', martialGod: '은둔한 무술 고수와 결투해요.', debateGod: '은둔한 말의 고수와 설전해요.' };
-          const how = Q => Q.food ? `개인 군량 ${fmt(Q.food[0])}~${fmt(Q.food[1])} 바치면 바로 성공 (군량 ${Q.foodPerGold}당 금 1)` : Q.reserve ? (Q.rate ? `예약 · 성공률 ${Q.rate.min}~${Q.rate.max}%` : '예약 · 항상 성공') + (Q.fame < 0 ? ` (명성 ${-Q.fame} 이상만)` : '') : Q.dest ? `${Q.dest}칸 안 목적지 성 도착` : Q.duel ? `${Q.duel === 'debate' ? '설전' : '결투'} 승리 (상대 ${Q.foe[0]}~${Q.foe[1]})` : Q.army ? `예약 · ${Q.army.rounds}합 안에 전멸 또는 ${fmt(Q.army.flee)}명 이하` : '지역 속 숨은 성에서 탐색';
-          return table(['의뢰', '금', '명성', '설명', '성공 조건 (재야 기준)'], Ks.map(Q => [`${Q.icon} ${Q.name}`, Q.gold[0] === Q.gold[1] ? Q.gold[0] : `${Q.gold[0]}~${Q.gold[1]}`, `${Q.fame > 0 ? '+' : ''}${Q.fame}`, Q.desc || QDESC[Object.keys(R.quest.kinds).find(k => R.quest.kinds[k] === Q)] || '', how(Q)]))
-        + ul([
-          ...Object.values(R.quest.kinds).filter(Q => Q.rate).map(Q => `${Q.name} 성공률 (재야) = ${(STATS.find(x => x.key === Q.stat) || {}).name} ${Q.rate.plus < 0 ? '- ' + -Q.rate.plus : '+ ' + Q.rate.plus}%${Q.rate.perTroop ? ` + 병력 1,000명당 ${Math.round(Q.rate.perTroop * 10000) / 10}% (병력은 잃지 않아요)` : ''}`),
-          '설전·결투는 카드 대결 1회 도전이에요. 지면 바로 실패해요.',
-          ...Object.values(R.quest.kinds).filter(Q => Q.army).map(Q => `${Q.name} (재야): 잔당 병력 ${fmt(Q.army.troops[0])}~${fmt(Q.army.troops[1])}, 병종 ${Q.army.units.join('·')} 중 무작위, 출진 금·군량 없음`),
-          '수색은 지역 이름만 알려 줘요 (지역은 성 정보에 나와요).']); })()), related: [] },
+        '의뢰로 치지 않아서 의뢰와 상관없이 몇 번이든 예약할 수 있어요 (빈 칸 모두 채우기도 돼요).']), related: [QREF] }] : []),
+      ...(QG ? [{ id: 'quest', title: '의뢰', keys: ['재야 의뢰'], body: `<p>재야도 의뢰로 금·명성을 벌어요. ${link('economy.quest', '의뢰')}</p>`, related: [] }] : [QUEST_SUB]), // 2026-12-20 기획자: 일반 장수 의뢰 공개되면 '금과 군량'으로 옮기고 여기는 안내만
       { id: 'army', title: '모병과 개인 군량', keys: ['모병', '개인 군량', '재야 군량'], body: ul([
         `<b>모병</b>: 금 ${R.myGoldCost.draft}, 세력 장수 징병의 ${pct(RAr.draftRate)}%만 모여요. 기본 병종만, 성 치안은 깎지 않아요.`,
         `재야 병사는 <b>개인 군량</b>을 먹어요 (최대 ${fmt(RAr.foodMax)}). 수확 달(${R.harvestMonths.join('·')}월)마다 ${RAr.foodBase} + 통솔 × ${RAr.foodPerLea}만큼 들어오고, 군량 구매도 개인 군량으로 들어와요.`,
