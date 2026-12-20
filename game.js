@@ -2497,7 +2497,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261220141209&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261220141407&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2569,7 +2569,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261220141209&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261220141407&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2587,7 +2587,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261220141209&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261220141407&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2597,7 +2597,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261220141209&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261220141407&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -4549,7 +4549,7 @@ const KEY_ACTIONS = [ // [이름, 기본 키, 그룹]
   ['agri', '농업', 'KeyQ', '내정'], ['comm', '상업', 'KeyW', '내정'], ['wall', '축성', 'KeyE', '내정'], ['peace', '치안', 'KeyR', '내정'],
   ['draft', '징병', 'KeyA', '군사'], ['attack', '출진', 'KeyS', '군사'], ['move', '이동', 'KeyD', '군사'], ['siege', '병기', 'KeyF', '군사'],
   ['destroy', '파괴', 'KeyT', '계략'], ['rumor', '유언', 'KeyY', '계략'], ['spy', '첩보', 'KeyU', '계략'], ['plotExtra', '추가 명령', 'KeyI', '계략'], // 2026-12-07 기획자: 계략 추가 명령 = 요술 (보물)
-  ['train', '수련', 'KeyG', '기타'], ['gift', '증여', 'KeyH', '기타'], ['buyFood', '군량 구매', 'KeyJ', '기타'], ['transport', '군량 수송', 'KeyK', '기타'] /* 2026-12-19 기획자: 구매 J·수송 K (단추 순서대로) */, ['expand', '증축', 'KeyB', '기타'], ['extra', '추가 명령', 'KeyN', '기타'], /* 2026-12-10 기획자: 수련 G·증여 H·군량 구매 K·수송 J·증축 B·추가 N (단추 순서, 음악은 M 그대로) */ /* 2026-11-28 기획자: 기타 GHJKL = 단추 순서 (군량 구매·수송·증여·증축·추가 명령) */ // 2026-11-28 기획자: 기타 GHJK (시즌 9에 없어진 탐색·수련은 단축키 항목에서 뺌) // 특성으로 생기는 명령 (지금은 갈취). 새로 생기면 EXTRA_CMDS에 넣는다
+  ['train', '수련', 'KeyG', '기타'], ['gift', '증여', 'KeyH', '기타'], ['buyFood', '군량 구매', 'KeyJ', '기타'], ['transport', '군량 수송', 'KeyK', '기타'] /* 2026-12-19 기획자: 구매 J·수송 K (단추 순서대로) */, ['expand', '증축', 'KeyV', '기타'], ['quest', '의뢰', 'KeyB', '기타'], ['extra', '추가 명령', 'KeyN', '기타'], /* 2026-12-20 기획자: 증축 V·의뢰 B(일반 장수 의뢰)·추가 N */ /* 2026-12-10 기획자: 수련 G·증여 H·군량 구매 K·수송 J·증축 B·추가 N (단추 순서, 음악은 M 그대로) */ /* 2026-11-28 기획자: 기타 GHJKL = 단추 순서 (군량 구매·수송·증여·증축·추가 명령) */ // 2026-11-28 기획자: 기타 GHJK (시즌 9에 없어진 탐색·수련은 단축키 항목에서 뺌) // 특성으로 생기는 명령 (지금은 갈취). 새로 생기면 EXTRA_CMDS에 넣는다
   ['r_move', '이동', 'KeyQ', '재야'], ['r_draft', '모병', 'KeyW', '재야'], ['r_explore', '탐색', 'KeyE', '재야'], ['r_quest', '의뢰', 'KeyR', '재야'], ['r_chore', '소일', 'KeyA', '재야'], /* 2026-12-18 기획자: 이동Q 모병W 탐색E 의뢰R / 군량A 수련S 임관D 거병F */ // 재야 전용 (2026-11-25 기획자: QWERASDF, 2026-11-28 단추 순서 바꿈, 2026-12-10 수련 R 껴넣고 의뢰 T)
   ['r_train', '수련', 'KeyS', '재야'], ['r_buyFood', '군량 구매', 'KeyD', '재야'], ['r_enlist', '임관', 'KeyF', '재야'], ['r_rise', '거병', 'KeyG', '재야'], ['r_extra', '추가 명령', 'KeyH', '재야'] /* 2026-12-19 기획자: 의뢰R 소일A 수련S 군량D / 임관F 거병G 추가H */ /* 2026-12-19 기획자: 재야 갈취 */, ...(RULES.raid.off ? [] : [['r_raid', '약탈', '', '재야']]),
   ['home', '내 성 보기', 'Space', '기타 화면'], ['chat', '채팅 입력', 'Slash', '기타 화면'], ['letter', '외교 서신', 'Quote', '기타 화면'], ['music', '음악 켜기·끄기', 'KeyM', '기타 화면'], // 2026-11-22 기획자
@@ -4566,7 +4566,7 @@ function loadKeys() {
   try { saved = JSON.parse(localStorage.getItem(KEYS_KEY) || '{}') || {}; } catch (e) { /* 기본값 */ }
   // 2026-11-28 기타 키 GHJK로 바꿈: 저장된 값이 옛 기본값 그대로면 새 기본값을 쓴다 (직접 바꾼 키는 그대로)
   // 2026-12-19 기획자: 군량 구매 K → J, 수송 J → K (옛 기본값 그대로면 새 기본값)
-  const OLD_ETC = { buyFood: ['KeyG', 'KeyJ', 'KeyK'], transport: ['KeyV', 'KeyH', 'KeyB', 'KeyJ'], expand: ['KeyJ', 'KeyK', 'KeyN'], extra: ['KeyK', 'KeyL', 'KeyM'], gift: ['KeyL', 'KeyJ'], music: ['KeyK'], r_quest: ['KeyT'], r_train: ['KeyR'], r_buyFood: ['KeyS', 'KeyA'], r_raid: ['KeyA'], r_enlist: ['KeyD'], r_rise: ['KeyF'], r_extra: ['KeyG'] }; // 2026-12-19 소일 A 껴넣음 // 2026-12-10 재야 수련 R 껴넣음 → 의뢰가 옛 기본값 R이면 T로 // 2026-12-10 한 번 더 바꿈 (수련 G·증여 H·구매 K·수송 J·증축 B·추가 N, 음악 M): 옛 기본값 그대로면 새 기본값으로 // 2026-11-28 GHJKL로 한 번 더 바꿈 (증축 J→K, 추가 명령 K→L, 증여 L→J)
+  const OLD_ETC = { buyFood: ['KeyG', 'KeyJ', 'KeyK'], transport: ['KeyV', 'KeyH', 'KeyB', 'KeyJ'], expand: ['KeyJ', 'KeyK', 'KeyN', 'KeyB'], extra: ['KeyK', 'KeyL', 'KeyM'], gift: ['KeyL', 'KeyJ'], music: ['KeyK'], r_quest: ['KeyT'], r_train: ['KeyR'], r_buyFood: ['KeyS', 'KeyA'], r_raid: ['KeyA'], r_enlist: ['KeyD'], r_rise: ['KeyF'], r_extra: ['KeyG'] }; // 2026-12-19 소일 A 껴넣음 // 2026-12-10 재야 수련 R 껴넣음 → 의뢰가 옛 기본값 R이면 T로 // 2026-12-10 한 번 더 바꿈 (수련 G·증여 H·구매 K·수송 J·증축 B·추가 N, 음악 M): 옛 기본값 그대로면 새 기본값으로 // 2026-11-28 GHJKL로 한 번 더 바꿈 (증축 J→K, 추가 명령 K→L, 증여 L→J)
   for (const [id, olds] of Object.entries(OLD_ETC)) if (olds.includes(saved[id])) delete saved[id];
   KEYMAP = Object.fromEntries(KEY_ACTIONS.map(([id, , def]) => [id, id in saved ? saved[id] : def]));
 }
@@ -4604,7 +4604,7 @@ function keysDialog() {
     <h2>⌨ 단축키 <span class="dim small">· PC 전용, 이 브라우저에만 저장</span></h2>
     <p><label><input type="checkbox" id="keysOn"${keyDraft.on ? ' checked' : ''}> 단축키 사용</label><br><label><input type="checkbox" id="keysHint"${keyDraft.hint ? ' checked' : ''}> 단추 왼쪽 위에 단축키 보이기</label></p>
     <p class="dim small">바꿀 칸을 누르고 새 키를 누르세요. 이미 쓰는 키면 그쪽은 비워져요. Esc는 취소, Backspace는 없음.</p>
-    <div class="keysGrid">${groups.map(gname => `<div><h3>${gname}</h3>${KEY_ACTIONS.filter(a => a[3] === gname).map(([id, name]) => `<p class="keyRow"><span>${name}</span><button class="mini keyBtn${keyWait === id ? ' on' : ''}" data-key="${id}">${keyWait === id ? '키를 누르세요' : keyName(keyDraft.map[id])}</button></p>`).join('')}</div>`).join('')}</div>
+    <div class="keysGrid">${groups.map(gname => `<div><h3>${gname}</h3>${KEY_ACTIONS.filter(a => a[3] === gname && (a[0] !== 'quest' || RULES.quest.gen.public || IS_ADMIN)).map(([id, name]) => `<p class="keyRow"><span>${name}</span><button class="mini keyBtn${keyWait === id ? ' on' : ''}" data-key="${id}">${keyWait === id ? '키를 누르세요' : keyName(keyDraft.map[id])}</button></p>`).join('')}</div>`).join('')}</div>
     <div class="modalBtns"><button id="keysReset" class="btnLeft">기본값</button><button data-close>취소</button><button id="keysOk" class="main">확인</button></div>`, box => {
     box.querySelectorAll('[data-key]').forEach(b => { b.onclick = () => { keyWait = b.dataset.key; keysDialog(); }; });
     box.querySelector('#keysOn').onchange = e => { keyDraft.on = e.target.checked; };
