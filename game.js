@@ -2506,7 +2506,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261221212158&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261221235011&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2578,7 +2578,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261221212158&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261221235011&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2596,7 +2596,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261221212158&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261221235011&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2606,7 +2606,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261221212158&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261221235011&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3490,7 +3490,7 @@ function supplyDialog() {
     <p><input type="number" id="sAmount" min="1" max="${max}" step="1" value="1000" style="width:110px">
       ${[1000, 2000, 5000, max].map(n => `<button type="button" class="mini" data-samt="${n}">${fmt(n)}</button>`).join(' ')}</p>
     <p class="dim small">실행할 때 보내는 성에 있는 만큼만, 받는 성에 들어가는 만큼만 옮겨요.</p>
-    <div class="modalBtns"><button id="sOk" class="main">예약</button><button data-close>닫기</button></div>`, box => {
+    <div class="modalBtns"><button data-close>닫기</button><button id="sOk" class="main">예약</button></div>`, box => {
     // 지도로 고르기 (2026-11-18 기획자): [지도] → 보내는 성을 누르면 그 성에서 보낼 수 있는 성만 밝게 다시 뜨고, 받는 성을 누른다. 받는 성 지도에서 보내는 성(흰 테두리)을 누르면 처음부터
     const targetsOf = a => { const ac = cityById(a); return a ? linkedOwnCities(a, p.faction, transportReachOf(p)).filter(c => c.id !== a && transportLinked(ac, c, p.faction, p)) : []; }; /* 수도가 끼면 3칸 */
     const fill = () => { const a = box.querySelector('#sFrom').value, list = targetsOf(a); box.querySelector('#sTo').innerHTML = !a ? '<option value="">(보내는 성을 먼저 고르세요)</option>' : list.length ? '<option value="">(지도에서 누르거나 고르기)</option>' + list.map(opt).join('') : `<option value="">(${RULES.moveRange}칸 안에 우리 성이 없어요)</option>`; }; // 받는 성은 미리 고르지 않는다 (지도로 고르게, 2026-11-18)
@@ -3524,7 +3524,7 @@ function reliefDialog() {
       ${[1000, 2000, 3000, 5000].map(n => `<button type="button" class="mini" data-ramt="${n}">${fmt(n)}</button>`).join(' ')}</p>
     <p class="dim small" id="rWhat"></p>
     <p class="dim small">실행할 때 치안이 ${R.peaceMax}를 넘었거나 그 성 군량이 모자라면 실패해요 (군량은 안 쓰고, 쿨타임도 안 걸려요).</p>
-    <div class="modalBtns"><button id="rOk" class="main">예약</button><button data-close>닫기</button></div>`
+    <div class="modalBtns"><button data-close>닫기</button><button id="rOk" class="main">예약</button></div>`
     : `<p class="dim">치안이 ${R.peaceMax} 이하인 우리 성이 없어요.</p><div class="modalBtns"><button data-close>닫기</button></div>`}`, box => {
     if (!list.length) return;
     const sel = box.querySelector('#rTo'), amt = box.querySelector('#rAmount');
