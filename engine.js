@@ -2326,19 +2326,21 @@ function runSiege(g, o) {
   const city = cityById(g.city), cs = S.cities[g.city], w = SIEGE[o.type];
   if (!w || !siegeTypes().includes(o.type)) return '없는 병기';
   g.siege = g.siege || {};
-  if (g.siege[o.type]) return `${josa(o.type, '은는')} 이미 가지고 있음`;
+  const same = !!g.siege[o.type], before = siegeDur(g); // 같은 병기 다시 만들기 (2026-12-21 기획자): 내구도가 덜 찼으면 금을 내고 새로 만들어 내구도를 가득 채운다
+  if (same && !(siegeDurOn() && before < siegeDurMax(g))) return `${josa(o.type, '은는')} 이미 가지고 있음` + (siegeDurOn() ? ' (내구도 가득)' : '');
   if (city.grade < siegeGradeMin(o.type)) return `${josa(o.type, '은는')} ${['', '소성', '중성', '대도시', '수도'][siegeGradeMin(o.type)]} 이상 성에서만 만들 수 있음`; // 2026-11-28 기획자
   const price = siegePrice(g, o.type);
   if (g.gold < price) return `내 금 부족 (필요 ${fmt(price)}, 있음 ${fmt(g.gold)})`;
   g.gold -= price; addRecord(g, 'goldSpent', price); // 쓴 금 (2026-11-08)
   // 부대마다 병기는 하나만. 다른 병기를 가지고 있었으면 버린다
-  const old = Object.keys(g.siege).find(t => g.siege[t]);
+  const old = same ? null : Object.keys(g.siege).find(t => g.siege[t]);
   g.siege = { [o.type]: true };
   g.siegeDur = siegeDurMax(g); // 새 병기는 내구도 가득 (시즌 9부터 쓰임)
   delete g.siegeFix; // 새 병기에는 기술자 보수가 없다 (2026-11-14)
-  siegeModeReset(g); // 새 병기는 사용 모드 (2026-11-29)
+  if (!same) siegeModeReset(g); // 새 병기는 사용 모드 (2026-11-29). 같은 병기를 다시 만들면 설정은 그대로
   addMerit(g, RULES.merit.siege);
-  addLog(g, `${city.name}: ${josa(o.type, '을를')} 만들어 부대에 갖췄다! 내 금 -${fmt(price)}` + (old ? ` · 가지고 있던 ${josa(old, '은는')} 버렸다` : ''));
+  addLog(g, same ? `${city.name}: ${josa(o.type, '을를')} 새로 만들어 바꿨다! 내구도 ${before} → ${g.siegeDur} · 내 금 -${fmt(price)}`
+    : `${city.name}: ${josa(o.type, '을를')} 만들어 부대에 갖췄다! 내 금 -${fmt(price)}` + (old ? ` · 가지고 있던 ${josa(old, '은는')} 버렸다` : ''));
   return '';
 }
 
