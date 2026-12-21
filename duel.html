@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>무술대회</title>
-<link rel="stylesheet" href="style.css?v=20261221211222">
+<link rel="stylesheet" href="style.css?v=20261221212158">
 <!-- 무술대회 대결 화면 (웹, 2026-11-14). 게임 화면(game.js tourOpenDuel)이 iframe으로 띄운다: duel.html#web&id=경기id
      lab/martial.html(연구용)에서 만들었다. 규칙은 duel_rules.js, 판정·손패는 서버(duel_core.js)가 한다.
      서버와는 부모 창(게임)의 로그인을 그대로 쓴다: parent.api('duelView'|'duelAct'), parent.sb(실시간 알림 'duel-경기id') -->
@@ -280,7 +280,7 @@
   </div>
 </div>
 
-<script src="duel_rules.js?v=20261221211222"></script>
+<script src="duel_rules.js?v=20261221212158"></script>
 <script>
 // ↓ game.js와 같은 글자 손질 (2026-11-15 기획자: 경기장·규칙 창에도 물결 내리기 적용). game.js 쪽을 바꾸면 여기도
 // 가운데 점 붙이기·물결 내리기 (2026-11-03, 삼국지3글꼴): 이 글꼴은 '·' 자체가 넓어서 양옆 띄어쓰기를 화면에서 뺀다 ("통솔 87 · 무력" → "통솔 87·무력").
@@ -698,8 +698,11 @@ function draw() {
   $('bShuffle').disabled = busy || over || !canShuffle(m, round); // 경기마다 2번, 같은 합에 한 번만
   $('bGuard').textContent = `${T.guard.ic} ${T.guard.name} (${guardLeftOf(m)})`; $('bGuard').classList.toggle('on', !!pick && pick.k === 'guard');
   $('bGuard').disabled = busy || over || !canGuard(m) || SPECT(); $('bGuard').hidden = !GUARD_ON; // 방어: 쓴 다음 합은 못 씀
-  $('bSubmit').disabled = busy || over || !pick;
+  const un = canUnready(); $('bSubmit').textContent = un ? '취소' : '제출'; $('bSubmit').classList.toggle('undo', un);
+  $('bSubmit').disabled = un ? !!WS.unreadying : busy || over || !pick;
 }
+// 제출 취소 (2026-12-21 기획자): 냈어도 상대가 아직 안 냈으면 풀 수 있다. 둘 다 내는 순간 바로 공개
+function canUnready() { return !!(WEB && !SPECT() && !over && WS.pub && WS.pub.phase === 'pick' && WS.mine && WS.mine.acted && WS.mine.control); }
 function startRound() {
   round++; pick = null; busy = false;
   if (aiShuffle(F[1], round)) { doShuffle(F[1], round); shuffleFx(1); log(`${round}합 ${SPECT() ? NAME()[1] : '상대'} 재정비`); } // 재정비는 공개
@@ -728,6 +731,7 @@ async function showRound(a, b, j) {
   log(msg);
 }
 async function submit() {
+  if (canUnready()) return webUnready();
   if (busy || over || !pick) return;
   if (WEB) return webSubmit();
   if (LIVE) return liveSubmit();
@@ -886,6 +890,11 @@ function webGot(d) {
 }
 async function webAct(a) {
   try { const d = await webApi('duelAct', { act: a }); if (d.error) log('⚠ ' + d.error); if (d.pub) webGot(d); } catch (e) { log('⚠ 서버에 보내지 못했어요. 다시 눌러 주세요.'); busy = false; draw(); }
+}
+async function webUnready() {
+  if (WS.unreadying) return; WS.unreadying = true; sfx('pick'); draw();
+  await webAct({ k: 'unready' });
+  WS.unreadying = false; if (!$('reveal').querySelector('.rv') && !(WS.mine && WS.mine.acted)) $('reveal').innerHTML = ''; draw();
 }
 function webSubmit() {
   busy = true; sfx('submit');
