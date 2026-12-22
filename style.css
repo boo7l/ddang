@@ -987,6 +987,9 @@ details.fold > summary:hover h2 { color: var(--title); }
 #hofPage .pageHead .spacer { width: 128px; }
 #hofPage .back { width: 128px; white-space: nowrap; } /* 2026-12-22 기획자: 훈장 순위 단추가 아슬아슬해서 104 → 128 (두 단추 같은 폭) */
 #hofPage .medalBtn { width: 128px; white-space: nowrap; } /* 훈장 순위 단추 (2026-11-11): 돌아가기와 같은 폭이라 현판이 가운데에 */
+#hofPage .medalBtn.on { background: var(--title); color: #2a0604; } /* 훈장 순위를 보는 중 (2026-12-22) */
+.hofTable2.medalTable { width: auto; min-width: 320px; margin: 0 auto; } /* 2026-12-22 기획자: 쓸데없이 넓어서 내용만큼, 가운데 */
+.medalTable td, .medalTable th { padding-left: 14px; padding-right: 14px; }
 #hofPage .medalBtn.ghost { visibility: hidden; pointer-events: none; } /* 훈장 화면에서는 숨기되 자리는 남겨 현판이 안 움직이게 */
 .boardKeep { margin-right: auto; align-self: flex-end; flex: 1 1 auto; min-width: 0; } /* 게시판 보관 기간 안내: 왼쪽 아래, 닫기 단추 줄 (2026-11-11). 좁으면 글만 줄바꿈 */
 .modalBtns:has(.boardKeep) button { white-space: nowrap; flex-shrink: 0; }
