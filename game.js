@@ -467,6 +467,10 @@ function adminToolsDialog() {
     <p class="acBtns"><button id="aMsgSend">보내기</button></p>
     </div>
     <div class="adminCard" data-sec="notice">
+    ${head('크리스마스 테마', '첫 화면 배경 (모두에게, 로그인 전에도)')}
+    <p><label class="lockSw"><input type="checkbox" id="aXmas"${S && S.xmas ? ' checked' : ''}> 🎄 <b>크리스마스 테마</b> 켜기</label></p>
+    </div>
+    <div class="adminCard" data-sec="notice">
     ${head('패치노트 NEW', '첫 화면 📜 패치노트 단추에 빨간 표시')}
     <p><label class="lockSw"><input type="checkbox" id="aNoteNew"${S && S.noteNew ? ' checked' : ''}> <b>NEW</b> 표시 켜기</label></p>
     </div>
@@ -540,6 +544,7 @@ function adminToolsDialog() {
       if (!confirm(`모든 장수의 기록에 보낼까요? 보내면 지울 수 없어요.\n\n${text}`)) return;
       if (await call('adminNotice', { text })) afterAdmin();
     };
+    $('#aXmas').onchange = async e => { if (await call('adminXmas', { on: e.target.checked })) { XMAS_ON = e.target.checked; afterAdmin(); } else e.target.checked = !e.target.checked; }; // 크리스마스 테마 (2026-12-22)
     $('#aNoteNew').onchange = async e => { if (await call('adminNoteNew', { on: e.target.checked })) afterAdmin(); else e.target.checked = !e.target.checked; };
     $('#aPopSend').onclick = async () => {
       const text = $('#aPop').value.trim();
@@ -761,6 +766,7 @@ async function renderSeasonBadge() {
     const s = await api('status');
     globalThis.PUBLIC_SEASON = s.season || 1; // 로그인 전 도움말·특성 설명이 지금 시즌 기준으로 보이게 (rules.js seasonNow)
     if (NOTE_NEW !== !!s.noteNew) { NOTE_NEW = !!s.noteNew; renderNotes(); }
+    if (XMAS_ON !== !!s.xmas) { XMAS_ON = !!s.xmas; if (!$('#title').hidden) xmasApply(); } // 크리스마스 테마 (2026-12-22, 관리 → 공지)
     lastTitlePopup = s.titlePopup || null; $('#tNoticeRow').hidden = !lastTitlePopup; // [📢 공지] 단추: 알림이 있을 때만
     showTitlePopup(s.titlePopup);
     preparing = s.preparing ? s.season + (s.unified ? 1 : 0) : 0; // 통일로 끝났으면 다음 시즌, 문을 닫아 둔 새 시즌이면 그 시즌
@@ -1935,7 +1941,7 @@ function travSpawn() {
 const TRAV_V = 4; // 사람 그림을 바꾸면 올린다 (브라우저가 옛 그림을 기억하지 않게)
 
 // 크리스마스판 (2026-12-22 기획자): 'admin' = 관리자만 · 'all' = 모두 · 'off' = 끔. 장식한 집(style.css field_x) · 산타 옷 사람(*_x.png) · 길가 불빛 나무 · 눈
-const TITLE_XMAS = 'admin';
+let XMAS_ON = false; // 2026-12-22 기획자: 관리 → 공지 [크리스마스 테마] 체크 (서버 S.xmas, status로 받는다). 켜면 모두에게, 끄면 아무에게도
 // 길가 나무: 나무 줄 그림(xtree)을 땅과 같은 속도로 흘리고, 불빛만 뽑은 두 장(xlightA·B)을 번갈아 깜빡인다. 그림은 tools/titlebg_xtree.ps1
 const XTREE = { w: 452, h: 76, bottom: 32.5, sec: 320, loops: 12 }; // 그림 폭 452px = 113vh (땅 그림 두 장 폭), 320초에 12번 = 땅과 같은 초당 4.24vh
 let xmasRaf = 0;
@@ -1949,6 +1955,11 @@ function xmasStart() {
     if (prev) prev.after(el); else document.body.prepend(el); prev = el; // 나무 → 불빛 차례 (불빛이 위)
   }
   snowStart();
+}
+// 첫 화면이면 크리스마스판을 켜고 끈다. 사람이 이미 지나가는 중이면 그 사람은 그대로 (다음 사람부터 옷이 바뀐다)
+function xmasApply() {
+  document.body.classList.toggle('xmas', document.body.classList.contains('titleAnim') && XMAS_ON);
+  if (document.body.classList.contains('xmas')) xmasStart(); else xmasStop();
 }
 function xmasStop() { document.querySelectorAll('.xmasLayer, #snowCv').forEach(e => e.remove()); cancelAnimationFrame(xmasRaf); xmasRaf = 0; }
 // 눈 (2026-12-22): 네모난 도트 눈송이. 가까운 눈은 크고 빠르게, 먼 눈은 작고 느리게. 미니게임 중(bgPause)·창이 숨으면 멈춘다
@@ -1990,9 +2001,9 @@ function showScreen(id) {
   $('#who').hidden = (id === 'title' && !(ME && ME.nickname)) || id === 'hofPage' || id === 'leavePage';
   document.body.classList.toggle('onTitle', id === 'title');
   document.body.classList.toggle('titleAnim', id === 'title' && !matchMedia('(max-width: 700px)').matches && (TITLE_BG === 'all' || (TITLE_BG === 'admin' && IS_ADMIN))); // 휴대폰(폭 700px 이하)은 끔 (2026-11-29 기획자) // 첫 화면 흐르는 배경 (2026-11-29)
-  document.body.classList.toggle('xmas', document.body.classList.contains('titleAnim') && (TITLE_XMAS === 'all' || (TITLE_XMAS === 'admin' && IS_ADMIN))); // 크리스마스판 (2026-12-22)
+  xmasApply(); // 크리스마스판 (2026-12-22, 관리 → 공지에서 켜고 끈다)
   if (document.body.classList.contains('titleAnim')) travStart(); else travStop(); // 지나가는 사람 (2026-11-29)
-  if (document.body.classList.contains('xmas')) xmasStart(); else xmasStop();
+
   $('#miniLink').hidden = id !== 'title';
   $('#mTabs').hidden = id !== 'game'; // 휴대폰 아래 탭은 게임 화면에서만
   $('#refreshBtn').hidden = id !== 'game'; // 새로고침 단추도 게임 화면에서만
@@ -2551,7 +2562,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261222204232&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261222204436&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2623,7 +2634,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261222204232&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261222204436&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2641,7 +2652,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261222204232&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261222204436&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2651,7 +2662,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261222204232&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261222204436&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
