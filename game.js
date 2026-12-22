@@ -1926,13 +1926,56 @@ function travSpawn() {
     const el = document.createElement('div');
     el.className = 'trav';
     el.style.cssText = `width:${W}px;height:${H}px;bottom:${TRAV_FOOT - Math.random()}vh;background-image:url("${im.src}");background-size:${W * 4}px ${H}px;--sw:${W * 4}px;animation-duration:${4 / t.fps}s`;
-    document.body.prepend(el); // 맨 앞에 넣어서 다른 화면 요소보다 아래에 그려지게
+    const tr = [...document.querySelectorAll('.xmasLayer')].pop(); if (tr) tr.after(el); else document.body.prepend(el); // 맨 앞에 넣어서 다른 화면 요소보다 아래에 그려지게 (크리스마스판: 길가 나무보다 앞)
     const flip = right ? '' : ' scaleX(-1)';
     el.animate([{ transform: `translateX(${x0}px)${flip}` }, { transform: `translateX(${x1}px)${flip}` }], { duration: dur, easing: 'linear' }).onfinish = () => el.remove();
   };
-  im.src = `img/titlebg/${t.img}.png?v=${TRAV_V}`;
+  im.src = `img/titlebg/${t.img}${document.body.classList.contains('xmas') ? '_x' : ''}.png?v=${TRAV_V}`; // 크리스마스판: 산타 옷 (2026-12-22)
 }
 const TRAV_V = 2; // 사람 그림을 바꾸면 올린다 (브라우저가 옛 그림을 기억하지 않게)
+
+// 크리스마스판 (2026-12-22 기획자): 'admin' = 관리자만 · 'all' = 모두 · 'off' = 끔. 장식한 집(style.css field_x) · 산타 옷 사람(*_x.png) · 길가 불빛 나무 · 눈
+const TITLE_XMAS = 'admin';
+// 길가 나무: 나무 줄 그림(xtree)을 땅과 같은 속도로 흘리고, 불빛만 뽑은 두 장(xlightA·B)을 번갈아 깜빡인다. 그림은 tools/titlebg_xtree.ps1
+const XTREE = { w: 452, h: 60, bottom: 32.5, sec: 320, loops: 12 }; // 그림 폭 452px = 113vh (땅 그림 두 장 폭), 320초에 12번 = 땅과 같은 초당 4.24vh
+let xmasRaf = 0;
+function xmasStart() {
+  if (document.querySelector('.xmasLayer')) return;
+  const W = XTREE.w * TRAV_PX, H = XTREE.h * TRAV_PX; let prev = null;
+  for (const n of ['xtree', 'xlightA', 'xlightB']) {
+    const el = document.createElement('div');
+    el.className = 'xmasLayer ' + n;
+    el.style.cssText = `height:${H}vh;bottom:${XTREE.bottom}vh;background-image:url("img/titlebg/${n}.png?v=${TRAV_V}");background-size:${W}vh ${H}vh;--pan:-${(W * XTREE.loops).toFixed(2)}vh;animation-duration:${XTREE.sec}s${n === 'xtree' ? '' : ', 1.2s'}`;
+    if (prev) prev.after(el); else document.body.prepend(el); prev = el; // 나무 → 불빛 차례 (불빛이 위)
+  }
+  snowStart();
+}
+function xmasStop() { document.querySelectorAll('.xmasLayer, #snowCv').forEach(e => e.remove()); cancelAnimationFrame(xmasRaf); xmasRaf = 0; }
+// 눈 (2026-12-22): 네모난 도트 눈송이. 가까운 눈은 크고 빠르게, 먼 눈은 작고 느리게. 미니게임 중(bgPause)·창이 숨으면 멈춘다
+function snowStart() {
+  const cv = document.createElement('canvas'); cv.id = 'snowCv'; document.body.append(cv); // 맨 뒤에 넣어 사람·나무보다 앞에 (첫 화면 글·단추는 z-index 1이라 그 위)
+  const g = cv.getContext('2d'); let W = 0, H = 0, px = 1, last = 0;
+  const fit = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; px = Math.max(1, Math.round(H * TRAV_PX / 100)); };
+  fit(); addEventListener('resize', fit);
+  const flakes = Array.from({ length: 220 }, () => { const z = Math.random(); return { x: Math.random(), y: Math.random(), z, s: z < 0.5 ? 1 : z < 0.85 ? 2 : 3, ph: Math.random() * 6.3 }; });
+  const step = t => {
+    if (!cv.isConnected) return;
+    xmasRaf = requestAnimationFrame(step);
+    const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
+    if (document.body.classList.contains('bgPause')) return;
+    g.clearRect(0, 0, W, H);
+    for (const f of flakes) {
+      const v = 0.03 + f.z * 0.09; // 화면 높이 비율 / 초
+      f.y += v * dt; f.ph += dt * (0.6 + f.z);
+      f.x += (Math.sin(f.ph) * 0.004 - (0.004 + f.z * 0.02)) * dt * H / W; // 살랑살랑 + 땅 흐름 쪽(왼쪽)으로 조금
+      if (f.y > 1.02) { f.y = -0.02; f.x = Math.random() * 1.1; }
+      if (f.x < -0.02) f.x += 1.04;
+      g.fillStyle = `rgba(235,242,255,${0.45 + f.z * 0.45})`;
+      const sz = f.s * px; g.fillRect(Math.round(f.x * W / px) * px, Math.round(f.y * H / px) * px, sz, sz);
+    }
+  };
+  xmasRaf = requestAnimationFrame(step);
+}
 
 // 첫 화면 흐르는 배경 (2026-11-29 기획자): 'admin' = 관리자만 시험 · 'all' = 모두 · 'off' = 끔. 그림·CSS는 tools/titlebg_process.ps1 · tools/titlebg_css.js
 const TITLE_BG = 'all'; // 2026-11-29 기획자: 모두에게 공개 (그 전엔 'admin')
@@ -1947,7 +1990,9 @@ function showScreen(id) {
   $('#who').hidden = (id === 'title' && !(ME && ME.nickname)) || id === 'hofPage' || id === 'leavePage';
   document.body.classList.toggle('onTitle', id === 'title');
   document.body.classList.toggle('titleAnim', id === 'title' && !matchMedia('(max-width: 700px)').matches && (TITLE_BG === 'all' || (TITLE_BG === 'admin' && IS_ADMIN))); // 휴대폰(폭 700px 이하)은 끔 (2026-11-29 기획자) // 첫 화면 흐르는 배경 (2026-11-29)
+  document.body.classList.toggle('xmas', document.body.classList.contains('titleAnim') && (TITLE_XMAS === 'all' || (TITLE_XMAS === 'admin' && IS_ADMIN))); // 크리스마스판 (2026-12-22)
   if (document.body.classList.contains('titleAnim')) travStart(); else travStop(); // 지나가는 사람 (2026-11-29)
+  if (document.body.classList.contains('xmas')) xmasStart(); else xmasStop();
   $('#miniLink').hidden = id !== 'title';
   $('#mTabs').hidden = id !== 'game'; // 휴대폰 아래 탭은 게임 화면에서만
   $('#refreshBtn').hidden = id !== 'game'; // 새로고침 단추도 게임 화면에서만
@@ -2506,7 +2551,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261221235011&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261222203219&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2578,7 +2623,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261221235011&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261222203219&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2596,7 +2641,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261221235011&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261222203219&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2606,7 +2651,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261221235011&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261222203219&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
