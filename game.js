@@ -376,7 +376,8 @@ function adminDialog(tab = 'users', fid = null) {
 
 // 오픈 예고 문구: 시즌 5 · 11월 8일(일) 저녁 8시 시작 예정 (연도는 보이지 않는다)
 const hourText = h => (h < 6 ? `새벽 ${h}시` : h < 12 ? `오전 ${h}시` : h === 12 ? '낮 12시' : h < 18 ? `오후 ${h - 12}시` : `저녁 ${h - 12}시`);
-const openText = ({ season, at, label }) => { const k = new Date(at + 9 * 3600000); return `시즌 ${season}${label ? `(${label})` : ''} · ${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일(${'일월화수목금토'[k.getUTCDay()]}) ${hourText(k.getUTCHours())} 시작 예정`; };
+const unpackSeasonLabel = label => typeof label === 'string' && label.startsWith('~') ? { name: label.slice(1).split('|')[0], extra: label.includes('|') ? label.slice(label.indexOf('|') + 1) : '' } : null;
+const openText = ({ season, at, label }) => { const k = new Date(at + 9 * 3600000), alias = unpackSeasonLabel(label); return `시즌 ${alias ? alias.name : season}${(alias ? alias.extra : label) ? `(${alias ? alias.extra : label})` : ''} · ${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일(${'일월화수목금토'[k.getUTCDay()]}) ${hourText(k.getUTCHours())} 시작 예정`; };
 
 // ===== 관리 창 (관리자만, 어느 화면에서든 오른쪽 위 "🛠 관리") =====
 // 장수가 없거나 세력에 들기 전에도 쓸 수 있다. 턴·시즌을 바꾸면 모든 장수에게 적용된다
@@ -485,12 +486,12 @@ function adminToolsDialog() {
     <div class="adminCard wide" data-sec="season">
     ${head('다음 시즌 오픈 예약', '한국 시각')}
     <div class="acNow">${plan ? `<b>${esc(openText(plan))}</b><br><span class="dim small">${plan.auto ? (S.season !== plan.season ? `🔓 그 시각에 시즌 ${S.season}이 끝나 있으면 ${esc(seasonMap().map.scenario || '지금')} 지도로 시즌 ${plan.season}을 만들어 자동으로 열어요. 아직 진행 중이면 예약만 없어져요.` : '🔓 그 시각에 자동으로 열려요.') : '🔒 예고만 보여요. 새 시즌과 문은 직접 처리해요.'}</span>` : '<span class="dim">예약 없음</span>'}</div>
-    <div class="acForm"><label>시즌 <input id="aoS" type="number" value="${plan ? plan.season : S ? S.season + (S.closed && !S.unified ? 0 : 1) : ''}" style="width:4em"></label>
+    <div class="acForm"><label>시즌 <input id="aoS" type="text" maxlength="24" value="${plan ? esc(unpackSeasonLabel(plan.label)?.name || plan.season) : S ? S.season + (S.closed && !S.unified ? 0 : 1) : ''}" style="width:9em"></label>
        <label><input id="aoY" type="number" value="${pk ? pk.getUTCFullYear() : new Date().getFullYear()}" style="width:5.5em">년</label>
        <label><input id="aoM" type="number" min="1" max="12" value="${pk ? pk.getUTCMonth() + 1 : ''}" style="width:3.5em">월</label>
        <label><input id="aoD" type="number" min="1" max="31" value="${pk ? pk.getUTCDate() : ''}" style="width:3.5em">일</label>
        <select id="aoH">${[...Array(24).keys()].map(h => `<option value="${h}"${(pk ? pk.getUTCHours() : 20) === h ? ' selected' : ''}>${hourText(h)}</option>`).join('')}</select></div>
-    <div class="acForm"><label>예고에 붙일 이름 <input id="aoL" type="text" maxlength="12" placeholder="예: 초한쟁패" value="${plan && plan.label ? esc(plan.label) : ''}" style="width:9em"></label> <span class="dim small">비우면 안 보여요</span></div>
+    <div class="acForm"><label>예고에 붙일 이름 <input id="aoL" type="text" maxlength="12" placeholder="예: 초한쟁패" value="${plan && plan.label ? esc(unpackSeasonLabel(plan.label)?.extra ?? plan.label) : ''}" style="width:9em"></label> <span class="dim small">비우면 안 보여요</span></div>
     <div class="acForm"><label class="lockSw"><input type="checkbox" id="aoAuto"${plan && plan.auto ? ' checked' : ''}> 자동 시즌 시작</label> <span class="dim small">체크하지 않으면 예고만 하고 자동으로 열지 않아요</span></div>
     <p class="acBtns">${plan ? '<button id="aoClear">예약 취소</button>' : ''}<button id="aoSave">${plan ? '예약 변경' : '예약 저장'}</button></p>
     </div>
@@ -557,7 +558,14 @@ function adminToolsDialog() {
     if ($('#aPopClear')) $('#aPopClear').onclick = async () => { if (!confirm('알림 팝업을 내릴까요?')) return; if (await call('adminPopup', { clear: true })) afterAdmin(); };
     $('#aoSave').onclick = async () => {
       const v = id => +$(id).value;
-      if (await call('nextOpen', { season: $('#aoS').value === '' ? NaN : v('#aoS'), year: v('#aoY'), month: $('#aoM').value === '' ? NaN : v('#aoM'), day: $('#aoD').value === '' ? NaN : v('#aoD'), hour: v('#aoH'), auto: $('#aoAuto').checked, label: $('#aoL').value.trim() })) afterAdmin();
+      const name = $('#aoS').value.trim(), extra = $('#aoL').value.trim();
+      if (!name) { alert('시즌 이름을 입력해 주세요.'); return; }
+      const isNumeric = /^\d+$/.test(name);
+      if (!isNumeric && (/[~|]/.test(name) || /[|]/.test(extra))) { alert('문자 시즌 이름에는 ~ 또는 | 기호를 사용할 수 없어요.'); return; }
+      const label = isNumeric ? extra : `~${name}${extra ? '|' + extra : ''}`;
+      if (label.length > 12) { alert('문자 시즌 이름과 붙일 이름은 합쳐서 11자 이하여야 해요.'); return; }
+      const season = isNumeric ? Number(name) : S.season + (S.closed && !S.unified ? 0 : 1);
+      if (await call('nextOpen', { season, year: v('#aoY'), month: $('#aoM').value === '' ? NaN : v('#aoM'), day: $('#aoD').value === '' ? NaN : v('#aoD'), hour: v('#aoH'), auto: $('#aoAuto').checked, label })) afterAdmin();
     };
     $('#aeKey').onchange = () => { $('#aeFx').textContent = regionEventText($('#aeKey').value); }; // 고른 이벤트의 효과 미리 보기 (2026-11-21)
     $('#aeRegion').onchange = () => { $('#aeCities').innerHTML = regionCityText($('#aeRegion').value); }; // 고른 구역의 성 미리 보기 (2026-11-21)
