@@ -355,6 +355,7 @@ function strike(side) {
     el("score").textContent = score;
     shake = 2;
     beep(620 + Math.min(score, 60) * 6, .07, "square", .05, 240);
+    if (QUEST && score >= QUEST) questOver('목표 달성!', true);
   } else {
     shake = 1.5;
     beep(300, .08, "square", .05, 500);
@@ -365,6 +366,7 @@ function gameOver(text) {
   state = "over"; overAt = performance.now(); overText = text; shake = 4;
   stopMusic();
   beep(150, .4, "sawtooth", .06, 50);
+  if (QUEST) { questOver(text, false); return; }
   const isBest = score > best;
   if (isBest) { best = score; el("best").textContent = best; try { localStorage.setItem("ilgi_best", best); } catch (e) {} }
   showMsg(`<span class="red">${text}</span><span class="big">처치 ${score}</span>` +
@@ -375,6 +377,33 @@ let menuHtml = "", rankOpen = false;
 function showMsg(html) {
   const m = el("msg"); menuHtml = html + MENU; rankOpen = false;
   m.classList.remove("rank"); m.innerHTML = menuHtml; m.hidden = false;
+}
+
+/* ── 의뢰 '일당백' (2026-12-23): 게임 창에서 #quest=목표로 연다. 1회 도전, 목표를 채우면 바로 끝. 랭킹·최고 기록과는 상관없음 ── */
+const QUEST = Number((/quest=(\d+)/.exec(location.hash) || [])[1]) || 0;
+let questUsed = false;
+const killB = () => { try { return parent !== window ? parent.killBridge : null; } catch (e) { return null; } };
+function questMsg(html, btn) { // btn: [동작, 글자]
+  const m = el("msg"); rankOpen = false; m.classList.remove("rank");
+  m.innerHTML = html + (btn ? `<div class="btns"><button class="gbtn" data-act="${btn[0]}">${btn[1]}</button></div>` : ""); m.hidden = false;
+}
+const questIntro = (note = "") => questMsg('<span class="big">일당백</span>' + `<span><b>${QUEST}명</b>을 베면 성공</span>` +
+  '<span class="wide">← → 키 또는 화면 왼쪽·오른쪽 터치로 벱니다</span><span class="narrow">좌우를 터치해 가까이 온 적을 베세요</span>' +
+  '<span class="wide">헛치거나 적이 닿으면 바로 끝납니다</span><span class="red">1회 도전 · 지거나 창을 닫으면 실패</span>' + note, ["start", "도전 시작"]);
+async function questStart() {
+  if (questUsed) return;
+  questUsed = true; questMsg("<span>준비 중…</span>");
+  let ok = false; try { ok = await killB().start(); } catch (e) { /* 연결 없음 */ }
+  if (!ok) { questUsed = false; questIntro('<span class="red">시작하지 못했어요</span>'); return; }
+  reset();
+}
+async function questOver(text, win) {
+  const n = score; state = "over"; overAt = performance.now(); stopMusic();
+  if (win) beep(880, .3, "square", .05, 440);
+  const head = `<span class="${win ? "" : "red"}">${text}</span><span class="big">처치 ${n} / ${QUEST}</span>`;
+  questMsg(head + "<span>결과를 보내는 중…</span>");
+  let r = null; try { r = await killB().end(n); } catch (e) { /* 아래 글로 */ }
+  questMsg(head + `<b>${r && r.ok ? "의뢰 성공!" : "의뢰 실패"}</b>` + (r && r.ok === win ? "" : `<span>${r ? r.text : "결과를 보내지 못했어요."}</span>`), ["qclose", "닫기"]);
 }
 
 /* ── 랭킹 (첫 화면 팝업 안에서만 서버와 통신) ──────── */
@@ -413,6 +442,7 @@ el("msg").addEventListener("click", async e => {
   const t = e.target.closest("[data-act]"); if (!t) return;
   const act = t.dataset.act; t.blur();
   if (act === "start") restart();
+  else if (act === "qclose") killB().close();
   else if (act === "rank") openRank();
   else if (act === "close") { rankOpen = false; const m = el("msg"); m.classList.remove("rank"); m.innerHTML = menuHtml; }
   else if (act === "post" || act === "del") {
@@ -483,6 +513,7 @@ function draw() {
 /* ── 입력 ──────────────────────────────────────────── */
 function restart() {
   // 게임오버 직후 연타로 바로 다시 시작되는 일을 막는다.
+  if (QUEST) { questStart(); return; }
   if (state === "over" && performance.now() - overAt < 500) return;
   rankOpen = false; /* 시작 효과음 뺌 (2026-11-07: 예전 8비트 곡처럼 들림) */ el("msg").classList.remove("rank"); reset();
 }
@@ -511,6 +542,8 @@ showMsg('<span class="big">일기당천</span>' +
   '<span class="narrow">좌우를 터치해 가까이 온 적을 베세요</span>' +
   '<span class="wide">칼이 닿는 거리 안에 들어온 적만 벨 수 있습니다</span>' +
   '<span class="wide">헛치거나 적이 닿으면 바로 끝납니다</span>');
+
+if (QUEST) { el("best").parentNode.innerHTML = `목표 <b id="best">${QUEST}</b>`; questIntro(); }
 
 let last = performance.now();
 function loop(now) {

@@ -2345,14 +2345,14 @@ function openMinigame() {
   outsideClose(w, closeMinigame);
   document.body.appendChild(w);
 }
-function openMiniPage(src, title, cls) {
+function openMiniPage(src, title, cls, hash = '') {
   closeMinigame();
   const w = document.createElement('div');
   bgmHold(true); // 미니게임 전투곡과 겹치지 않게 배경음악을 잠시 멈춘다 (2026-11-08)
   titleBgPause(true); // 첫 화면 흐르는 배경·지나가는 사람도 멈춘다 (2026-11-29 기획자)
   w.id = 'miniWrap';
   if (cls) w.className = cls; // rogue: 맹장집결은 넓은 창
-  w.innerHTML = '<div class="miniBox"><button class="miniClose" aria-label="닫기">✕</button><iframe src="' + src + '?t=' + Date.now() + '" title="' + title + '"></iframe></div>';
+  w.innerHTML = '<div class="miniBox"><button class="miniClose" aria-label="닫기">✕</button><iframe src="' + src + '?t=' + Date.now() + hash + '" title="' + title + '"></iframe></div>';
   w.querySelector('.miniClose').onclick = closeMinigame;
   const f = w.querySelector('iframe');
   f.onload = () => f.contentWindow.focus(); // 바로 화살표 키가 먹게
@@ -2564,7 +2564,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261223201825&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261223203140&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2587,6 +2587,7 @@ function questGoal(c, taken) { // 카드·맡은 의뢰의 성공 조건 한 줄
   if (Q.food) return `개인 군량 <b class="hi">${fmt(c.food || 0)}</b> 납품<br>맡으면 바로 성공`; // 군량 납품 (2026-12-19)
   if (c.k === 'letter') return `<b class="hi">${esc(to.name)}</b>에 문서 전달<br>도착하면 성공`;
   if (Q.duel) return `<b class="hi">${esc(c.foeName)}</b>(${Q.stat === 'int' ? '지력' : '무력'} ${c.foe})과 ${Q.duel === 'debate' ? '설전' : '결투'}<br>이기면 성공`;
+  if (Q.kills) return `미니게임 <b class="hi">일기당천</b>에서 <b class="hi">${c.kills}명</b> 처치<br>1회 도전 · 달성하면 바로 성공`; // 일당백 (2026-12-23)
   if (c.k === 'search') return `${c.what ? `<b class="hi">${esc(c.what)}</b> 찾기: ` : ''}<b class="hi">${esc(c.region)}</b>의 숨은 성<br>그 성에서 탐색하면 성공`; // 찾는 것 (2026-12-18)
   if (c.army) { const A = c.army; return `<b class="hi">${esc(A.name)}</b> (${A.unit} ${fmt(A.troops)} · 대장 통${A.lea} 무${A.war} 지${A.int})<br>${Q.army.rounds}합 안에 전멸시키거나 ${fmt(Q.army.flee)}명 이하로 줄이면 성공`; } // 잔당 토벌 (2026-12-19)
   if (c.k === 'raid') { const f = factionById(c.fac); return `${f ? `<span class="swatch" style="background:${f.color}"></span><b class="hi">${esc(f.name)}</b>` : '?'} 세력의 성에서 약탈<br>약탈하면 성공`; }
@@ -2601,7 +2602,7 @@ function questDialog() {
   const meta = (Q, extra) => `<span class="qMeta">${Q.stat ? `<span class="qTag">${statLabel(Q.stat)}</span>` : ''}<span class="qTag">${extra}</span></span>`;
   const mineIn = q && board.find(c => c.why === '맡는 중'); // 맡은 의뢰가 이 성 의뢰판에 있으면 그 칸에서 진행 (2026-12-18 기획자)
   const takenCard = c => { const Q = questQ(q.k), left = Math.max(0, q.until - S.turn); return `<div class="qCard qCur qk-${q.k}"><div class="qHead"><span class="qName">${Q.icon} ${Q.name}</span>${meta(Q, `${left}개월 남음`)}${Q.reserve && !(p.queue || []).some(o => o && o.cmd === 'questDo') ? `<button class="main qReBtn" id="qRe" title="예약표에서 고른 칸에 다시 넣어요">${dateOf(S.turn + 1 + slot).month}월 칸에 예약</button>` : '<span class="qSide qOn">맡은 의뢰</span>'}</div>${Q.reserve && !(p.queue || []).some(o => o && o.cmd === 'questDo') ? `<div class="qNote">예약 칸에 의뢰(${Q.name})이 없어요. 단추를 누르면 예약표에서 고른 칸에 다시 넣어요.</div>` : ''}
-      <div class="qGoal">${questGoal({ ...q, rate: Q.rate ? questRate(p, Q) : null }, true)}</div><div class="qRew"${Q.duel || Q.army ? ' style="display:flex;align-items:center;gap:8px"' : ''}><span>${questReward(Q, q)}</span>${Q.duel ? '<button class="main" id="qDuel" style="margin-left:auto;padding:3px 10px;white-space:nowrap" title="맡은 의뢰의 대결을 바로 시작해요">의뢰 수행</button>' : ''}${Q.army ? (() => { const queued = (p.queue || []).some(o => o && o.cmd === 'questDo'), why = queued ? '예약됨' : !(p.troops > 0) ? '병력 없음' : ''; return `<button class="main" id="qFight" style="margin-left:auto;padding:3px 10px;white-space:nowrap"${why ? ' disabled' : ''} title="예약표에서 고른 칸에 '의뢰(잔당 토벌)'을 넣어요">${why || '의뢰 수행'}</button>`; })() : ''}</div></div>`; }; // 설득·산적 제압 = 우하단 [의뢰 수행] (2026-12-19 기획자)
+      <div class="qGoal">${questGoal({ ...q, rate: Q.rate ? questRate(p, Q) : null }, true)}</div><div class="qRew"${Q.duel || Q.army || Q.kills ? ' style="display:flex;align-items:center;gap:8px"' : ''}><span>${questReward(Q, q)}</span>${Q.duel ? '<button class="main" id="qDuel" style="margin-left:auto;padding:3px 10px;white-space:nowrap" title="맡은 의뢰의 대결을 바로 시작해요">의뢰 수행</button>' : ''}${Q.kills ? `<button class="main" id="qKill" style="margin-left:auto;padding:3px 10px;white-space:nowrap"${q.run ? ' disabled' : ''} title="일기당천에 도전해요 (1회)">${q.run ? '도전 중' : '의뢰 수행'}</button>` : ''}${Q.army ? (() => { const queued = (p.queue || []).some(o => o && o.cmd === 'questDo'), why = queued ? '예약됨' : !(p.troops > 0) ? '병력 없음' : ''; return `<button class="main" id="qFight" style="margin-left:auto;padding:3px 10px;white-space:nowrap"${why ? ' disabled' : ''} title="예약표에서 고른 칸에 '의뢰(잔당 토벌)'을 넣어요">${why || '의뢰 수행'}</button>`; })() : ''}</div></div>`; }; // 설득·산적 제압 = 우하단 [의뢰 수행] (2026-12-19 기획자)
   const cur = q && !mineIn ? takenCard() : ''; // 다른 성에서 맡았거나 의뢰판이 바뀐 뒤
   const side = c => c.why === '맡는 중' ? '<span class="qSide qOn">맡는 중</span>' : /맡았던/.test(c.why || '') ? '<span class="qSide">끝난 의뢰</span>' : (c.why && !/이번 턴|이미 맡은 의뢰/.test(c.why) ? `<button class="qTake" disabled title="${esc(c.why)}">${esc(c.why)}</button>` : `<button class="main qTake" data-i="${c.i}" data-key="${questKey(p.city, c.i, questPeriod(), !isRonin(p))}"${c.why ? ' disabled' : ''}>수락</button>`); // 2026-12-19 기획자: 막힌 이유(예: 호족 비호 명성 20 미만)를 단추 자리에 짧게
   const cards = board.map(c => { const Q = questQ(c.k); if (c === mineIn) return takenCard(c); return `<div class="qCard qk-${c.k}"><div class="qHead"><span class="qName">${Q.icon} ${Q.name}</span>${meta(Q, `기한 ${Q.turns}개월`)}${side(c)}</div>
@@ -2620,6 +2621,8 @@ function questDialog() {
     if (fb) fb.onclick = async () => { closeModal(); await reserve({ cmd: 'questDo', type: q.k }); renderAll(); };
     const du = box.querySelector('#qDuel'); // 설득·산적 제압 (2026-12-19 기획자: 의뢰 칸 안)
     if (du) du.onclick = () => { closeModal(); questDuelGo(); };
+    const kl = box.querySelector('#qKill'); // 일당백 (2026-12-23)
+    if (kl) kl.onclick = () => { closeModal(); questKillGo(); };
     const d = box.querySelector('#qDrop');
     if (d) d.onclick = async () => { if (!confirm(`맡은 의뢰를 포기할까요? 명성 -${RULES.quest.dropFame}`)) return; closeModal(); if (await call('questDrop')) renderAll(); };
   });
@@ -2636,14 +2639,45 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261223201825&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261223203140&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
 }
+// 일당백 (2026-12-23 기획자): 일기당천 창을 의뢰용(#quest=목표)으로 연다. 창 안의 [도전 시작]을 눌러야 도전이 시작된다 (그 전에 닫으면 아무 일 없음)
+let KILL_ID = null; // 도전 중인 id (결과를 보내면 null)
+window.killBridge = {
+  start: async () => { if (!(await call('questKillStart'))) return false; const r = me() && me().quest && me().quest.run; KILL_ID = r ? r.id : null; return !!r; },
+  end: async score => { // 연결이 끊기면 몇 번 다시 보낸다
+    const id = KILL_ID;
+    if (!id) return { ok: false, text: '이미 끝난 도전이에요.' };
+    KILL_ID = null;
+    for (let n = 0; n < 4; n++) {
+      try {
+        const d = await api('questKillEnd', { id, score });
+        applyView(d);
+        const pop = me() && me().questPop;
+        return pop && pop.id === id ? { ok: pop.ok, text: pop.text } : { ok: false, text: d.error || '결과를 확인하지 못했어요.' };
+      } catch (e) { await new Promise(r => setTimeout(r, 1500)); }
+    }
+    return { ok: false, text: '서버와 연결하지 못했어요. 잠시 뒤 의뢰 창에서 확인해 주세요.' };
+  },
+  close: () => questKillClose(0),
+};
+async function questKillClose(score) {
+  if (KILL_ID) { if (!confirm('지금 닫으면 의뢰는 실패해요. 닫을까요?')) return; if (KILL_ID) await killBridge.end(score); }
+  closeMinigame(); renderAll();
+}
+function questKillGo() {
+  const q = me() && me().quest;
+  if (!q || !q.kills || q.run) return;
+  KILL_ID = null;
+  openMiniPage('minigame.html', '일당백', '', '#quest=' + q.kills);
+  $('#miniWrap .miniClose').onclick = () => { let n = 0; try { n = +$('#miniWrap iframe').contentDocument.getElementById('score').textContent || 0; } catch (e) { /* 0 */ } questKillClose(n); };
+}
 function questPopCheck() {
   const p = me(), pop = p && p.questPop;
-  if (!pop || !$('#modal').hidden || document.getElementById('duelWrap')) return;
+  if (!pop || !$('#modal').hidden || document.getElementById('duelWrap') || document.getElementById('miniWrap')) return;
   let seen = ''; try { seen = localStorage.getItem(QUEST_POP_KEY) || ''; } catch (e) { /* 없음 */ }
   if (seen === pop.id) return;
   try { localStorage.setItem(QUEST_POP_KEY, pop.id); } catch (e) { /* 이번만 */ }
@@ -2654,7 +2688,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261223201825&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261223203140&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2664,7 +2698,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261223201825&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261223203140&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }

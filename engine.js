@@ -2636,6 +2636,7 @@ function questBoard(cid, period = questPeriod(), gen = false) { // gen: 일반 �
     if (Q.foe) { card.foe = Q.foe[0] + Math.floor(rnd() * (Q.foe[1] - Q.foe[0] + 1)); card.foeName = pick(Q.foes); }
     if (k === 'search') { const near = (Q.near ? questNear(cid, Q.near) : MAP.cities.filter(c => c.id !== cid)).filter(c => regionOf(c)); if (!near.length) continue; const c = pick(near); card.hide = c.id; card.region = searchRegionText(regionOf(c), Q); if (Q.whats) card.what = pick(Q.whats); } // 찾는 것 (2026-12-18) // 2026-12-18: 4칸 안, 그 성은 빼고
     if (k === 'raid') card.fac = pick(facs).id;
+    if (Q.kills) card.kills = Q.kills[0] + Math.floor(rnd() * (Q.kills[1] - Q.kills[0] + 1)); // 일당백 목표 (2026-12-23)
     if (Q.army) { const A = Q.army, ri = r => r[0] + Math.floor(rnd() * (r[1] - r[0] + 1)); card.army = { name: pick(A.names), unit: pick(A.units), troops: Math.round(ri(A.troops) / 100) * 100, lea: ri(A.lea), war: ri(A.war), int: ri(A.int) }; } // 잔당 토벌 (2026-12-19)
     card.gold = Math.round((Q.gold[0] + rnd() * (Q.gold[1] - Q.gold[0])) / 10) * 10;
     if (Q.food) { card.food = Math.round((Q.food[0] + rnd() * (Q.food[1] - Q.food[0])) / 50) * 50; card.gold = Math.floor(card.food / Q.foodPerGold); } // 군량 납품: 바칠 군량 (50 단위) → 금 // 의뢰판에 뜰 때 금을 하나로 정함, 일의 자리 반올림 (2026-12-18 기획자)
@@ -2676,6 +2677,7 @@ function questAccept(g, i, admin = false, seen = null) { // key: 화면이 그�
   if (card.gold) g.quest.gold = card.gold;
   if (card.fac) g.quest.fac = card.fac;
   if (card.army) g.quest.army = { ...card.army };
+  if (card.kills) g.quest.kills = card.kills;
   if (Q.food) { g.food = (g.food || 0) - card.food; g.quest.food = card.food; questFinish(g, true, `군량 ${fmt(card.food)} 납품`, true); return ''; } // 군량 납품: 바로 성공 (즉시 의뢰라 이번 턴엔 새 의뢰 X)
   if (Q.reserve) { // 다음 턴 예약 칸에 '의뢰(이름)' (2026-12-18 기획자)
     const o = { cmd: 'questDo', type: card.k };
@@ -2688,6 +2690,7 @@ function questGoalText(q) {
   const Q = questKind(q.k, q.gen);
   if (q.to) return `${cityById(q.to).name}에 가기`;
   if (q.foe) return `${q.foeName}(${Q.stat === 'int' ? '지력' : '무력'} ${q.foe})과 ${Q.duel === 'debate' ? '설전' : '결투'}`;
+  if (q.kills) return `일기당천에서 ${q.kills}명 처치`;
   if (q.region) return `${q.region} 어딘가의 성에서 탐색`;
   if (q.fac) return `${(factionById(q.fac) || {}).name || '?'} 세력의 성에서 약탈 성공`;
   if (q.army) return `${q.army.name}(${q.army.unit} ${fmt(q.army.troops)}) 토벌 — 의뢰 창에서 [의뢰 수행]`;
@@ -2805,13 +2808,37 @@ function questDuelApply(results) {
     g.questPop = { id: r.id, ok, text };
   }
 }
+// 일당백 (2026-12-23 기획자): 미니게임 일기당천 1회 도전. g.quest.run = { id, at }가 있으면 도전 중
+function questKillStart(g) {
+  const q = g.quest, Q = q && questKind(q.k, q.gen);
+  if (!Q || !Q.kills || !q.kills) return '일당백 의뢰를 맡고 있지 않아요.';
+  if (q.run) return '이미 도전을 시작했어요. (1회 도전)';
+  q.run = { id: 'k' + Date.now() + String(randInt(100, 999)), at: Date.now() };
+  return '';
+}
+function questKillEnd(g, id, score) { // score: 벤 수 (창을 닫으면 그때까지 벤 수)
+  const q = g.quest, Q = q && questKind(q.k, q.gen);
+  if (!Q || !q.run || q.run.id !== id) return '이미 끝난 도전이에요.';
+  const n = Math.max(0, Math.min(999, Math.floor(Number(score) || 0))), hit = n >= q.kills, fast = hit && Date.now() - q.run.at < q.kills * Q.minMs;
+  const ok = hit && !fast, text = questFinish(g, ok, ok ? `${q.kills}명 처치` : fast ? '기록을 확인할 수 없다' : `${n}명 처치 (목표 ${q.kills}명)`, true);
+  g.questPop = { id, ok, text };
+  return '';
+}
+function questKillTimeout() { // 시작해 놓고 결과가 안 온 도전 (새로고침·창 닫힘): 실패 (tick)
+  for (const g of allGenerals()) {
+    const q = g.quest, r = q && q.run, Q = r && questKind(q.k, q.gen);
+    if (!r || Date.now() - r.at < ((Q && Q.maxMs) || 3e5)) continue;
+    if (!Q) { questClear(g); continue; }
+    g.questPop = { id: r.id, ok: false, text: questFinish(g, false, '도전을 끝내지 못했다', true) };
+  }
+}
 // 매 턴: 재야가 아니게 됐으면 의뢰를 지우고, 기한이 지났으면 사라진다 (벌칙 없음). 경기 중이면 기다린다
 function questTick() {
   if (!S.questSeed) S.questSeed = randInt(1, 1e9);
   for (const g of allGenerals()) {
     if (!g.quest) continue;
     if (g.quest.gen ? isRonin(g) || isCommander(g) : !isRonin(g)) { questClear(g); continue; } // 재야 의뢰는 재야가 아니게 되면, 일반 장수 의뢰는 재야·군주가 되면 사라진다 (2026-12-20 기획자)
-    if (S.turn < g.quest.until || (g.quest.duel && (S.questDuels || {})[g.quest.duel])) continue;
+    if (S.turn < g.quest.until || g.quest.run || (g.quest.duel && (S.questDuels || {})[g.quest.duel])) continue;
     const Q = questKind(g.quest.k, g.quest.gen) || { name: '의뢰' }; // 없앤 종류(약탈 청부 등)도 기한이 지나면 정리
     questClear(g);
     addLog(g, `📜 「${Q.name}」 의뢰 기한이 지나 의뢰가 사라졌다.`);
@@ -2819,7 +2846,7 @@ function questTick() {
 }
 function questDrop(g) {
   if (!g.quest) return '맡은 의뢰가 없어요.';
-  if (g.quest.duel && (S.questDuels || {})[g.quest.duel]) return '미니게임이 진행 중이에요.';
+  if (g.quest.run || (g.quest.duel && (S.questDuels || {})[g.quest.duel])) return '미니게임이 진행 중이에요.';
   const Q = questKind(g.quest.k, g.quest.gen) || { name: '의뢰' }, lost = Math.min(g.merit || 0, RULES.quest.dropFame);
   questClear(g);
   g.merit = (g.merit || 0) - lost;
