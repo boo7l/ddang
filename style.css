@@ -1594,3 +1594,7 @@ table.rank.ofTable th, table.rank.ofTable td, table.rank.ofTable .num { text-ali
 #commands .freeRiseBar.soon { color: #e05a4a; }
 /* 능력 고정 체크박스를 수련 바로 아래 칸에 (2026-12-19 기획자). 휴대폰(한 줄 4칸)은 격자 맨 끝 오른쪽 */
 #commands .cmds .lockCell { display: flex; align-items: flex-start; justify-content: center; padding-top: 2px; }
+/* 재야: 수련 단추 + 바로 밑 능력 고정 체크 (2026-12-23 기획자) */
+#commands .cmds:has(.trainCell) { align-items: start; }
+#commands .trainCell { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; }
+#commands .trainCell .lockSw { justify-content: center; white-space: nowrap; }
