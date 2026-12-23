@@ -1574,8 +1574,8 @@ table.rank.ofTable th, table.rank.ofTable td, table.rank.ofTable .num { text-ali
 /* 의뢰 카드: 창 바탕과 구분되게 한 가지 색 (2026-12-18 기획자: 종류마다 다르게 X) */
 .qCard { background: rgba(0, 0, 0, 0.28); }
 .qCard.qCur { border-color: var(--title); box-shadow: 0 0 0 1px var(--title) inset; }
-.qCard.qk-martialGod, .qCard.qk-debateGod { background: rgba(120, 70, 150, 0.22); border-color: #8a6aa8; } /* 2026-12-19 기획자: 모든 무술·화술의 신 칸은 색을 조금 다르게 (보라빛) */
-.qCard.qk-martialGod.qCur, .qCard.qk-debateGod.qCur { border-color: var(--title); }
+.qCard.qk-martialGod, .qCard.qk-debateGod, .qCard.qk-hundred { background: rgba(120, 70, 150, 0.22); border-color: #8a6aa8; } /* 2026-12-19 기획자: 모든 무술·화술의 신 칸은 색을 조금 다르게 (보라빛) */
+.qCard.qk-martialGod.qCur, .qCard.qk-debateGod.qCur, .qCard.qk-hundred.qCur { border-color: var(--title); }
 
 /* 군주 칸 (2026-12-18 기획자: 나열이 멋없음): 군주·담당관 명단 상자 + 군령·내정·인사 단추 묶음 (명령 탭 색 띠와 같은 색) */
 #cmdr .cmdrStaff { margin: 2px 0 8px; border: 1px solid var(--gold-dark); background: rgba(0, 0, 0, .22); }
