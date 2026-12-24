@@ -2653,8 +2653,8 @@ const questKey = (cid, i, period = questPeriod(), gen = false) => `${gen ? 'g:' 
 const questRate = (g, Q) => Q.rate ? Math.max(Q.rate.min, Math.min(Q.rate.max, Math.round(effStats(g)[Q.stat] + Q.rate.plus + (Q.rate.perTroop ? (g.troops || 0) * Q.rate.perTroop : 0)))) : 100; // perTroop: 대상단 호위 병력 보너스
 // 의뢰를 맡을 수 없는 이유 ('' = 됨)
 function questBlocked(g, cid, i, admin = false, k = null, card = null) { // admin: 관리자는 한 턴에 여러 의뢰 (2026-12-17 기획자, 시험용)
-  const gen = !isRonin(g); // 일반 장수판 (2026-12-20 기획자): 우리 세력 성에서만, 군주는 못 맡음
-  if (gen) { if (!g.faction) return '맡을 수 없어요'; if (!questGenOn(admin)) return '아직 열리지 않았어요'; if (isCommander(g)) return '군주는 못 맡아요'; if (!cityById(cid) || cityById(cid).faction !== g.faction) return '우리 세력 성만'; }
+  const gen = !isRonin(g); // 일반 장수판 (2026-12-20 기획자): 우리 세력 성에서만 (2026-12-24 기획자: 군주도 가능)
+  if (gen) { if (!g.faction) return '맡을 수 없어요'; if (!questGenOn(admin)) return '아직 열리지 않았어요'; if (!cityById(cid) || cityById(cid).faction !== g.faction) return '우리 세력 성만'; }
   if (g.quest) return g.quest.key === questKey(cid, i, questPeriod(), gen) ? '맡는 중' : '이미 맡은 의뢰가 있어요';
   if (g.questDoneTurn === S.turn && !admin) return '이번 턴엔 이미 의뢰를 끝냈어요';
   if ((g.questTaken || []).includes(questKey(cid, i, questPeriod(), gen))) return '이미 맡았던 의뢰예요';
@@ -2839,7 +2839,7 @@ function questTick() {
   if (!S.questSeed) S.questSeed = randInt(1, 1e9);
   for (const g of allGenerals()) {
     if (!g.quest) continue;
-    if (g.quest.gen ? isRonin(g) || isCommander(g) : !isRonin(g)) { questClear(g); continue; } // 재야 의뢰는 재야가 아니게 되면, 일반 장수 의뢰는 재야·군주가 되면 사라진다 (2026-12-20 기획자)
+    if (g.quest.gen ? isRonin(g) : !isRonin(g)) { questClear(g); continue; } // 재야 의뢰는 재야가 아니게 되면, 일반 장수 의뢰는 재야가 되면 사라진다 (2026-12-20 기획자, 2026-12-24부터 군주가 돼도 유지)
     if (S.turn < g.quest.until || g.quest.run || (g.quest.duel && (S.questDuels || {})[g.quest.duel])) continue;
     const Q = questKind(g.quest.k, g.quest.gen) || { name: '의뢰' }; // 없앤 종류(약탈 청부 등)도 기한이 지나면 정리
     questClear(g);
