@@ -223,7 +223,7 @@ function helpTopics() {
         `수비 부대를 다 쓰러뜨리면 성벽을 공격해요. 남은 병력의 ${+(R.siegeRate.min * 100).toFixed(1)}~${+(R.siegeRate.max * 100).toFixed(1)}%만큼 방어를 깎고, 그 ${R.siegeLossMax > R.siegeLoss ? `${R.siegeLoss}~${R.siegeLossMax}` : R.siegeLoss}배의 병력을 잃어요.`,
         `<b>방어가 0이 되면 점령</b>. 점령한 장수는 금 ${fmt(R.battleReward)}을 받아요 (${R.recaptureGold.turns}턴 안에 주인이 바뀐 성이면 절반).`,
         `적 성을 점령하면 낮은 확률로 <b>보물</b>이나 <b>특성 주머니</b>를 얻어요.`]),
-        detail: ul([`점령한 성은 군량이 ${pct(R.captureKeep.min)}~${pct(R.captureKeep.max)}%만 남고(최소 ${fmt(R.captureFoodMin)}), 농업·상업·치안이 깎이고, 방어는 ${grades.slice(0, 3).map(k => `${gName[k]} ${R.captureWall[k]}`).join('·')}으로 다시 세워져요.`, `${R.captureRepeatTurns}턴 안에 다시 함락된 성은 농업·상업이 덜 깎여요.`]), related: [] },
+        detail: ul([`점령한 성은 군량이 ${pct(R.captureKeep.min)}~${pct(R.captureKeep.max)}%만 남고(최소 ${fmt(R.captureFoodMin)}), 농업·상업${R.captureDevMin ? `(최소 ${R.captureDevMin})` : ''}·치안이 깎이고, 방어는 ${grades.slice(0, 3).map(k => `${gName[k]} ${R.captureWall[k]}`).join('·')}으로 다시 세워져요.`, `${R.captureRepeatTurns}턴 안에 다시 함락된 성은 농업·상업이 덜 깎여요.`]), related: [] },
       { id: 'skill', title: '전투 기술', keys: ['단기접전', '책략', '돌격', '일기토'], body: ul([
         `<b>단기접전</b>: 양쪽 무력 ${R.duel.minWar} 이상이면 합마다 가끔. 이긴 쪽은 피해가 없고 진 쪽만 크게 잃어요.`,
         `<b>책략</b>(지력)·<b>돌격</b>(무력): ${R.scheme.minInt} 이상이면 상대보다 낮아도 합마다 가끔 일방적으로 쳐요. 능력치가 높을수록 자주, 차이가 클수록 아파요.`,
