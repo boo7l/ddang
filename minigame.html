@@ -381,6 +381,7 @@ function showMsg(html) {
 
 /* ── 의뢰 '일당백' (2026-12-23): 게임 창에서 #quest=목표로 연다. 1회 도전, 목표를 채우면 바로 끝. 랭킹·최고 기록과는 상관없음 ── */
 const QUEST = Number((/quest=(\d+)/.exec(location.hash) || [])[1]) || 0;
+const QUEST_SPEED = 1.15;     // 일당백은 게임 전체(적 속도·간격)가 일반 일기당천보다 15% 빠르다 (2026-12-24 기획자)
 let questUsed = false;
 const killB = () => { try { return parent !== window ? parent.killBridge : null; } catch (e) { return null; } };
 function questMsg(html, btn) { // btn: [동작, 글자]
@@ -548,7 +549,7 @@ if (QUEST) { el("best").parentNode.innerHTML = `목표 <b id="best">${QUEST}</b>
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  step(dt); draw();
+  step(QUEST ? dt * QUEST_SPEED : dt); draw();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
