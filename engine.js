@@ -100,6 +100,18 @@ const policyFxOn = () => commanderOn() && seasonNow() >= RULES.commander.policyF
 const polNote = (u, key) => (u[key] ? ` · ${key === 'polAtk' ? `🗡 ${u.name} 방침 공격력 +` : `🛡 ${u.name} 방침 받는 피해 -`}${Math.round(u[key] * 100)}%` : ''); // 전투 기록 (2026-11-27)
 const policyFx = (fid, key, cityId) => { const P = RULES.commander.policyFx, pol = fid && S.policy && S.policy[fid]; return policyFxOn() && pol && pol[key] === cityId && S.turn >= (pol[key + 'On'] || 0) && commanderOf(fid) ? P[key] : 0; };
 const isCommander = g => !!(g && g.faction && commanderOf(g.faction) === g);
+// 집결·개발 (2026-12-25 기획자, 시즌 11부터 RULES.edict): S.edicts[세력id] = { rally: { city, until }, develop: { city, until } }. until = 효과가 있는 마지막 턴, 쿨타임은 until부터 센다
+const edictOn = () => commanderOn() && seasonNow() >= RULES.edict.fromSeason;
+const edictRec = (fid, key) => (edictOn() && fid && S.edicts && S.edicts[fid] && S.edicts[fid][key]) || null;
+const edictCity = (fid, key, turn = S.turn) => { const e = edictRec(fid, key); return e && turn <= e.until ? e.city : null; }; // turn에 효과가 있는 성 id
+const edictRun = (fid, key) => { const e = edictRec(fid, key); return e ? Math.max(0, e.until - S.turn) : 0; }; // 남은 효과 턴
+const edictWait = (fid, key) => { const e = edictRec(fid, key); return e ? Math.max(0, e.until + RULES.edict.cooldown - S.turn) : 0; }; // 다시 누를 수 있을 때까지 남은 턴
+// 이동으로 갈 수 있는 우리 성: 보통 이동 거리 + 집결지는 4칸까지 (서버 이동과 이동 창이 같이 쓴다)
+function moveReachOwn(g, fromId, turn = S.turn) {
+  const free = !!gTrait(g).freePath, n = moveRangeOf(g), list = linkedOwnCities(fromId, g.faction, n, free), hub = edictCity(g.faction, 'rally', turn);
+  if (hub && hub !== fromId && !list.some(c => c.id === hub)) { const c = linkedOwnCities(fromId, g.faction, Math.max(n, RULES.edict.rally.steps), free).find(x => x.id === hub); if (c) list.push(c); }
+  return list;
+}
 // 직위 (2026-12-11 기획자, 시즌 9부터, RULES.rankTitle): 장수 id → 직위 이름. 재야·시즌 8 이전은 없음
 const faceStyle = g => ((FACES.find(f => f.id === g.face) || {}).style === '문관' ? '문관' : '무관');
 // 고유 자리 목록 (2026-12-11 기획자): 구간의 가장 낮은 자리 = 구간 시작 명성, 한 자리 오를 때마다 (다음 구간 시작 - 이 구간 시작) ÷ 자리 수 (반올림).
@@ -399,6 +411,7 @@ function setOwner(c, fid) {
   if (pol && pol.atk === c.id) { pol.atk = null; if (!pol.def) delete S.policy[fid]; }
   const lost = before && before !== fid && S.policy && S.policy[before]; // 방어 목표 성을 빼앗기면 방어 목표만 저절로 풀린다 (2026-11-14 기획자)
   if (lost && lost.def === c.id) { lost.def = null; if (!lost.atk) delete S.policy[before]; }
+  if (before && before !== fid) for (const e of Object.values((S.edicts || {})[before] || {})) if (e.city === c.id && e.until > S.turn) e.until = S.turn; // 집결지·개발 중인 성을 빼앗기면 그 자리에서 끝나고 쿨타임이 시작된다 (2026-12-25)
   if (before && before !== BANDIT.id && citiesOfFaction(before).length === 0) logAll(`☆ ${factionById(before).name} 세력이 멸망했다.`);
   if (before && before !== BANDIT.id && fid && citiesOfFaction(before).length === 0) destroyReward(fid, before); // 도적군 성을 다 되찾아도 멸망 보상은 없다
   if (emptyMode() && !S.multiSeen && playable().length >= 2) S.multiSeen = true; // 빈 땅 시작: 세력이 둘 이상 있었던 적이 있어야 통일 (2026-12-15)
@@ -1077,7 +1090,8 @@ function runDomestic(g, key) {
   const t = traitOf(g.faction), bonus = (key === 'comm' ? t.comm || 0 : 0) + ((gTrait(g).dev || {})[key] || 0) + treasuresOf(g).reduce((a, n) => a + ((TREASURES[n].dev || {})[key] || 0), 0); // 보물 안산타의 진압봉: 치안 +20% (2026-12-05) // 도겸: 상업 내정 +5%, 개인 특성 상재·둔전·장인·전문정치팀
   const R = RULES.recoverBuff, rec = seasonNow() >= R.fromSeason && R.keys.includes(key) && c[key] < newCityState(city.grade)[key] ? R.mult : 1; // 복구 버프 (시즌 8부터, 2026-11-16): 처음 값보다 낮으면 × 1.5
   const bes = c.besieged && besiegeOn() ? RULES.besiege.devMul : 1; // 포위된 성: 모든 내정 × 0.7 (2026-11-21 기획자, 그 전엔 치안만 × 0.6)
-  const raw = Math.round(domesticGain(key, effStats(g)[d.stat]) * (1 + bonus) * rec * bes);
+  const ed = RULES.edict.develop.keys.includes(key) && edictCity(city.faction, 'develop') === city.id ? RULES.edict.develop.mul : 0; // 개발 (2026-12-25): 특성·보물 보너스와 더한다
+  const raw = Math.round(domesticGain(key, effStats(g)[d.stat]) * (1 + bonus + ed) * rec * bes);
   const gain = Math.max(0, Math.min(raw, max - c[key]));
   addRecord(g, 'domestic');
   c[key] += gain;
@@ -1090,7 +1104,7 @@ function runDomestic(g, key) {
     else if (kind === 'guard') { const got = city.faction === g.faction ? Math.max(0, Math.min(amt, RULES.guardMax[city.grade] - (c.guard || 0))) : 0; c.guard = (c.guard || 0) + got; extra = ` · ${gain ? '넘친 몫으로 ' : ''}수비대 +${fmt(got)}`; }
   }
   const fullTurn = (full || peaceEv) && gain === 0; // // 이미 최대치였던 턴: 명성·경험치 절반 (시즌 9부터는 보통과 같게, 2026-11-23)
-  addLog(g, fullTurn ? `${city.name}: ${VERB[key]}. ${josa(d.label, '은는')} 이미 최대치 (${max})${extra}` : `${city.name}: ${VERB[key]}. ${d.label} +${gain}${rec > 1 ? ` (복구 ×${rec})` : ''}${bes < 1 ? ` (포위 ×${bes})` : ''} (${c[key]}/${max})${extra}`);
+  addLog(g, fullTurn ? `${city.name}: ${VERB[key]}. ${josa(d.label, '은는')} 이미 최대치 (${max})${extra}` : `${city.name}: ${VERB[key]}. ${d.label} +${gain}${rec > 1 ? ` (복구 ×${rec})` : ''}${bes < 1 ? ` (포위 ×${bes})` : ''}${ed ? ` (🏗 개발 +${Math.round(ed * 100)}%)` : ''} (${c[key]}/${max})${extra}`);
   addMerit(g, fullTurn ? F.merit : RULES.merit.domestic);
   gainStatExp(g, d.stat, (fullTurn ? F.exp : RULES.statExp.domestic) + (gTrait(g).domExp || 0)); // 전문정치팀 내정 경험치 +3 (2026-12-10, 시즌 9)
   if (peaceEv && raw > 0 && gain < raw) counterSpy(g, city, (raw - gain) / raw); // 최대치 치안: 첩자 색출
@@ -1952,7 +1966,7 @@ function runMove(g, o) {
     return '';
   }
   if (to.faction !== g.faction) return `${josa(to.name, '은는')} 아군 성이 아님`;
-  if (!linkedOwnCities(from.id, g.faction, moveRangeOf(g), !!gTrait(g).freePath).includes(to)) return `${from.name}에서 ${to.name}까지 ${gTrait(g).freePath ? '' : '아군 땅으로 '}${moveRangeOf(g)}칸 안에 이어져 있지 않음`;
+  if (!moveReachOwn(g, from.id).includes(to)) return `${from.name}에서 ${to.name}까지 ${gTrait(g).freePath ? '' : '아군 땅으로 '}${moveRangeOf(g)}칸 안에 이어져 있지 않음`;
   g.city = to.id;
   capDefense(g);
   addLog(g, `${from.name}에서 ${josa(to.name, '으로')} 옮겨 갔다. (병력 ${fmt(g.troops)})`);

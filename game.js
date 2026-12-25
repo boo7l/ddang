@@ -1544,8 +1544,9 @@ function moveDialog() {
     pickDialog('이동', `<p>재야는 누구 땅이든 ${roninMoveOf(me())}칸까지 떠돌 수 있어요.</p>`, opts, '예약', v => reserve({ cmd: 'move', to: v }), '', 'narrow');
     return;
   }
-  const opts = linkedOwnCities(from.id, me().faction, moveRangeOf(me()), !!gTrait(me()).freePath).map(c =>
-    `<label class="opt"><input type="radio" name="tgt" value="${c.id}"><b>${esc(c.name)}</b>${isFarRoad(from, c) ? ' <span class="dim">(먼 길)</span>' : ''}${frontTag(c)}
+  const hub = edictCity(me().faction, 'rally', S.turn + 1 + slot); // 집결지 (2026-12-25): 고른 칸이 실행될 턴 기준
+  const opts = moveReachOwn(me(), from.id, S.turn + 1 + slot).map(c =>
+    `<label class="opt"><input type="radio" name="tgt" value="${c.id}"><b>${esc(c.name)}</b>${c.id === hub ? ' <span class="small">📯 집결</span>' : ''}${isFarRoad(from, c) ? ' <span class="dim">(먼 길)</span>' : ''}${frontTag(c)}
       <span class="r foodR">${gradeStars(c)}군량 ${fmt(S.cities[c.id].food)}</span></label>`).join('');
   pickDialog('이동', `<p>${esc(from.name)}에서 내 세력의 다른 성으로 장수와 병력이 옮겨 갑니다. 한 번에 ${gTrait(me()).freePath ? '' : '우리 땅으로 '}${moveRangeOf(me())}칸까지 갈 수 있어요. 병사는 머무는 성의 군량을 먹어요.</p>`,
     opts, '예약', v => reserve({ cmd: 'move', to: v }), '', 'narrow');
@@ -2564,7 +2565,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261225110405&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261225111913&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2639,7 +2640,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261225110405&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261225111913&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2688,7 +2689,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261225110405&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261225111913&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2698,7 +2699,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261225110405&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261225111913&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3509,8 +3510,8 @@ function renderCommander() {
     <p class="cmds two"><button data-cmdr="cmdAccept" class="main">수락</button><button data-cmdr="cmdDecline">사양</button></p>`;
   else if (c === p && emptyMode()) {
     const grp = (t, cls, btns) => `<p class="cmdrGrp">${t}</p><p class="cmds ${cls}">${btns}</p>`;
-    body += grp('군령', 'three cg-mil', '<button data-cmdr="notice">📌 공지</button><button data-cmdr="policy">🧭 방침</button><button data-cmdr="ally">🤝 동맹</button>')
-      + grp('내정', 'two cg-dom', '<button data-cmdr="supply" title="어디에 있든 우리 성끼리 군량을 옮겨요. 예약표의 고른 칸에 들어가요">🚚 보급</button>' + (reliefOn() ? '<button data-cmdr="relief" title="치안 ' + RULES.relief.peaceMax + ' 이하인 우리 성의 군량을 풀어 치안을 올려요. 예약표의 고른 칸에 들어가요">🍚 구휼</button>' : ''))
+    body += grp('군령', (edictOn() ? 'two' : 'three') + ' cg-mil', '<button data-cmdr="notice">📌 공지</button><button data-cmdr="policy">🧭 방침</button><button data-cmdr="ally">🤝 동맹</button>' + edictBtn('rally'))
+      + grp('내정', (edictOn() ? 'three' : 'two') + ' cg-dom', '<button data-cmdr="supply" title="어디에 있든 우리 성끼리 군량을 옮겨요. 예약표의 고른 칸에 들어가요">🚚 보급</button>' + (reliefOn() ? '<button data-cmdr="relief" title="치안 ' + RULES.relief.peaceMax + ' 이하인 우리 성의 군량을 풀어 치안을 올려요. 예약표의 고른 칸에 들어가요">🍚 구휼</button>' : '') + edictBtn('develop'))
       + grp('인사', 'two cg-etc', (officeOn() ? '<button data-cmdr="office">🎖 관직</button><button data-cmdr="aide">👥 보좌</button>' : '') + '<button data-cmdr="fire">🚪 해고</button>' + (hand ? '<button data-cmdr="cmdHandCancel">📜 양도 취소</button>' : `<button data-cmdr="cmdHandPick">📜 ${handWord()}</button>`));
     if (hand) body += `<p class="dim small">${esc(S.generals[hand.to] ? S.generals[hand.to].name : '')}에게 ${handWord()}하는 중 (${left}분 남음)</p>`;
     if (IS_ADMIN && riseRec(p.faction)) body += '<p class="cmds one"><button data-cmdr="adminDissolve">🧪 세력 해체 (관리자 임시)</button></p>'; // 테스트용 (2026-12-16 기획자)
@@ -3524,8 +3525,8 @@ function renderCommander() {
     if (IS_ADMIN && riseRec(p.faction)) body += '<p class="cmds one"><button data-cmdr="adminDissolve">🧪 세력 해체 (관리자 임시)</button></p>'; // 테스트용 (2026-12-16 기획자)
   } else if (aideOf(p)) { // 보좌관 (2026-12-18 기획자): 군사 = 방침·동맹, 내정 = 보급·구휼
     body += `<p class="cmdrGrp">${aideOf(p) === 'mil' ? '군령' : '내정'}</p>`;
-    body += aideOf(p) === 'mil' ? '<p class="cmds two cg-mil"><button data-cmdr="policy">🧭 방침</button><button data-cmdr="ally">🤝 동맹</button></p>'
-      : '<p class="cmds two cg-dom"><button data-cmdr="supply" title="어디에 있든 우리 성끼리 군량을 옮겨요. 예약표의 고른 칸에 들어가요">🚚 보급</button>' + (reliefOn() ? '<button data-cmdr="relief" title="치안 ' + RULES.relief.peaceMax + ' 이하인 우리 성의 군량을 풀어 치안을 올려요. 예약표의 고른 칸에 들어가요">🍚 구휼</button>' : '') + '</p>';
+    body += aideOf(p) === 'mil' ? `<p class="cmds ${edictOn() ? 'three' : 'two'} cg-mil"><button data-cmdr="policy">🧭 방침</button><button data-cmdr="ally">🤝 동맹</button>${edictBtn('rally')}</p>`
+      : '<p class="cmds ' + (edictOn() ? 'three' : 'two') + ' cg-dom"><button data-cmdr="supply" title="어디에 있든 우리 성끼리 군량을 옮겨요. 예약표의 고른 칸에 들어가요">🚚 보급</button>' + (reliefOn() ? '<button data-cmdr="relief" title="치안 ' + RULES.relief.peaceMax + ' 이하인 우리 성의 군량을 풀어 치안을 올려요. 예약표의 고른 칸에 들어가요">🍚 구휼</button>' : '') + edictBtn('develop') + '</p>';
   } else if (!c && emptyMode()) {
     body += '<p class="dim small">군주가 없어요.</p>';
   } else if (!c) {
@@ -3537,6 +3538,7 @@ function renderCommander() {
     body += `<p class="small">${req.map(([ok, t]) => `<span class="${ok ? '' : 'dim'}">${ok ? '✔' : '✘'} ${t}</span>`).join('<br>')}</p>`;
     if (!commanderBlock(p)) body += '<p class="cmds one"><button data-cmdr="cmdAccept" class="main">도독직 수락</button></p>';
   }
+  body += edictBoxHtml(p);
   body += allyBoxHtml(p, c === p || aideOf(p) === 'mil');
   if (officeOn() && c !== p && Object.keys((S.offices || {})[p.faction] || {}).length) body += '<p style="text-align:right;margin:4px 0 0"><button class="mini" data-oflist>🎖 관직표</button></p>'; // 관직표 (2026-12-20 기획자: 장수 창이 아니라 군주 칸에, 관직이 1명 이상 있을 때만. 군주는 🎖 관직 임명 창을 씀)
   if (emptyMode() && c && c !== p && !aideOf(p) && !(hand && hand.to === p.id) && !body.trim()) { box.hidden = true; return; } // 2026-12-19 기획자: 일반 장수는 보좌관·동맹 등 보여 줄 게 있을 때만 군주 칸을 띄운다
@@ -3562,6 +3564,7 @@ function renderCommander() {
     if (a === 'policy') { policyDialog(); return; }
     if (a === 'supply') { supplyDialog(); return; }
     if (a === 'relief') { reliefDialog(); return; }
+    if (a === 'rally' || a === 'develop') { edictDialog(a); return; }
     await call(a);
     renderAll(); // 누르자마자 칸·🚩가 바뀌게 (2026-11-13)
   };
@@ -3630,6 +3633,25 @@ function reliefDialog() {
       if (!(amount >= R.foodMin && amount <= R.foodMax)) { alert(`군량은 ${fmt(R.foodMin)}~${fmt(R.foodMax)} 사이로 적어 주세요.`); return; }
       closeModal(); reserve({ cmd: 'relief', to, amount: String(amount) });
     };
+  });
+}
+// 집결·개발 (2026-12-25 기획자, 시즌 11부터): 군주·보좌관이 우리 성 하나를 골라 바로 건다 (턴 안 씀)
+const EDICT = { rally: { icon: '📯', name: '집결' }, develop: { icon: '🏗', name: '개발' } };
+const edictBtn = k => (edictOn() ? `<button data-cmdr="${k}">${EDICT[k].icon} ${EDICT[k].name}</button>` : '');
+const edictBoxHtml = p => Object.keys(EDICT).map(k => { const n = edictRun(p.faction, k), c = n && cityById(edictCity(p.faction, k)); return c ? `<p>${EDICT[k].icon} ${EDICT[k].name}: <b>${esc(c.name)}</b> <span class="dim">(${n}턴 남음)</span></p>` : ''; }).join('');
+function edictDialog(k) {
+  if (seasonOver()) return;
+  const p = me(), E = RULES.edict, dev = k === 'develop', D = E.develop, T = EDICT[k], run = edictRun(p.faction, k), wait = edictWait(p.faction, k);
+  const list = citiesOfFaction(p.faction), info = c => { const cs = S.cities[c.id] || {}; return dev ? ` · 농업 ${cs.agri} · 상업 ${cs.comm} · 방어 ${cs.wall} · 군량 ${fmt(cs.food || 0)}` : ''; };
+  openModal(`<h2>${T.icon} ${T.name}</h2>
+    <p class="dim small">${dev ? `우리 성 하나의 농업·상업·축성이 ${D.turns}턴 동안 +${Math.round(D.mul * 100)}%. 그 성 군량 ${fmt(D.food)}을 써요.` : `${E.rally.turns}턴 동안 고른 성으로는 우리 땅을 따라 ${E.rally.steps}칸까지 한 번에 이동할 수 있어요.`} 턴을 쓰지 않고, 다음 턴부터 적용돼요. 취소는 못 해요. 끝나고 ${E.cooldown}턴 뒤에 다시 할 수 있어요.</p>
+    ${run ? `<p>지금 <b>${esc(cityById(edictCity(p.faction, k)).name)}</b> ${T.name} 중 <span class="dim">(${run}턴 남음)</span></p>` : wait ? `<p class="bad small">${wait}턴 뒤부터 할 수 있어요.</p>` : `<div class="pickHead"><span class="dim small">성을 골라요</span><button type="button" id="eMap">지도</button></div>
+    <p><select id="eTo" style="width:100%"><option value="">(지도에서 누르거나 고르기)</option>${list.map(c => `<option value="${esc(c.id)}"${dev && ((S.cities[c.id] || {}).food || 0) < D.food ? ' disabled' : ''}>${esc(c.name)}${info(c)}</option>`).join('')}</select></p>`}
+    <div class="modalBtns"><button data-close>닫기</button>${wait ? '' : '<button id="eOk" class="main">시작</button>'}</div>`, box => {
+    if (wait) return;
+    const sel = box.querySelector('#eTo'), ids = list.filter(c => !dev || ((S.cities[c.id] || {}).food || 0) >= D.food).map(c => c.id);
+    box.querySelector('#eMap').onclick = () => pickMap(`${T.name} · 성`, ids, null, sel.value, id => { sel.value = id; });
+    box.querySelector('#eOk').onclick = async () => { const to = sel.value; if (!to) { alert('성을 골라 주세요.'); return; } closeModal(); await call('edictSet', { key: k, to }); render(); renderAll(); };
   });
 }
 // 공지 (2026-11-13): 50자, 비우고 저장하면 내린다
@@ -3702,6 +3724,8 @@ function gameConfirm(title, html, okText, onOk, onNo = null, danger = false) {
 }
 // 지도 방침 표시 (2026-11-13): 우리 세력 방침만 (서버도 우리 것만 보낸다)
 const policyMark = c => { const pol = S && me() && (S.policy || {})[me().faction]; return !pol ? '' : c.id === pol.def ? '🛡' : c.id === pol.atk ? '🗡' : ''; };
+const edictMark = c => (S && me() && me().faction ? Object.keys(EDICT).filter(k => edictRun(me().faction, k) && edictCity(me().faction, k) === c.id).map(k => EDICT[k].icon).join('') : ''); // 집결 📯 · 개발 🏗 (2026-12-25)
+const cityMark = c => policyMark(c) + edictMark(c); // 지도 표시
 // 방침 효과 글 (2026-11-27, 시즌 9부터): '받는 피해 -3%' + 켜지기 전이면 '(n턴 뒤)'. 효과가 없는 시즌이면 ''
 const policyFxText = (key, pol) => { if (!policyFxOn() || !pol || !pol[key]) return ''; const P = RULES.commander.policyFx, left = (pol[key + 'On'] || 0) - S.turn; return `${key === 'def' ? '받는 피해 -' : '공격력 +'}${Math.round(P[key] * 100)}%${left > 0 ? ` (${left}턴 뒤 켜짐)` : ''}`; };
 const policyAtkTag = c => { const pol = S && me() && (S.policy || {})[me().faction]; return pol && pol.atk === c.id && policyFxOn() ? ` <span class="small">🗡 ${policyFxText('atk', pol)}</span>` : ''; }; // 출진 창
@@ -3807,7 +3831,7 @@ function officeDialog(keep, keepScroll) {
 function aideDialog() {
   const p = me(), am = (S.aides || {})[p.faction] || {};
   const row = (k, A) => { const ok = membersOf(p.faction).filter(g => !aideWhy(g, k)).sort((a, b) => (b.merit || 0) - (a.merit || 0));
-    return `<p class="sub">${A.icon} ${A.name} <span class="dim small">(${k === 'mil' ? '방침·동맹 제안/수락/거절' : '보급·구휼'})</span></p>
+    return `<p class="sub">${A.icon} ${A.name} <span class="dim small">(${k === 'mil' ? '방침·동맹 제안/수락/거절' + (edictOn() ? '·집결' : '') : '보급·구휼' + (edictOn() ? '·개발' : '')})</span></p>
     <p>${ok.length || am[k] ? `<select data-aide="${k}"><option value="">없음</option>${ok.map(g => `<option value="${esc(g.id)}"${g.id === am[k] ? ' selected' : ''}>${esc(g.name)} · ${esc(seatLabel(officeOf(g)))}</option>`).join('')}</select>` : `<span class="dim">${A.style} 관직에 임명된 장수가 없어요.</span>`}</p>`; };
   openModal(`<h2>👥 보좌관</h2>
     ${membersOf(p.faction).length < RULES.aide.minMembers ? `<p class="bad small">세력 장수가 ${RULES.aide.minMembers}명 이상이어야 임명할 수 있어요. (지금 ${membersOf(p.faction).length}명)</p>` : ''}
@@ -4391,6 +4415,7 @@ function cityDetailRows(c) {
       `<button class="link${g.id === MY_ID ? ' mine' : ''}" data-gid="${esc(g.id)}">${esc(g.name)}</button>${flagOf(g.id)}`).concat(ronins.map(g => `<button class="link${g.id === MY_ID ? ' mine' : ''}" data-gid="${esc(g.id)}">${esc(g.name)}</button><span class="dim">(재야)</span>`)).join(' · ')}</div>` : ''}</td></tr>`); // 토글 바로 아랫줄에, 장수 이름끼리는 줄바꿈 없이 이어서 (2026-11-09 기획자)
   }
   { const mk = policyMark(c); if (mk) { const fx = policyFxText(mk === '🛡' ? 'def' : 'atk', (S.policy || {})[me().faction]); rows.push(`<tr class="wide"><th>방침</th><td>${mk} ${mk === '🛡' ? '방어할 성' : '공격 목표'}${fx ? ` <span class="dim">· ${fx}</span>` : ''}</td></tr>`); } } // 2026-11-13
+  for (const k of Object.keys(EDICT)) if (edictMark(c).includes(EDICT[k].icon)) rows.push(`<tr class="wide"><th>${EDICT[k].name}</th><td>${EDICT[k].icon} ${k === 'rally' ? `${RULES.edict.rally.steps}칸까지 이동` : `농업·상업·축성 +${Math.round(RULES.edict.develop.mul * 100)}%`} <span class="dim">· ${edictRun(me().faction, k)}턴 남음</span></td></tr>`); // 2026-12-25
   if (cs.spied) rows.push(`<tr class="wide"><td colspan="2" class="dim">첩보 정보 · ${dateText(cs.spied)} 전까지</td></tr>`);
   if (seeAll() && S.intelAll && S.intelAll[c.id]) rows.push(...Object.entries(S.intelAll[c.id]).sort((x, y) => y[1] - x[1]).map(([fid, u]) => `<tr class="wide"><td colspan="2" class="dim">🔍 ${esc((factionById(fid) || {}).name || fid)} 첩보 · ${dateText(u)} 전까지</td></tr>`)); // 관리자: 모든 세력의 첩보 성공 (2026-11-22 기획자)
   return `<tr class="gap"><td colspan="2"></td></tr>${rows.join('')}`;
