@@ -2069,6 +2069,22 @@ function boardCover(on) {
 // open: 열어 볼 글 id (없으면 목록). 그 글이 이번에 받은 목록에 없으면 (지워졌으면) 목록을 보여 준다
 // 목록 캐시 (2026-11-17): 받은 쪽·탭 목록을 1분 동안 기억해서 글 열기·목록으로 돌아가기·탭 오가기는 바로 그린다. 글·댓글을 쓰거나 지우면 비운다 (boardCache = {})
 let boardCache = {};
+// 게시판 유튜브 (2026-12-25 기획자): 글에 있는 첫 유튜브 주소를 본문 아래 영상 칸으로. 처음엔 미리보기 그림만, 누르면 그 자리에서 재생한다 (글을 열 때마다 유튜브를 통째로 불러오지 않게)
+// 영상 번호(11자)와 시작 초만 꺼내 쓰고, 글에 적힌 주소를 그대로 넣지 않는다
+function youtubeOf(text) {
+  for (const hit of String(text || '').match(/(?:^|[^\w.-])(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)\/[^\s<>"']+/gi) || []) {
+    const raw = hit.replace(/^[^\w]+/, ''); // 앞에 붙은 괄호·띄어쓰기·한글은 뗀다
+    let u; try { u = new URL(/^https?:/i.test(raw) ? raw : 'https://' + raw); } catch (e) { continue; }
+    const p = u.pathname.split('/');
+    const id = (/youtu\.be$/i.test(u.hostname) ? p[1] : p[1] === 'watch' ? u.searchParams.get('v') : ['shorts', 'live', 'embed'].includes(p[1]) ? p[2] : '') || '';
+    const m = id.match(/^[\w-]{11}(?![\w-])/);
+    if (!m) continue;
+    const t = (u.searchParams.get('t') || u.searchParams.get('start') || '').match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
+    return { id: m[0], start: t ? (+t[1] || 0) * 3600 + (+t[2] || 0) * 60 + (+t[3] || 0) : 0 };
+  }
+  return null;
+}
+const youtubeBox = v => (v ? `<div class="boardYt"><button type="button" class="boardYtPlay" data-yt="${v.id}" data-start="${v.start}" title="영상 재생"><img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="유튜브 영상 미리보기" loading="lazy"><span>▶</span></button></div><p class="boardYtLink"><a href="https://www.youtube.com/watch?v=${v.id}${v.start ? '&amp;t=' + v.start + 's' : ''}" target="_blank" rel="noopener">유튜브에서 보기 ↗</a></p>` : '');
 const BOARD_CACHE_MS = 60 * 1000;
 // 글 그림 (2026-12-05 기획자: 글에만 1장). 고른 그림을 화면에서 긴 쪽 1,280px jpg로 줄여 보낸다 (서버 한도 900KB)
 const BOARD_IMG = { side: 1280, fileMax: 20 * 1024 * 1024, sendMax: 880 * 1024 };
@@ -2124,7 +2140,7 @@ async function boardDialog(page = 0, kind = '', open = null) {
       <p class="boardViewTitle">${tag(post)} ${esc(boardTitle(post.text))}</p>
       <p class="boardHead">${who(post)} <span class="dim small">${fmtTime(post.t)}</span>${post.mine && canWrite ? ' <button type="button" class="mini" id="boardEditBtn">✏ 수정</button>' : ''}${delBtn(post, 'post')}</p>
       <div class="boardScroll">
-        <div class="boardBody"><p class="boardText">${esc(post.text)}</p>${post.img ? `<a href="${esc(post.img)}" target="_blank" rel="noopener"><img class="boardImg" src="${esc(post.img)}" alt="첨부 그림" loading="lazy"></a>` : ''}</div>
+        <div class="boardBody"><p class="boardText">${esc(post.text)}</p>${post.img ? `<a href="${esc(post.img)}" target="_blank" rel="noopener"><img class="boardImg" src="${esc(post.img)}" alt="첨부 그림" loading="lazy"></a>` : ''}${youtubeBox(youtubeOf(post.text))}</div>
         ${post.mine && canWrite ? `<form class="boardEdit" autocomplete="off" hidden><select aria-label="말머리">${(isAdmin ? ['자유', '건의', '공지'] : ['자유', '건의']).map(k => `<option${k === post.kind ? ' selected' : ''}>${k}</option>`).join('')}</select><textarea maxlength="${d.postMax}" rows="6">${esc(post.text)}</textarea><p class="boardEditBtns"><button type="button" class="boardEditCancel">취소</button><button type="submit" class="main">저장</button></p></form>` : ''}
         <p class="boardCmtHead">댓글 ${post.comments.length}</p>
         ${post.comments.length ? `<ul class="boardComments">${cmtTree(post.comments)}</ul>` : '<p class="dim small">아직 댓글이 없어요.</p>'}
@@ -2173,6 +2189,14 @@ async function boardDialog(page = 0, kind = '', open = null) {
     }; });
     if (post) {
       box.querySelector('#boardBack').onclick = () => boardDialog(page, kind);
+      const yt = box.querySelector('.boardYtPlay');
+      if (yt) yt.onclick = () => {
+        const f = document.createElement('iframe');
+        f.src = `https://www.youtube-nocookie.com/embed/${yt.dataset.yt}?autoplay=1&playsinline=1${+yt.dataset.start ? '&start=' + yt.dataset.start : ''}`;
+        f.title = '유튜브 영상'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
+        f.referrerPolicy = 'strict-origin-when-cross-origin'; // 이게 없으면 유튜브가 재생을 막을 수 있다
+        yt.replaceWith(f);
+      };
       // 글 수정 (2026-11-17): 누르면 본문 자리에 입력칸이 열린다. 저장해야 다시 그린다 (입력 중엔 안 그림)
       const eb = box.querySelector('#boardEditBtn'), ef = box.querySelector('.boardEdit');
       if (eb && ef) {
@@ -2565,7 +2589,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261225203103&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261225204059&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2640,7 +2664,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261225203103&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261225204059&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2689,7 +2713,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261225203103&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261225204059&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2699,7 +2723,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261225203103&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261225204059&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
