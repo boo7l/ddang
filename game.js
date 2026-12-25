@@ -2565,7 +2565,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261225121440&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261225121755&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2640,7 +2640,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261225121440&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261225121755&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2689,7 +2689,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261225121440&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261225121755&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2699,7 +2699,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261225121440&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261225121755&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3644,7 +3644,7 @@ function edictDialog(k) {
   const p = me(), E = RULES.edict, dev = k === 'develop', D = E.develop, T = EDICT[k], run = edictRun(p.faction, k), wait = edictWait(p.faction, k);
   const list = citiesOfFaction(p.faction), info = c => { const cs = S.cities[c.id] || {}; return dev ? ` · 농업 ${cs.agri} · 상업 ${cs.comm} · 방어 ${cs.wall} · 군량 ${fmt(cs.food || 0)}` : ''; };
   openModal(`<h2>${T.icon} ${T.name}</h2>
-    <p class="dim small">${dev ? `우리 성 하나의 농업·상업·축성이 ${D.turns}턴 동안 +${Math.round(D.mul * 100)}%. 그 성 군량 ${fmt(D.food)}을 써요.` : `${E.rally.turns}턴 동안 고른 성으로는 우리 땅을 따라 ${E.rally.steps}칸까지 한 번에 이동할 수 있어요.`} 턴을 쓰지 않고, 다음 턴부터 적용돼요. 취소는 못 해요. 끝나고 ${E.cooldown}턴 뒤에 다시 할 수 있어요.</p>
+    <p class="dim small">${dev ? `우리 성 하나의 농업·상업·축성이 ${D.turns}턴 동안 +${Math.round(D.mul * 100)}%. 그 성 군량 ${fmt(D.food)}을 써요.` : `${E.rally.turns}턴 동안 고른 성으로는 우리 땅을 따라 ${E.rally.steps}칸까지 한 번에 이동할 수 있어요(먼 길 예외).`} 턴을 쓰지 않고, 다음 턴부터 적용돼요. 취소는 못 해요. 끝나고 ${E.cooldown}턴 뒤에 다시 할 수 있어요.</p>
     ${run ? `<p>지금 <b>${esc(cityById(edictCity(p.faction, k)).name)}</b> ${T.name} 중 <span class="dim">(${run}턴 남음)</span></p>` : wait ? `<p class="bad small">${wait}턴 뒤부터 할 수 있어요.</p>` : `<div class="pickHead"><span class="dim small">성을 골라요</span><button type="button" id="eMap">지도</button></div>
     <p><select id="eTo" style="width:100%"><option value="">(지도에서 누르거나 고르기)</option>${list.map(c => `<option value="${esc(c.id)}"${dev && ((S.cities[c.id] || {}).food || 0) < D.food ? ' disabled' : ''}>${esc(c.name)}${info(c)}</option>`).join('')}</select></p>`}
     <div class="modalBtns"><button data-close>닫기</button>${wait ? '' : '<button id="eOk" class="main">시작</button>'}</div>`, box => {
