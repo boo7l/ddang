@@ -2253,7 +2253,7 @@ function runPlot(g, kind, o) {
   const cut = (k, n) => { const v = Math.min(cs[k], Math.floor(n * x)); cs[k] -= v; return `${DOMESTIC[k].label} -${v}`; };
   const what = kind === 'destroy'
     ? [cut('wall', int * plotRoll(PLOT.destroy.wallPerInt) + PLOT.destroy.wallPlus)]
-    : [cut('peace', int * plotRoll(PLOT.rumor.peacePerInt)), cut('agri', int * plotRoll(PLOT.rumor.devPerInt)), cut('comm', int * plotRoll(PLOT.rumor.devPerInt))];
+    : [cut('peace', int * plotRoll(PLOT.rumor.peacePerInt) + PLOT.rumor.peacePlus), cut('agri', int * plotRoll(PLOT.rumor.devPerInt)), cut('comm', int * plotRoll(PLOT.rumor.devPerInt))];
   addLog(g, `${head} ${c.name}: ${kind === 'destroy' ? '성벽 곳곳을 무너뜨렸다' : '흉흉한 소문을 퍼뜨렸다'}. ${what.join(' · ')}${again ? ` (최근 ${josa(name, '으로')} 효과 ${Math.round(PR.rate * 100)}%)` : ''}`);
   // 당한 성에 머무는 그 세력 장수에게 알림 (누가 했는지는 숨긴다, 실패는 알리지 않는다, 2026-11-10). 시즌 7부터 (시즌 7 패치노트에 넣음)
   if ((S.season || 1) >= 7) {
