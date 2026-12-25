@@ -1807,7 +1807,7 @@ function helpDialog(page = -1) {
       <li><b>파기</b>하면 ${R.allyBreakTurns}턴 뒤에 풀려요. (그동안은 아직 동맹) 파기한 세력 장수 모두 명성 -${R.allyBreakMerit}, 대도독은 -${R.allyBreakMeritCmd}예요.</li>
       <li>기간이 끝나서 풀리면 벌칙은 없어요.</li></ul>
       <p class="helpSub">🚪 해고</p><ul>
-      <li>${R.fireOffline / HOUR}시간 넘게 접속하지 않은 세력 장수를 해고할 수 있어요.</li>
+      <li>${R.fireOffline / HOUR}시간 넘게 접속하지 않은 세력 장수를 해고할 수 있어요.${awayNote()}</li>
       <li>해고된 장수는 재야가 되고 거느리던 병력은 해산해요.</li></ul>
     </div>`)(RULES.commander)]] : []),
     // 작은 팁 (2026-11-10): 제목 상자만 보이고, 누르면 펼쳐지고 다시 누르면 접힌다 (details)
@@ -2565,7 +2565,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261225193746&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261225201651&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2640,7 +2640,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261225193746&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261225201651&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2689,7 +2689,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261225193746&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261225201651&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2699,7 +2699,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261225193746&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261225201651&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3734,7 +3734,7 @@ function fireDialog() {
   const p = me(), R = RULES.commander;
   const list = membersOf(p.faction).filter(fireable).sort((a, b) => a.seenAt - b.seenAt); // fireOffline 넘은 장수만 (2026-11-13 기획자)
   openModal(`<h2>🚪 해고</h2>
-    <p class="dim small">${R.fireOffline / HOUR}시간 넘게 접속하지 않은 장수만 해고할 수 있어요. 해고되면 재야가 되고 거느리던 병력은 해산해요. (명성은 그대로)</p>
+    <p class="dim small">${R.fireOffline / HOUR}시간 넘게 접속하지 않은 장수만 해고할 수 있어요.${awayNote()} 해고되면 재야가 되고 거느리던 병력은 해산해요. (명성은 그대로)</p>
     ${list.length ? `<div class="adminScroll"><table class="stats rank members"><tr><th>장수</th><th>마지막 접속</th><th></th></tr>${list.map(g => `<tr><td>${esc(g.name)}</td><td>${agoText(g.seenAt)} 💤</td><td><button class="mini danger" data-fire="${esc(g.id)}">해고</button></td></tr>`).join('')}</table></div>`
       : `<p class="dim">${R.fireOffline / HOUR}시간 넘게 접속하지 않은 장수가 없어요.</p>`}
     <div class="modalBtns"><button data-close>닫기</button></div>`, box => {
@@ -3873,7 +3873,7 @@ function allyOrders(g) {
 }
 // 해고 (2026-11-13): 대도독에게만 세력 장수의 마지막 접속(seenAt)이 오고, fireOffline(18시간) 넘게 접속하지 않은 장수를 해고할 수 있다
 const amCommander = () => !!(me() && me().faction && commanderOf(me().faction) === me());
-const fireable = g => amCommander() && g !== me() && g.faction === me().faction && g.seenAt > 0 && Date.now() - g.seenAt >= RULES.commander.fireOffline;
+const fireable = g => amCommander() && g !== me() && g.faction === me().faction && g.seenAt > 0 && awayMs(g.seenAt, Date.now()) >= RULES.commander.fireOffline;
 const agoText = t => { const m = Math.floor((Date.now() - t) / MIN); return m < 60 ? `${Math.max(1, m)}분 전` : m < 24 * 60 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 60 / 24)}일 ${Math.floor(m / 60) % 24}시간 전`; };
 function memberDialog(id) {
   const g = S.generals[id];
