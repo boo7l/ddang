@@ -67,7 +67,20 @@ async function registerNickname(nickname) {
 
 // 게임 서버(Edge Function "game")에 요청한다. 돌려받는 것: { error, view, serverNow, admin }
 // error는 게임 규칙상 안 되는 이유(예: "이미 장수가 있어요"). 연결이 안 되면 예외를 던진다
-async function api(action, payload = {}) {
+// 4초 넘게 답이 없으면 같은 요청을 한 번 더 보내고 먼저 온 답을 쓴다 (2026-12-25 기획자 승인): 서버 함수가 가끔 멈추는데, 멈춘 요청은 끝내 답이 없고 새 요청은 된다.
+// 화면을 불러오는 요청만: 명령은 두 번 처리될 수 있어서 다시 보내지 않는다
+const RESEND_MS = 4000;
+const RESEND_OK = /^(state|status|tourView|boardList|medalRank|hallMore)$/;
+function api(action, payload = {}) {
+  if (!RESEND_OK.test(action)) return apiCall(action, payload);
+  return new Promise((ok, fail) => {
+    let left = 1; // 아직 답을 기다리는 요청 수. 모두 실패했을 때만 실패로 친다
+    const send = () => apiCall(action, payload).then(d => { clearTimeout(timer); ok(d); }, e => { clearTimeout(timer); if (--left === 0) fail(e); });
+    const timer = setTimeout(() => { left++; send(); }, RESEND_MS);
+    send();
+  });
+}
+async function apiCall(action, payload) {
   // 요청이 몰려 서버가 저장하지 못했으면(503) 1~2초 쉬었다가 한 번 더 조용히 보낸다 (2026-10-28).
   // 503이면 서버에 아무것도 저장되지 않았으므로 다시 보내도 두 번 처리되지 않는다
   for (let attempt = 0; ; attempt++) {
