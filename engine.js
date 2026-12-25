@@ -105,7 +105,7 @@ const edictOn = () => commanderOn() && seasonNow() >= RULES.edict.fromSeason;
 const edictRec = (fid, key) => (edictOn() && fid && S.edicts && S.edicts[fid] && S.edicts[fid][key]) || null;
 const edictCity = (fid, key, turn = S.turn) => { const e = edictRec(fid, key); return e && turn <= e.until ? e.city : null; }; // turn에 효과가 있는 성 id
 const edictRun = (fid, key) => { const e = edictRec(fid, key); return e ? Math.max(0, e.until - S.turn) : 0; }; // 남은 효과 턴
-const edictWait = (fid, key) => { const e = edictRec(fid, key); return e ? Math.max(0, e.until + RULES.edict.cooldown - S.turn) : 0; }; // 다시 누를 수 있을 때까지 남은 턴
+const edictWait = (fid, key) => { const e = edictRec(fid, key); return e ? Math.max(0, e.until + RULES.edict[key].cooldown - S.turn) : 0; }; // 다시 누를 수 있을 때까지 남은 턴
 // 이동으로 갈 수 있는 우리 성: 보통 이동 거리 + 집결지는 4칸까지 (서버 이동과 이동 창이 같이 쓴다)
 function moveReachOwn(g, fromId, turn = S.turn) {
   const free = !!gTrait(g).freePath, n = moveRangeOf(g), list = linkedOwnCities(fromId, g.faction, n, free), hub = edictCity(g.faction, 'rally', turn);

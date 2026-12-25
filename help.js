@@ -267,7 +267,7 @@ function helpTopics() {
         `<b>🍚 구휼</b>: 치안이 ${RULES.relief.peaceMax} 이하인 우리 성 하나를 골라 그 성 군량 ${fmt(RULES.relief.foodMin)}~${fmt(RULES.relief.foodMax)}을 풀어요. 군량 ${RULES.relief.foodPerPeace}당 치안 +1 (100까지 필요한 만큼만 써요). 한 턴을 쓰고, 명성은 쓴 군량 1,000당 +${RULES.relief.meritPer1000}. 성공하면 세력 전체가 ${RULES.relief.cooldown}턴 동안 다시 못 해요.`,
         ...(seasonNow() >= RULES.edict.fromSeason ? [`<b>📯 집결</b>: 우리 성 하나를 집결지로 정하면 ${RULES.edict.rally.turns}턴 동안 그 성으로는 우리 땅을 따라 <b>${RULES.edict.rally.steps}칸</b>까지 한 번에 이동할 수 있어요(먼 길 예외).`,
           `<b>🏗 개발</b>: 우리 성 하나의 농업·상업·축성이 ${RULES.edict.develop.turns}턴 동안 <b>+${pct(RULES.edict.develop.mul)}%</b>. 그 성 군량 ${fmt(RULES.edict.develop.food)}을 써요.`,
-          `집결과 개발은 턴을 쓰지 않고, 다음 턴부터 적용돼요. 취소는 못 하고, 끝난 뒤 ${RULES.edict.cooldown}턴이 지나야 다시 할 수 있어요 (그 성을 빼앗기면 바로 끝나요).`] : [])]),
+          `집결과 개발은 턴을 쓰지 않고, 다음 턴부터 적용돼요. 취소는 못 하고, 끝난 뒤 집결은 ${RULES.edict.rally.cooldown}턴, 개발은 ${RULES.edict.develop.cooldown}턴이 지나야 다시 할 수 있어요 (그 성을 빼앗기면 바로 끝나요).`] : [])]),
         detail: ul([`군주가 ${E.monarchOffline / HOUR}시간 넘게 접속하지 않으면, 그 ${E.monarchOffline / HOUR}시간 안에 접속한 세력 장수 중 명성 1위가 군주를 이어받아요. 원래 군주는 일반 장수가 돼요 (그런 장수가 없으면 그대로).`, '군주가 세력을 떠나게 되면 세력 장수 중 명성 1위가 이어받아요.', '보급: 어디에 있든 우리 성 A에서 B로 군량을 옮겨요 (A·B는 우리 땅으로 이어진 가까운 성). 한 턴을 써요.']), related: ['faction.office', 'ronin.rise'] },
         { id: 'office', title: '관직', keys: ['관직', '직위', '임명', '해임', '승상', '대도독'], body: `<p>세력 장수의 벼슬이에요. 무관 관직과 문관 관직이 따로 있어요.</p>`
           + ul([`<b>공통 직위</b>: 명성만 넘으면 저절로 붙어요. 효과는 없어요. 무관 ${OF.common['무관'].map(([m, n]) => `${n} ${fmt(m)}`).join(' · ')} / 문관 ${OF.common['문관'].map(([m, n]) => `${n} ${fmt(m)}`).join(' · ')}`,
