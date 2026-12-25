@@ -42,9 +42,9 @@ function drawMap(el, opts = {}) {
         if (near.includes(c.id)) div.classList.add('near');
         if (c.id === opts.homeId) div.classList.add('home');
         if (opts.focusFaction && c.faction !== opts.focusFaction) div.classList.add('faded');
-        const mk = opts.mark ? opts.mark(c) : '';
+        const mk = opts.mark ? opts.mark(c) : '', mkTop = mk.replace('📯', '').replace('🏗', ''); // 집결 📯은 성 우하단, 개발 🏗은 좌하단 귀퉁이에 따로 (2026-12-25 기획자)
         if (mk) { const pc = mk.includes('🛡') ? 'polDef' : mk.includes('🗡') ? 'polAtk' : ''; if (pc) div.classList.add(pc); } // 방침 칸 테두리 (2026-11-13)
-        div.innerHTML = `<span class="name${[...c.name].length >= 3 ? ' long' : ''}">${c.name}</span><span class="grade">${gradeStarText(c.grade)}</span>${mk ? `<span class="pmark">${mk}</span>` : ''}`;
+        div.innerHTML = `<span class="name${[...c.name].length >= 3 ? ' long' : ''}">${c.name}</span><span class="grade">${gradeStarText(c.grade)}</span>${mkTop ? `<span class="pmark">${mkTop}</span>` : ''}${mk.includes('📯') ? '<span class="pmark rally">📯</span>' : ''}${mk.includes('🏗') ? '<span class="pmark develop">🏗</span>' : ''}`;
         div.title = `${c.name} (${f ? f.name : '공백지'} · ${GRADE_NAME[c.grade]})`;
         if (opts.onClick) div.onclick = () => opts.onClick(c);
       }
