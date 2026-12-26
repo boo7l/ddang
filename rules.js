@@ -462,7 +462,7 @@ function harvestFood(cs, grade, rate = 0) { // rate: 지역 이벤트(풍작 +0.
   cs.food = Math.min(foodMax(grade), cs.food + Math.floor((cs.agri * RULES.foodPerAgri + RULES.foodBase) * peaceIncome(cs.peace) * (1 + rate)));
 }
 // 게임 속 날짜: n번째 턴이 몇 년 몇 월인지
-function dateOf(turn, year = (typeof S !== "undefined" && S && S.startYear) || RULES.startYear) { // 해는 그 세계가 시작한 해 (명예의 전당은 그 시즌의 해를 준다)
+function dateOf(turn, year = (typeof S !== "undefined" && S ? S.startYear : typeof globalThis !== "undefined" && globalThis.PUBLIC_YEAR) || RULES.startYear) { // 해는 그 세계가 시작한 해 (명예의 전당은 그 시즌의 해를 준다)
   const m = RULES.startMonth - 1 + turn;
   let y = year + Math.floor(m / 12);
   if (year < 0 && y >= 0) y++; // 기원전(음수)에서 시작하면 0년 없이 기원전 1년 → 서기 1년 (2026-11-06)
@@ -552,7 +552,8 @@ const GENERAL_TRAITS = {
 };
 // 장수(또는 전투 부대)의 개인 특성. 없으면 빈 것
 const seasonNow = () => (typeof S !== 'undefined' && S ? S.season || 1 : (typeof globalThis !== 'undefined' && globalThis.PUBLIC_SEASON) || 1); // 로그인 전(세계 없음)엔 첫 화면 status가 준 시즌 (2026-12-08: 로그인 없이 도움말을 열면 시즌 9 내용이 빠짐) // 시즌별로 달라지는 특성 값 (전투 시뮬레이터처럼 S가 없으면 1)
-const emptyMode = () => !!(typeof S !== 'undefined' && S && S.emptyStart); // 빈 땅 시작 시즌 (2026-12-15, 시즌 10 영웅난무): 거병한 장수 = 군주, 자유 거병 기간, 통일 조건 등 (RULES.empty)
+const emptyMode = () => (typeof S !== 'undefined' && S ? !!S.emptyStart : typeof globalThis !== 'undefined' && globalThis.PUBLIC_SEASON >= 10); // 로그인 전(세계 없음)엔 첫 화면 status가 준 시즌으로: 시즌 10부터 빈 땅 시작 (2026-12-26 제보: 로그인 전 도움말이 옛 거병·대도독 규칙으로 나옴)
+// 빈 땅 시작 시즌 (2026-12-15, 시즌 10 영웅난무): 거병한 장수 = 군주, 자유 거병 기간, 통일 조건 등 (RULES.empty)
 const gTrait = x => (x && GENERAL_TRAITS[x.trait]) || {};
 // 특성 하나가 뽑힐 비율 (합이 100이라 그대로 %): 2026-10-29 SSR 1 → 0.8, R 5 → 4.5, 줄인 3.2를 N 9개에 나눔 (7 → 약 7.36). SR 2는 그대로
 const S9_TRAIT_K = 100 / 96.876; // 2026-12-12 기획자: 기강 잡기(R 3.124%)를 빼고 빈 확률을 모든 특성이 원래 확률에 비례해 나눔 (×1.032). N은 아래 계산이 알아서 같은 비율로 오른다

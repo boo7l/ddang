@@ -222,7 +222,7 @@ const cmdTitle = () => (emptyMode() ? '군주' : '대도독');
 const handWord = () => (emptyMode() ? '양도' : '위임');
 const CMD_JOSA = { '이에요': '예요', '이가': '가', '이': '가', '을': '를', '은': '는', '으로': '로', '과': '와' };
 const cmdWord = t => (typeof t !== 'string' || !emptyMode() ? t : t.replace(/(?<!\u2060)대도독(이에요|이가|이|을|은|으로|과)?/g, (m, j) => '군주' + (j ? CMD_JOSA[j] : ''))); // 빈 땅 시작 시즌엔 거병한 장수가 군주 (대도독 자리를 그대로 쓴다)
-const freeRise = () => emptyMode() && (S.turn || 0) < RULES.empty.freeTurns; // 자유 거병 기간: 조건 없이, 턴을 쓰지 않고 바로
+const freeRise = () => !!S && emptyMode() && (S.turn || 0) < RULES.empty.freeTurns; // 자유 거병 기간: 조건 없이, 턴을 쓰지 않고 바로
 const rgbGap = (a, b) => { const rgb = h => [1, 3, 5].map(i => parseInt(String(h).slice(i, i + 2), 16)); const p = rgb(a), q = rgb(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 // 거병 색이 안 되는 이유 ('' = 된다): 살아 있는 세력(멸망한 세력 색은 다시 써도 된다, 2026-12-18 기획자)·도적군·공백지 색과 RGB 거리 colorGap 미만이면 막는다. 빈 땅 시작 시즌에만 색을 고른다
 function riseColorWhy(color) {
