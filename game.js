@@ -1590,7 +1590,7 @@ function riseColorPick() {
   return '#8e44ad';
 }
 const riseColorRow = () => (emptyMode() ? `<p>세력 색 <input type="color" id="riseColor" value="${riseColorPick()}"> <span class="bad small" id="riseColorWhy"></span></p>` : '');
-const RISE_ARR_NOTE = '이동 칸 말고는 턴을 더 쓰지 않아요. 도착했을 때 자유 거병 기간이 끝났거나, 빈 땅이 아니거나, 이름·색이 겹치면 이동만 해요.';
+const RISE_ARR_NOTE = '이동 칸 말고는 턴을 더 쓰지 않아요. 도착했을 때 빈 땅이 아니거나, 이름·색이 겹치면 이동만 해요.';
 // 자유 거병 (2026-12-15 기획자, 빈 땅 시작 시즌 처음 RULES.empty.freeTurns턴): 지금 머무는 공백지에서 턴을 쓰지 않고 바로
 // 갈취 즉시 실행 (2026-12-16 기획자): 확인 한 번 → 바로
 async function levyNowConfirm() {
@@ -1613,7 +1613,7 @@ function riseFreeDialog() {
     [!wait, wait ? `하야 대기 ${wait}턴 남음` : '하야 대기 없음'],
     [left > 0, `이번 시즌 남은 거병 ${Math.max(0, left)}/${R.max}`]];
   const can = req.every(([ok]) => ok);
-  openModal(`<h2>🚩 자유 거병 <span class="dim small">· ${E.freeTurns - S.turn}턴 남음</span></h2>
+  openModal(`<h2>🚩 자유 거병 <span class="dim small">· ${freeForever() ? '기간 무제한' : `${E.freeTurns - S.turn}턴 남음`}</span></h2>
     ${both ? `<p><label><input type="radio" name="rsWhen" value="now" checked> 지금 바로: <b class="hi">${esc(at.name)}</b>에서</label></p>
     <p><label><input type="radio" name="rsWhen" value="arrive"> 도착하면: <b class="hi">${esc(dest.name)}</b>에 도착하는 턴에</label></p>`
     : `<p>${hereOk ? `<b class="hi">${esc(at.name)}</b>에서 지금 바로` : `<b class="hi">${esc(dest.name)}</b>에 도착하는 턴에`} 새 세력을 세우고 군주가 됩니다.</p>`}
@@ -1625,8 +1625,8 @@ function riseFreeDialog() {
       <li>거병은 장수마다 시즌당 한 번이에요. 세력이 해체되거나 멸망해도 다시 거병할 수 없어요.</li>
       <li>${E.freeProtect}턴 동안은 다른 세력을 공격하지도, 공격받지도 않아요 (계략 포함). 공백지·도적군 성으로는 출진할 수 있어요.</li>
       <li>군주는 (소속 장수가 있는 경우) 하야할 수 없고 양도로만 자리를 넘길 수 있지만, 혼자일 때는 [하야]로 세력을 해체할 수 있어요.</li>
-      <li>자유 거병 기간이 끝나는 ${dateText(E.freeTurns)}에 장수가 군주 혼자면 세력이 해체돼요.</li>
-    </ul>
+${freeForever() ? '' : `      <li>자유 거병 기간이 끝나는 ${dateText(E.freeTurns)}에 장수가 군주 혼자면 세력이 해체돼요.</li>
+`}    </ul>
     <div class="modalBtns"><button data-close>취소</button><button id="riseOk" class="main"${can ? '' : ' disabled'}>거병</button></div>`, box => {
     const when = () => (both ? box.querySelector('input[name=rsWhen]:checked').value : hereOk ? 'now' : 'arrive');
     box.querySelectorAll('input[name=rsWhen]').forEach(r => { r.onchange = () => { box.querySelector('#rsNote').textContent = when() === 'arrive' ? RISE_ARR_NOTE : '턴을 쓰지 않고 바로 거병해요.'; }; });
@@ -1641,7 +1641,7 @@ function riseFreeDialog() {
   });
 }
 function riseDialog() {
-  if (freeRise()) { riseFreeDialog(); return; }
+  if (freeRise() && !(freeForever() && (cityAtSlot(me(), slot) || {}).faction === BANDIT.id)) { riseFreeDialog(); return; } // 무제한이면 도적군 성에선 보통 거병 창 (안 그러면 도적군 성 거병을 할 길이 없다)
   const p = me(), at = cityAtSlot(p, slot), R = RULES.rise, left = R.max - (S.riseCount || 0);
   const okCity = !at.faction || at.faction === BANDIT.id, wait = p.leftFaction && p.leftFaction.until > S.turn ? p.leftFaction.until - S.turn : 0;
   const req = [[okCity, `공백지나 도적군 성 (${esc(at.name)}: ${!at.faction ? '공백지' : at.faction === BANDIT.id ? '도적군 성 · 싸워서 이겨야 해요' : esc(factionById(at.faction).name) + ' 세력 성'})`],
@@ -2589,7 +2589,7 @@ function tourOpenDuel(T, m) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261226134313&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${tourIcon(T)} ${tourMatchName(m.slot)} · ${esc(m.names[0])} vs ${esc(m.names[1])}</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261226151317&kind=${tourKind(T)}#web&id=${T.id}-${m.slot}" title="무술대회 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2664,7 +2664,7 @@ function questOpenDuel(id, Q, foe) {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261226134313&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${Q.icon} ${Q.name} 의뢰 · ${esc(me().name)} vs ${esc(foe)}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261226151317&kind=${Q.duel}#web&id=${id}" title="의뢰 대결"></iframe></div>`;
   w.querySelector('.duelClose').onclick = () => { tourCloseDuel(); if (!busy) refresh(); };
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2713,7 +2713,7 @@ function tourOpenPractice(kind = 'martial') { // kind: 'debate'면 설전 연습
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261226134313&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>${kind === 'debate' ? '🗣 설전 연습' : '🥋 연습 경기'}</span><button class="duelClose">✕ 닫기</button></div><iframe src="duel.html?v=20261226151317&kind=${kind}#practice" title="연습 경기"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
   bgmHold(true);
@@ -2723,7 +2723,7 @@ function tourOpenRules() {
   tourCloseDuel();
   const w = document.createElement('div');
   w.id = 'duelWrap';
-  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261226134313&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
+  w.innerHTML = `<div class="duelBox"><div class="duelBar"><span>📖 ${tourName(tourT())} 규칙</span><button class="duelClose">✕ 대진표로</button></div><iframe src="duel.html?v=20261226151317&kind=${tourKind(tourT())}#rules" title="대회 규칙"></iframe></div>`;
   w.querySelector('.duelClose').onclick = tourCloseDuel;
   document.body.appendChild(w); fitDuel(w);
 }
@@ -3163,7 +3163,7 @@ function meritTableDialog(back = null, backName = '도움말') {
     row('스스로 하야', `-${Math.round(RULES.resignMeritCut * 100)}%`, '대도독에게 해고되면 없음'),
   ];
   if (roninOn() && RULES.ronin.questFame) for (const Q of Object.values(RULES.quest.kinds)) if (Q.fame < 0) lose.push(row(`${RULES.quest.gen.public ? '의뢰' : '재야 의뢰'}: ${Q.name}`, `${Q.fame}`, (n => (RULES.quest.gen.public && n && n.fame != null && n.fame !== Q.fame ? `성공하면 (세력 장수는 ${n.fame})` : '성공하면'))(Object.entries(RULES.quest.gen.kinds).filter(([k]) => RULES.quest.kinds[k] === Q).map(e => e[1])[0]))); // 호족 비호 (2026-12-19)
-  if (emptyMode()) lose.push(row('거병 무효', '거병 명성 반납', '혼자인 세력을 해체하거나 자유 거병 기간 끝에 흩어지면')); // 2026-12-18 표 검수
+  if (emptyMode()) lose.push(row('거병 무효', '거병 명성 반납', freeForever() ? '혼자인 세력을 해체하면' : '혼자인 세력을 해체하거나 자유 거병 기간 끝에 흩어지면')); // 2026-12-18 표 검수
   if (RULES.fallenMeritLoss > 0) lose.push(row('세력 멸망', `-${Math.round(RULES.fallenMeritLoss * 100)}%`));
   if (seasonNow() >= B.fromSeason) lose.push(row('도적에게 성을 잃음', `-${B.merit}`, `그 세력 장수 모두 · 대도독 -${B.meritCmd}`));
   if (!RULES.raid.off && seasonNow() >= RULES.raid.fromSeason) lose.push(row('약탈 (재야)', `-${RULES.raid.merit}`, '시도할 때마다')); // 2026-11-25
@@ -3343,7 +3343,7 @@ function renderJoinInfo() {
     const c = cityById(joinCity);
     box.innerHTML = `<h2>${esc(c.name)} <span class="grade">${gradeStarText(c.grade)}</span></h2>
       <p>공백지예요. 이곳에서 재야로 시작해요.</p>
-      ${freeRise() ? `<p class="dim small">${dateText(RULES.empty.freeTurns)} 전까지는 공백지에서 금 ${fmt(RULES.empty.freeGold)}으로 바로 거병할 수 있어요.</p>` : ''}
+      ${freeRise() ? `<p class="dim small">${freeForever() ? '' : `${dateText(RULES.empty.freeTurns)} 전까지는 `}공백지에서 금 ${fmt(RULES.empty.freeGold)}으로 바로 거병할 수 있어요.</p>` : ''}
       <button id="jRonin" class="btn big">${esc(c.name)}에서 재야로 시작하기</button>`;
     $('#jRonin').onclick = async () => { if (await call('startRonin', { city: joinCity })) enterGame(); };
     return;
@@ -4106,7 +4106,7 @@ function renderCommands() {
 
     <p class="sub">⚡ 즉시 실행</p>
     <div class="cmds cg-now">
-      ${(() => { const here = cityById(p.city); return btn('enlist', '임관', here && here.faction ? esc(factionById(here.faction).name) : '빈 땅'); })()}${freeRise() ? btn('rise', '거병', p.rose ? '이미 거병함' : `금 ${fmt(RULES.empty.freeGold)}`, !!p.rose) : ''}${gTrait(p).levy ? btn('levy', '갈취', levyLeft(p) ? `${levyLeft(p)}턴 뒤` : `금 ${levyRange(p).map(fmt).join('~')}`, !!levyLeft(p)) : ''}
+      ${(() => { const here = cityById(p.city); return btn('enlist', '임관', here && here.faction ? esc(factionById(here.faction).name) : '빈 땅'); })()}${freeRise() ? btn('rise', '거병', p.rose ? '이미 거병함' : `금 ${fmt(freeForever() && (cityAtSlot(p, slot) || {}).faction === BANDIT.id ? RULES.rise.gold : RULES.empty.freeGold)}`, !!p.rose) : ''}${gTrait(p).levy ? btn('levy', '갈취', levyLeft(p) ? `${levyLeft(p)}턴 뒤` : `금 ${levyRange(p).map(fmt).join('~')}`, !!levyLeft(p)) : ''}
     </div>
     <div class="qBtnsM">${qBtns}</div>
 ` : `
@@ -4129,7 +4129,7 @@ function renderCommands() {
     <div class="cmds cg-now">${btn('levy', '갈취', levyLeft(p) ? `${levyLeft(p)}턴 뒤` : `금 ${levyRange(p).map(fmt).join('~')}`, !!levyLeft(p))}</div>` : ''}
     <div class="qBtnsM">${qBtns}</div>
 `;
-  if (freeRise()) { const left = RULES.empty.freeTurns - S.turn; $('#commands h2').insertAdjacentHTML('afterend', `<p class="freeRiseBar${left <= 6 ? ' soon' : ''}" title="${dateText(RULES.empty.freeTurns)}까지">🚩 자유 거병 ${left}턴 남음</p>`); } // 자유 거병 남은 턴 (2026-12-19 기획자): 명령 제목과 날짜 줄 사이에 한 줄 + 얇은 구분선
+  if (freeRise() && !freeForever()) { const left = RULES.empty.freeTurns - S.turn; $('#commands h2').insertAdjacentHTML('afterend', `<p class="freeRiseBar${left <= 6 ? ' soon' : ''}" title="${dateText(RULES.empty.freeTurns)}까지">🚩 자유 거병 ${left}턴 남음</p>`); } // 자유 거병 남은 턴 (2026-12-19 기획자): 명령 제목과 날짜 줄 사이에 한 줄 + 얇은 구분선
   const dialogs = { quest: questDialog, questDuel: questDuelGo, levy: levyNowConfirm, raid: raidDialog, rise: riseDialog, enlist: enlistDialog, expand: expandConfirm, adminPouch: async () => { if (await call('adminPouch')) pouchDialog(); }, buyFood: buyFoodDialog, transport: transportDialog, supply: supplyDialog, gift: giftDialog, sorcery: sorceryDialog, siege: siegeDialog, shop: shopDialog, draft: draftDialog, attack: attackDialog, move: moveDialog, spy: spyDialog, train: trainDialog, destroy: () => plotDialog('destroy'), rumor: () => plotDialog('rumor') };
   if ($('#draftLock')) $('#draftLock').onchange = e => {
     draftLock = e.target.checked;
