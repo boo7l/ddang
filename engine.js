@@ -509,13 +509,13 @@ function joinCapInfo(fid) {
   const R = RULES.joinCap;
   const st = R && joinCapStep(S.turn || 0); // 2026-12-13: 단계마다 비율이 다르다
   if (!st) return null;
-  if (S.joinCapOff && !emptyMode()) return null; // 한번 꺼지면 끝 (2026-12-13 기획자)
-  if (playable().length <= (R.offAt ?? 2)) return null; // 2026-11-26: 30%라 3개 이하에서 끔 (34·33·33이면 모두 막힘). 4개 이상이면 한 곳은 25% 이하라 늘 열린다. // 2026-11-20 기획자: 성 있는 세력이 2개 이하면 제한 끔 (둘 다 40%를 넘어 갈 곳이 없어지는 일 막기). 3개 이상이면 40%짜리는 많아야 2개라 늘 한 곳은 열린다
+  if (S.joinCapOff && (!emptyMode() || st === JOIN_CAP_TAIL)) return null; // 한번 꺼지면 끝 (2026-12-13 기획자)
+  if (playable().length <= (st.offAt ?? R.offAt ?? 2)) return null; // 2026-11-26: 30%라 3개 이하에서 끔 (34·33·33이면 모두 막힘). 4개 이상이면 한 곳은 25% 이하라 늘 열린다. // 2026-11-20 기획자: 성 있는 세력이 2개 이하면 제한 끔 (둘 다 40%를 넘어 갈 곳이 없어지는 일 막기). 3개 이상이면 40%짜리는 많아야 2개라 늘 한 곳은 열린다
   const list = allGenerals().filter(x => x.faction && !x.test);
   if (list.length < R.minTotal) return null;
   const n = list.filter(x => x.faction === fid).length;
   if (n <= (R.free || 0)) return null; // 장수 free명 이하 세력은 늘 들어갈 수 있다 (2026-12-17 기획자, 빈 땅 시작)
-  return n >= list.length * st.rate ? { n, total: list.length, rate: st.rate, until: st.turns } : null;
+  return n >= list.length * st.rate ? { n, total: list.length, rate: st.rate, until: joinCapUntil(st) } : null;
 }
 // 재야 (2026-11-16, 시즌 8부터): 세력은 없지만 성에 머무는 장수
 const roninOn = () => seasonNow() >= RULES.ronin.fromSeason;
@@ -543,7 +543,7 @@ function joinFaction(g, fid, cityId) {
   const wait = rejoinLeft(g, f.id);
   if (wait) return g.leftFaction.all ? `하야한 지 얼마 안 돼서 ${wait}턴 뒤(${dateText(g.leftFaction.until)})부터 임관할 수 있어요.` : `${f.name} 세력은 떠난 지 얼마 안 돼서 ${wait}턴 뒤(${dateText(g.leftFaction.until)})부터 다시 들어갈 수 있어요.`;
   const cap = joinCapInfo(f.id); // 관리자도 똑같이 막힌다
-  if (cap) return `${f.name} 세력은 장수가 많아서(${cap.n}/${cap.total}명, ${Math.round(cap.rate * 100)}% 이상) ${dateText(cap.until)}까지는 임관할 수 없어요.`;
+  if (cap) return `${f.name} 세력은 장수가 많아서(${cap.n}/${cap.total}명, ${Math.round(cap.rate * 100)}% 이상) ${cap.until}는 임관할 수 없어요.`;
   const picked = cityById(cityId);
   const home = picked && picked.faction === f.id ? picked : startCity(f.id);
   g.faction = f.id; g.joinedAt = Date.now(); questClear(g); // 맡은 의뢰는 사라진다 (2026-12-17) // joinedAt: 이 세력에 들어온 시각 (직위 동점 순서, 2026-12-11)
@@ -680,6 +680,7 @@ function advance() {
       if (solos.length) checkUnify(soleFaction()); // 다 흩은 뒤 한 번: 남은 세력이 하나고 성 unifyRate 이상이면 통일 (처리 순서와 상관없이)
     }
     questTick(); // 재야 의뢰 기한 (2026-12-17)
+    if (!S.joinCapOff && joinCapTail(S.turn) && playable().length <= JOIN_CAP_TAIL.offAt) S.joinCapOff = true; // 시즌 11 임시 규칙 (2026-12-26 기획자)
     if (!S.joinCapOff && !emptyMode() && playable().length <= (RULES.joinCap.offAt || 2)) S.joinCapOff = true; // 임관 제한이 한번 꺼지면 이번 시즌엔 다시 안 켜진다 (2026-12-13 기획자, 거병으로 세력이 늘어도)
     trimDefense();
     // 개인 특성 기강 잡기 (2026-10-28): 기강 잡기 장수가 머무는 성은 매턴 치안 +2 (여럿이 있어도 성마다 한 번)

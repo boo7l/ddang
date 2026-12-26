@@ -484,7 +484,11 @@ const dateText = (turn, year) => { const d = dateOf(turn, year); return `${yearT
 const JOIN_CAP_BASE = { steps: [{ turns: 60, rate: 0.3 }, { turns: 120, rate: 0.5 }], minTotal: 5, offAt: 3 };
 // 빈 땅 시작 시즌 (2026-12-17 기획자): 3년간 30%, 4년째 40%, 5년째 50%, 6년 1월부터 해제. 장수 free명 이하 세력은 늘 임관 가능. 세력 수가 적어도 꺼지지 않는다 (offAt 0)
 const JOIN_CAP_EMPTY = { steps: [{ turns: 35, rate: 0.3 }, { turns: 47, rate: 0.4 }, { turns: 59, rate: 0.5 }], minTotal: 0, offAt: 0, free: 4 }; // 2026-12-19 기획자: free 2 → 4 (세력이 5명이 될 때까지는 제한 없음)
-const joinCapStep = turn => (RULES.joinCap.steps || []).find(s => turn <= s.turns) || null;
+// 시즌 11 임시 규칙 (2026-12-26 기획자): 단계가 끝난 뒤(60턴~)에도 성 있는 세력이 offAt개 이하가 될 때까지 50% 유지. 한번 풀리면 끝 (S.joinCapOff). 임시라 도움말·패치노트엔 안 적는다 (기획자)
+const JOIN_CAP_TAIL = { turns: Infinity, rate: 0.5, offAt: 2 };
+const joinCapTail = turn => seasonNow() === 11 && emptyMode() && turn > JOIN_CAP_EMPTY.steps[JOIN_CAP_EMPTY.steps.length - 1].turns;
+const joinCapStep = turn => (RULES.joinCap.steps || []).find(s => turn <= s.turns) || (joinCapTail(turn) ? JOIN_CAP_TAIL : null);
+const joinCapUntil = st => (st && st.turns === Infinity ? `세력이 ${st.offAt}개 남을 때까지` : `${dateText((st || {}).turns || 0)}까지`); // 막혔을 때 이유 문구
 const joinCapText = () => RULES.joinCap.steps.map(s => `${dateText(s.turns)}까지 ${Math.round(s.rate * 100)}%`).join(', ');
 
 // 매달 장수의 병사가 군량을 먹는다. 모자라면 병력이 흩어진다. 굶었으면 true
