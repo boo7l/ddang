@@ -30,7 +30,7 @@ const RULES = {
   recreateWait: 60 * MIN,   // 장수를 지운 뒤 새 장수를 만들 수 있을 때까지 기다리는 실제 시간: 1시간 (2026-11-11 기획자: 턴 대신 시간으로. 턴이 5분이 되며 10턴 = 50분으로 줄어서). 그 전: 턴 수 (2026-10-26 6턴, 2026-10-27 금낭 특성 다시 뽑기 남용을 막으려고 10턴)
 
   // 능력치 (기획서 7장 확정값)
-  statMax: 120,
+  statMax: 130, // 2026-12-27 기획자: 120 → 130
   get startBonus() { return seasonNow() >= 8 ? 0 : 10; }, // 만들 때만 받는 보너스 포인트. 2026-11-16 기획자: 시즌 8은 시험 삼아 없앰 (0이면 생성 화면의 보너스 줄·+− 단추를 숨긴다)
   // 성장 (기획서 7장): 능력치마다 경험치가 쌓이고, 다 차면 그 능력치 +1 (임시값)
   // 내정 1회 · 징병 1회(통솔) · 출진 1회(병종 능력치, 승패 상관없이) · 성 점령(통솔) · 수련 1회(무작위)
@@ -936,7 +936,7 @@ const EXPLORE = [ // 2026-11-14 기획자 시즌 7 표: 군량 15 · 금 15 · �
   { key: 'sage', get weight() { return seasonNow() >= 9 ? 12 /* 2026-11-29 10 → 12 */ : 0; }, min: 40, max: 60 }, // 2026-11-27 기획자 (docs/탐색표_시즌9.xlsx): 시즌 9 일반 장수도 현인 10 (금·군량·의병·장비·잔치 2씩 줄임) // 2026-11-23 시즌 9: 4 (탐색이 내정 10%로 줄어서) // 2026-11-14 기획자: 시즌 7부터 3 → 2. 레어: 보물 발견 (2026-11-07). 주인 없는 보물이 없으면 장비 발견으로 바뀐다
 ];
 
-// 보물 (2026-11-07 시즌 6, 기획자 목록): 세상에 하나씩, 한 장수는 1개까지 (이미 있으면 탐색은 장비 발견, 빼앗을 땐 사라짐). 능력치 최대치(120)를 넘길 수 있다.
+// 보물 (2026-11-07 시즌 6, 기획자 목록): 세상에 하나씩, 한 장수는 1개까지 (이미 있으면 탐색은 장비 발견, 빼앗을 땐 사라짐). 능력치 최대치(statMax)를 넘길 수 있다.
 // 뽑을 때 가점이 높을수록 드물다 (pickWeight). 내 부대가 전투에서 전멸하면 보물마다 2% 실종(다시 탐색으로 나옴) · 3% 이긴 적 장수에게 넘어감
 const TREASURES = {
   손자병법서: { stat: 'lea', bonus: 7 }, 병법이십사편: { stat: 'lea', bonus: 6 }, 맹덕신서: { stat: 'lea', bonus: 5 }, 육도: { stat: 'lea', bonus: 4 }, 삼략: { stat: 'lea', bonus: 3 },
@@ -1077,13 +1077,13 @@ const SHOP = {
 const gearCount = (g, name) => Number((g.gear || {})[name]) || 0; // 예전 저장의 true는 1개
 const shopPrice = (g, name) => { const P = RULES.shopPrice, n = gearCount(g, name), v = (P.base + P.step * n + P.sq * n * n) * (1 + (traitOf(g.faction).shop || 0) + (gTrait(g).shop || 0)); return P.sq ? Math.round(v / 5) * 5 : Math.round(v); }; // 시즌 8부터 할인이 붙어도 5단위 // 원술 할인, 개인 특성 협상가
 
-// 기본 능력치 + 상점 물건만 (최대치 120까지). 장비를 더 얻을 수 있는지는 이걸로 본다 (보물로 120을 넘겨도 장비 몫은 따로, 2026-11-07)
+// 기본 능력치 + 상점 물건만 (최대치 statMax까지). 장비를 더 얻을 수 있는지는 이걸로 본다 (보물로 120을 넘겨도 장비 몫은 따로, 2026-11-07)
 function gearStats(g) {
   const s = { ...g.stats };
   for (const [name, it] of Object.entries(SHOP)) s[it.stat] = Math.min(RULES.statMax, s[it.stat] + it.bonus * gearCount(g, name));
   return s;
 }
-// 장수의 실제 능력치: 기본 능력치 + 가진 상점 물건 (최대치 120을 넘지 않는다) + 보물 (넘길 수 있다)
+// 장수의 실제 능력치: 기본 능력치 + 가진 상점 물건 (최대치 statMax를 넘지 않는다) + 보물 (넘길 수 있다)
 function effStats(g) {
   const s = { ...g.stats };
   for (const [name, it] of Object.entries(SHOP)) s[it.stat] = Math.min(RULES.statMax, s[it.stat] + it.bonus * gearCount(g, name));
