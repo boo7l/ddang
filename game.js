@@ -2700,12 +2700,18 @@ function questKillGo() {
   openMiniPage('minigame.html', '일당백', '', '#quest=' + q.kills);
   $('#miniWrap .miniClose').onclick = () => { let n = 0; try { n = +$('#miniWrap iframe').contentDocument.getElementById('score').textContent || 0; } catch (e) { /* 0 */ } questKillClose(n); };
 }
+// 결과는 서버에 계속 남아 있어서, 저장이 안 되는 브라우저나 다른 기기·다른 계정으로 들어오면 로그인할 때마다 다시 떴다 (2026-12-27 제보).
+// 장수마다 따로 기억하고, 시작한 지 30분이 지난 결과는 띄우지 않는다 (장수 기록에는 남아 있다)
+const QUEST_POP_MS = 30 * 60 * 1000;
+let questPopShown = ''; // 이번 접속에서 이미 띄운 결과 (저장이 막힌 브라우저용)
 function questPopCheck() {
   const p = me(), pop = p && p.questPop;
   if (!pop || !$('#modal').hidden || document.getElementById('duelWrap') || document.getElementById('miniWrap')) return;
-  let seen = ''; try { seen = localStorage.getItem(QUEST_POP_KEY) || ''; } catch (e) { /* 없음 */ }
-  if (seen === pop.id) return;
-  try { localStorage.setItem(QUEST_POP_KEY, pop.id); } catch (e) { /* 이번만 */ }
+  const key = QUEST_POP_KEY + ':' + p.id, at = +String(pop.id).slice(1, 14) || 0; // id = q·k + 시작 시각(13자리) + 무작위 3자리
+  let seen = ''; try { seen = localStorage.getItem(key) || localStorage.getItem(QUEST_POP_KEY) || ''; } catch (e) { /* 없음 */ }
+  if (seen === pop.id || questPopShown === pop.id || Date.now() - at > QUEST_POP_MS) return;
+  questPopShown = pop.id;
+  try { localStorage.setItem(key, pop.id); } catch (e) { /* 이번만 */ }
   openModal(`<h2>${pop.ok ? '🎉 의뢰 성공!' : pop.retry ? '💧 대결 패배' : '💧 의뢰 실패'}</h2><p>${esc(pop.text)}</p><div class="modalBtns"><button class="main" data-close>확인</button></div>`);
 }
 // 무술대회 연습 경기 (2026-11-15 기획자 시험): 컴퓨터와 무력 100 대 100. 서버와 상관없고 기록·보상 없음
