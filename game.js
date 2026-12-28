@@ -748,7 +748,7 @@ function syncPrepBtns() {
   const locked = PREP_HIDE && !!preparing && !IS_ADMIN;
   $('#helpBtn').hidden = locked || (!HELP_PUBLIC && !IS_ADMIN);
   $('#rankBtn').hidden = !RANK_PUBLIC && !IS_ADMIN;
-  $('#aiBtn').hidden = locked || !((AI_PUBLIC && ME && ME.nickname) || IS_ADMIN); // 제갈량에게 묻기 (2026-11-19)
+  $('#aiBtn').hidden = true; // 2026-12-28 기획자: 시즌을 쉬는 동안 공명 단추 내림 (관리자도). 되살릴 때: locked || !((AI_PUBLIC && ME && ME.nickname) || IS_ADMIN) // 제갈량에게 묻기 (2026-11-19)
 }
 function applyLoginGate() {
   syncPrepBtns();
