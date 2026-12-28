@@ -771,7 +771,9 @@ async function renderSeasonBadge() {
     applyLoginGate();
     const f = s.unified ? (s.winner || factionById(s.unified) || { name: '', color: 'transparent' }) : null; // 종료 여부는 서버의 통일 상태로 (2026-12-22 제보: 거병 세력이 기본 지도에 없어 '진행 중'으로 보였다)
     const note = s.nextOpen ? `<span class="tNext">📢 ${esc(openText(s.nextOpen)).replace(' · ', '<br>')}</span>` : ''; // 시즌 이름과 날짜 사이는 줄바꿈 (2026-11-06) // 다음 시즌 예고: 🛠 관리에서 예약한다 (2026-11-02)
-    el.innerHTML = f ? `🏆 시즌 ${s.season} 종료 · <span class="swatch" style="background:${f.color}"></span>${f.name ? esc(f.name) + ' ' : ''}천하통일` + (note ? `<br>${note}` : '')
+    // 시즌 11 통일 결과는 첫 화면에서 숨긴다. 종료 상태와 명예의 전당 기록은 그대로 둔다.
+    el.innerHTML = Number(s.season) === 11 && !!s.unified ? note
+      : f ? `🏆 시즌 ${s.season} 종료 · <span class="swatch" style="background:${f.color}"></span>${f.name ? esc(f.name) + ' ' : ''}천하통일` + (note ? `<br>${note}` : '')
       : s.preparing ? note // 문이 닫힌 시즌에는 예약 안내만 표시
       : s.paused && !s.waiting ? `⏸ 시즌 ${s.season} · 잠시 멈춤`
       : `<span class="tNow">⚔ 시즌 ${s.season}${s.scenario ? ' ' + esc(s.scenario) : ''} 진행 중</span><span class="tDate">${dateText(s.turn, s.startYear)}</span>`; // 첫 장수를 기다리는 중이어도 "진행 중"으로 보인다
