@@ -792,7 +792,7 @@ async function renderHof() {
   const { data, error } = await sb.from('hall_of_fame').select('season,ended_at,winner,winner_color,turn,top,heroes,start_year,scenario,titles,rp:replay->cols').order('season', { ascending: false }); // replay(세력 변화 기록)는 다시 보기를 열 때만 따로 받는다
   if (error || !data || !data.length) { box.innerHTML = ''; return; }
   HOF = data;
-  box.innerHTML = `<button class="hofEntry">🏆 명예의 전당 <span class="hofLast">· 지난 통일 ${hofSw(HOF[0].winner_color)}${esc(HOF[0].winner || '?')}</span></button>`;
+  box.innerHTML = '<button class="hofEntry">🏆 명예의 전당</button>';
   box.querySelector('.hofEntry').onclick = () => { hofCur = 0; hofStart = 0; showScreen('hofPage'); hofMedalMode(false); scrollTo(0, 0); };
 }
 function hofRender() {
