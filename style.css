@@ -982,7 +982,7 @@ details.fold > summary:hover h2 { color: var(--title); }
 #miniLink[hidden] { display: none; }
 
 /* 명예의 전당 하위 페이지 (2026-11-01) */
-.hofEntry { display: block; width: 100%; margin: 4px 0 0; padding: 8px; text-align: center; }
+.hofEntry { display: block; width: 90%; margin: 4px auto 0; padding: 8px; text-align: center; }
 #hofPage { max-width: 620px; margin: 24px auto; }
 #hofPage .pageHead { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 #hofPage .pageTitle { flex: 1; text-align: center; color: var(--title); white-space: nowrap; }
