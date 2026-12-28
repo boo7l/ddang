@@ -933,7 +933,15 @@ $('#hofMedalBtn').onclick = () => hofMedalMode(!hofMedal);
 $('#chipPrev').onclick = () => { hofStart -= hofPerPage(); hofRender(); };
 $('#chipNext').onclick = () => { hofStart += hofPerPage(); hofRender(); };
 $('#hofChips').onclick = e => { const b = e.target.closest('button'); if (b) { hofCur = +b.dataset.i; hofRender(); } };
-addEventListener('resize', () => { if (!$('#hofPage').hidden) hofRender(); });
+// 휴대폰에서 아래로 스크롤할 때 주소창 높이 변화로 resize가 발생해도 훈장 순위를 닫지 않는다.
+// 시즌 단추 개수가 달라지는 화면 폭 경계(700px)를 넘을 때만 시즌 기록을 다시 그린다.
+let hofChipsPerPage = hofPerPage();
+addEventListener('resize', () => {
+  const now = hofPerPage();
+  if (now === hofChipsPerPage) return;
+  hofChipsPerPage = now;
+  if (!$('#hofPage').hidden && !hofMedal) hofRender();
+});
 
 // ===== 턴 =====
 // 턴 처리는 서버가 한다. 여기서는 세계를 다시 받아 와서 그린다
