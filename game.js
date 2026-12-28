@@ -741,6 +741,7 @@ function rankDialog() {
 
 // 첫 화면: 지금 시즌 상태 (로그인 없이 서버에 물어본다)
 // 시즌이 끝나고 새 시즌을 시작하기 전에는 관리자만 게임에 들어온다 (2026-10-27). 로그인과 아이디 정하기는 그때도 된다: 게시판을 쓸 수 있게 (2026-10-31)
+let resting = false; // 시즌을 쉬는 중 (첫 화면에 감사 문구가 보이는 동안): 관리자도 게임·장수 만들기로 안 들어간다. 다음 시즌을 예약하거나 문을 열면 풀린다 (2026-12-28 기획자)
 let preparing = 0; // 준비 중인 시즌 번호 (0 = 열려 있음)
 // 시즌 준비 중 (문 닫힘, 2026-11-24 기획자): 관리자가 아니면 도움말·공명의 조언을 숨긴다. 다음 시즌 규칙이 미리 보이지 않게 (상단 메뉴는 첫 화면에도 보인다)
 function syncPrepBtns() {
@@ -751,7 +752,7 @@ function syncPrepBtns() {
 }
 function applyLoginGate() {
   syncPrepBtns();
-  const closed = preparing && !IS_ADMIN;
+  const closed = resting || (preparing && !IS_ADMIN);
   if (closed) $('#tEnter').hidden = true; // 관리자가 아니면 들어갈 수 없다
   if (closed && $('#tMsg').textContent.includes('준비 중')) $('#tMsg').hidden = true; // 서버가 준 "준비 중" 안내(tMsg)와 겹치지 않게 (2026-11-18: 상태를 받기 전에 들어가려 하면 두 줄이 같이 떴다)
 }
@@ -766,12 +767,14 @@ async function renderSeasonBadge() {
     lastTitlePopup = s.titlePopup || null; $('#tNoticeRow').hidden = !lastTitlePopup; // [📢 공지] 단추: 알림이 있을 때만
     showTitlePopup(s.titlePopup);
     preparing = s.preparing ? s.season + (s.unified ? 1 : 0) : 0; // 통일로 끝났으면 다음 시즌, 문을 닫아 둔 새 시즌이면 그 시즌
+    const wasResting = resting; resting = Number(s.season) === 12 && !!s.preparing && !s.nextOpen;
+    if (wasResting && !resting && ME && ME.nickname) $('#tEnter').hidden = false; // 쉬는 중이 풀리면 [입장하기]를 다시 (막아야 하면 바로 아래에서 다시 숨긴다)
     applyLoginGate();
     const f = s.unified ? (s.winner || factionById(s.unified) || { name: '', color: 'transparent' }) : null; // 종료 여부는 서버의 통일 상태로 (2026-12-22 제보: 거병 세력이 기본 지도에 없어 '진행 중'으로 보였다)
     const note = s.nextOpen ? `<span class="tNext">📢 ${esc(openText(s.nextOpen)).replace(' · ', '<br>')}</span>` : ''; // 시즌 이름과 날짜 사이는 줄바꿈 (2026-11-06) // 다음 시즌 예고: 🛠 관리에서 예약한다 (2026-11-02)
     // 시즌 11 종료 후 첫 화면에는 감사 문구를 표시한다. 종료 상태와 명예의 전당 기록은 그대로 둔다.
     // 시즌 12 세계가 닫혀 있는 동안에도 이 문구만 흰 글씨로 보인다. 다음 시즌을 예약하거나 문을 열면 원래 안내로 (2026-12-28 기획자)
-    const thanks = (Number(s.season) === 11 && !!s.unified) || (Number(s.season) === 12 && !!s.preparing && !s.nextOpen);
+    const thanks = (Number(s.season) === 11 && !!s.unified) || resting;
     el.innerHTML = thanks ? '<span style="color:#fff">땅국지를 즐겨주신 장수분들<br>모두 감사드립니다.</span>'
       : f ? `🏆 시즌 ${s.season} 종료 · <span class="swatch" style="background:${f.color}"></span>${f.name ? esc(f.name) + ' ' : ''}천하통일` + (note ? `<br>${note}` : '')
       : s.preparing ? note // 문이 닫힌 시즌에는 예약 안내만 표시
@@ -4489,7 +4492,7 @@ async function enterFlow(landing = false) {
   if (ADMIN_TAB && IS_ADMIN) { showScreen('title'); openAdmin('ops'); return; } // showScreen: 로딩 그림을 내리고 메뉴를 보인다 (관리 페이지가 첫 화면을 덮는다) // 관리 탭: 관리자면 바로 관리 페이지 (아니면 평소처럼)
   if (TOUR_TAB) { enterTourTab(); return; } // 대회 탭: 장수가 없어도 관전은 된다
   // 2. 이번 시즌 내 장수가 없으면 → 7. 장수 생성
-  if (!me()) { if (landing) showTitle(); else showCreate(); return; }
+  if (!me()) { if (landing || resting) showTitle(); else showCreate(); return; }
   // 2.5 특성을 아직 안 골랐으면 → 금낭 (2026-10-27)
   if (!me().trait) { showTrait(); return; }
   // 3. 소속 세력이 없으면 → 4. 세력 선택 (재야는 게임 화면, 2026-11-16)
