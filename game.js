@@ -252,7 +252,7 @@ async function membersDialog() {
       <td class="num" data-sort="${m.seasons || 0}">${m.seasons || 0}회</td><td data-sort="${m.medals || 0}">${medalBadge(m.medals)}</td><td>${[m.admin ? '관리자' : banText(m.ban), m.memo ? `<span class="memoTag" title="관리자 메모">${esc(m.memo)}</span>` : ''].filter(Boolean).join(' ')}</td>
       <td class="nowrap"><button class="mini" data-mmemo="${esc(m.id)}" title="관리자 메모 (본인에게는 안 보여요)">메모</button>${m.admin ? '' : ` <button class="mini" data-mban="${esc(m.id)}">정지</button>`}</td></tr>`;
   }).join('');
-  adminShow('members', `${d.error ? `<p>${esc(d.error)}</p>` : `<p><input type="text" id="memberFind" placeholder="아이디 검색" autocomplete="off"> <span class="dim" id="memberCount">모두 ${list.length}명</span></p>
+  adminShow('members', `${d.error ? `<p>${esc(d.error)}</p>` : `<p><input type="text" id="memberFind" placeholder="아이디 검색" autocomplete="off"></p>
     <div class="adminScroll"><table class="stats rank"><tr><th>아이디</th><th>예전 아이디</th><th>가입 시각</th><th>마지막 접속</th><th>이번 시즌 장수</th><th>이번 시즌 참가</th><th title="세력에 들어간 시즌 수 (시즌 6부터, 진행 중인 시즌 포함)">참가 시즌</th><th>훈장</th><th>상태</th><th></th></tr>${rows}</table></div>`}`, box => {
     box.querySelectorAll('[data-pid]').forEach(b => { b.onclick = () => playerDialog(b.dataset.pid, 'members'); });
     box.querySelectorAll('[data-mban]').forEach(b => { b.onclick = () => memberBanDialog(list.find(m => m.id === b.dataset.mban)); });
@@ -267,9 +267,7 @@ async function membersDialog() {
     const find = box.querySelector('#memberFind');
     if (find) find.oninput = () => {
       const q = find.value.trim().toLowerCase();
-      let n = 0;
-      box.querySelectorAll('tr[data-name]').forEach(tr => { const show = tr.dataset.name.includes(q); tr.hidden = !show; if (show) n++; });
-      box.querySelector('#memberCount').textContent = `${n}명`;
+      box.querySelectorAll('tr[data-name]').forEach(tr => { tr.hidden = !tr.dataset.name.includes(q); });
     };
   });
 }
