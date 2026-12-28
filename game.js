@@ -772,7 +772,7 @@ async function renderSeasonBadge() {
     const f = s.unified ? (s.winner || factionById(s.unified) || { name: '', color: 'transparent' }) : null; // 종료 여부는 서버의 통일 상태로 (2026-12-22 제보: 거병 세력이 기본 지도에 없어 '진행 중'으로 보였다)
     const note = s.nextOpen ? `<span class="tNext">📢 ${esc(openText(s.nextOpen)).replace(' · ', '<br>')}</span>` : ''; // 시즌 이름과 날짜 사이는 줄바꿈 (2026-11-06) // 다음 시즌 예고: 🛠 관리에서 예약한다 (2026-11-02)
     // 시즌 11 종료 후 첫 화면에는 감사 문구를 표시한다. 종료 상태와 명예의 전당 기록은 그대로 둔다.
-    el.innerHTML = Number(s.season) === 11 && !!s.unified ? '땅국지를 즐겨주신 장수분들 모두 감사드립니다.'
+    el.innerHTML = Number(s.season) === 11 && !!s.unified ? '땅국지를 즐겨주신 장수분들<br>모두 감사드립니다.'
       : f ? `🏆 시즌 ${s.season} 종료 · <span class="swatch" style="background:${f.color}"></span>${f.name ? esc(f.name) + ' ' : ''}천하통일` + (note ? `<br>${note}` : '')
       : s.preparing ? note // 문이 닫힌 시즌에는 예약 안내만 표시
       : s.paused && !s.waiting ? `⏸ 시즌 ${s.season} · 잠시 멈춤`
